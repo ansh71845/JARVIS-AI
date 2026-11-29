@@ -2,9 +2,11 @@
 import { randomUUID } from 'node:crypto';
 
 const MODEL = 'gemini-3.8-flash';
-const UPSTREAM = 'https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent';
-const UPSTREAM_TIMEOUT_MS = 20000;
-const MAX_ATTEMPTS = 2;
+const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+const UPSTREAM_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
+const PER_MODEL_TIMEOUT_MS = 20000;
+const TOTAL_UPSTREAM_BUDGET_MS = 45000;
+const RETRYABLE_PROVIDER_STATUSES = new Set([500, 502, 503, 504]);
 const ORIGINS = [
   'https://jarvis-ai-five-nu.vercel.app',
   'https://jarvis-ai-ansh-0328.vercel.app',
@@ -115,12 +117,18 @@ function retryDelay(response, data) {
 
 const sleep = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 
-function diagnostics(startedAt, attempts, upstreamStatus, outcome) {
+function diagnostics(startedAt, attemptedModels, upstreamStatus, outcome, primaryFailureStatus = null) {
+  const modelsTried = attemptedModels.slice();
   return {
-    model: MODEL,
-    attempts,
+    model: modelsTried[modelsTried.length - 1] || MODEL,
+    primaryModel: MODEL,
+    fallbackModel: FALLBACK_MODEL,
+    modelsTried,
+    attempts: modelsTried.length,
+    fallbackAttempted: modelsTried.includes(FALLBACK_MODEL),
     elapsedMs: Date.now() - startedAt,
     upstreamStatus,
+    primaryFailureStatus,
     outcome
   };
 }
@@ -130,12 +138,17 @@ function logOutcome(requestId, result) {
   const entry = {
     event: 'gemini_request',
     requestId,
-    model: MODEL,
+    model: result.model || details.model || MODEL,
+    primaryModel: MODEL,
+    fallbackModel: FALLBACK_MODEL,
+    fallbackAttempted: Boolean(details.fallbackAttempted),
+    modelsTried: Array.isArray(details.modelsTried) ? details.modelsTried : [],
     outcome: details.outcome || (result.status === 200 ? 'success' : 'request_error'),
     code: result.code || 'OK',
     durationMs: details.elapsedMs || 0,
     attempts: details.attempts || 0,
-    upstreamStatus: details.upstreamStatus || null
+    upstreamStatus: details.upstreamStatus || null,
+    primaryFailureStatus: details.primaryFailureStatus || null
   };
   if (result.status === 200) console.info(JSON.stringify(entry));
   else console.error(JSON.stringify(entry));
@@ -157,38 +170,49 @@ async function callGoogle(key, contents) {
     }
   };
 
-  let attempts = 0;
+  const models = MODEL === FALLBACK_MODEL ? [MODEL] : [MODEL, FALLBACK_MODEL];
+  const attemptedModels = [];
   let upstreamStatus = null;
+  let primaryFailureStatus = null;
 
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    attempts += 1;
+  for (let index = 0; index < models.length; index += 1) {
+    const model = models[index];
+    const remainingBudgetMs = TOTAL_UPSTREAM_BUDGET_MS - (Date.now() - startedAt);
+    if (remainingBudgetMs < 1000) {
+      return {
+        status: 504,
+        code: 'UPSTREAM_TIMEOUT',
+        message: 'The Gemini request reached its total time limit before another model could be tried. Please retry.',
+        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'total_budget_exhausted', primaryFailureStatus)
+      };
+    }
+
+    attemptedModels.push(model);
     let response;
     try {
-      response = await fetch(UPSTREAM, {
+      response = await fetch(UPSTREAM_BASE + model + ':generateContent', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'x-goog-api-key': key
         },
         body: JSON.stringify(request),
-        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)
+        signal: AbortSignal.timeout(Math.min(PER_MODEL_TIMEOUT_MS, remainingBudgetMs))
       });
       upstreamStatus = response.status;
     } catch (error) {
       const timedOut = error && ['AbortError', 'TimeoutError'].includes(error.name);
-      if (attempt + 1 < MAX_ATTEMPTS) {
-        await sleep(500 * (attempt + 1));
+      if (index === 0 && models.length > 1) {
         continue;
       }
-      const result = {
+      return {
         status: timedOut ? 504 : 503,
         code: timedOut ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_CONNECTION_FAILED',
         message: timedOut
-          ? 'Google Gemini did not respond within the per-attempt time limit after a retry. Try again shortly.'
-          : 'The J.A.R.V.I.S. server could not connect to Google Gemini after a retry. Check deployment and try again.',
-        diagnostics: diagnostics(startedAt, attempts, upstreamStatus, timedOut ? 'upstream_timeout' : 'network_error')
+          ? 'Google Gemini did not respond within the bounded time budget, including the backup model attempt. Please retry.'
+          : 'The J.A.R.V.I.S. server could not connect to Google Gemini using either model. Check deployment and try again.',
+        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, timedOut ? 'upstream_timeout' : 'network_error', primaryFailureStatus)
       };
-      return result;
     }
 
     let data = null;
@@ -201,7 +225,7 @@ async function callGoogle(key, contents) {
           status: 502,
           code: 'UPSTREAM_INVALID_RESPONSE',
           message: 'Google Gemini returned an unreadable response. Retry the request.',
-          diagnostics: diagnostics(startedAt, attempts, upstreamStatus, 'invalid_upstream_response')
+          diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'invalid_upstream_response', primaryFailureStatus)
         };
       }
       const candidate = Array.isArray(data.candidates) ? data.candidates[0] : null;
@@ -216,14 +240,14 @@ async function callGoogle(key, contents) {
           message: blocked
             ? 'Gemini could not answer this prompt under its safety rules. Rephrase the request.'
             : 'Gemini returned no text. Try a shorter or more specific prompt.',
-          diagnostics: diagnostics(startedAt, attempts, upstreamStatus, blocked ? 'prompt_blocked' : 'empty_response')
+          diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, blocked ? 'prompt_blocked' : 'empty_response', primaryFailureStatus)
         };
       }
       return {
         status: 200,
         text,
-        model: MODEL,
-        diagnostics: diagnostics(startedAt, attempts, upstreamStatus, 'success')
+        model,
+        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, index === 0 ? 'success' : 'fallback_success', primaryFailureStatus)
       };
     }
 
@@ -233,7 +257,7 @@ async function callGoogle(key, contents) {
         code: 'GEMINI_QUOTA_OR_RATE_LIMIT',
         message: 'Google Gemini reported a quota or rate limit. Check project usage, request limits, billing, and spend caps in Google AI Studio.',
         retry: retryDelay(response, data),
-        diagnostics: diagnostics(startedAt, attempts, upstreamStatus, 'quota_or_rate_limit')
+        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'quota_or_rate_limit', primaryFailureStatus)
       };
     }
     if ([401, 403].includes(response.status)) {
@@ -241,7 +265,7 @@ async function callGoogle(key, contents) {
         status: 502,
         code: 'GEMINI_CREDENTIAL_REJECTED',
         message: 'Google rejected the server credential or project permissions. Check key restrictions and project access in Google AI Studio.',
-        diagnostics: diagnostics(startedAt, attempts, upstreamStatus, 'credential_rejected')
+        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'credential_rejected', primaryFailureStatus)
       };
     }
     if (response.status === 404) {
@@ -249,34 +273,36 @@ async function callGoogle(key, contents) {
         status: 502,
         code: 'GEMINI_MODEL_UNAVAILABLE',
         message: 'Google could not find this model for the configured API. Check model availability and API access for the Google project.',
-        diagnostics: diagnostics(startedAt, attempts, upstreamStatus, 'model_unavailable')
+        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'model_unavailable', primaryFailureStatus)
       };
     }
-    if ([500, 502, 503, 504].includes(response.status) && attempt + 1 < MAX_ATTEMPTS) {
-      await sleep(500 * (attempt + 1));
+
+    if (RETRYABLE_PROVIDER_STATUSES.has(response.status) && index === 0 && models.length > 1) {
+      primaryFailureStatus = response.status;
       continue;
     }
+
     if (response.status >= 500) {
       return {
         status: 503,
         code: 'GEMINI_TEMPORARILY_UNAVAILABLE',
-        message: 'Google Gemini is temporarily unavailable after a retry. Try again shortly.',
-        diagnostics: diagnostics(startedAt, attempts, upstreamStatus, 'provider_unavailable')
+        message: 'Google Gemini is temporarily unavailable on both the primary and backup model. Try again shortly.',
+        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'provider_unavailable', primaryFailureStatus)
       };
     }
     return {
       status: 502,
       code: 'GEMINI_REQUEST_REJECTED',
       message: 'Google Gemini rejected this request. Check the request format, model availability, and project permissions.',
-      diagnostics: diagnostics(startedAt, attempts, upstreamStatus, 'request_rejected')
+      diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'request_rejected', primaryFailureStatus)
     };
   }
 
   return {
-    status: 503,
-    code: 'GEMINI_TEMPORARILY_UNAVAILABLE',
-    message: 'Google Gemini is temporarily unavailable. Try again shortly.',
-    diagnostics: diagnostics(startedAt, attempts, upstreamStatus, 'provider_unavailable')
+    status: 504,
+    code: 'UPSTREAM_TIMEOUT',
+    message: 'The Gemini request reached its total time limit. Please retry.',
+    diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'total_budget_exhausted', primaryFailureStatus)
   };
 }
 
@@ -296,7 +322,7 @@ export default async function handler(req, res) {
     if (!cors(req, res, false)) {
       return fail(res, 403, 'ORIGIN_NOT_ALLOWED', 'This app origin is not allowed to query bridge status.', 0, requestId);
     }
-    return send(res, 200, { configured: Boolean(process.env.GEMINI_API_KEY), model: MODEL, requestId });
+    return send(res, 200, { configured: Boolean(process.env.GEMINI_API_KEY), model: MODEL, fallbackModel: FALLBACK_MODEL, requestId });
   }
   if (method !== 'POST') {
     return fail(res, 405, 'METHOD_NOT_ALLOWED', 'Use GET for status or POST to send a question.', 0, requestId);
