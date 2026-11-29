@@ -1413,7 +1413,7 @@
       }
       if (geminiServerStatus) geminiServerStatus.textContent = 'Checking the server bridge...';
       try {
-        const response = await fetch(GEMINI_API_ENDPOINT, { method: 'GET', cache: 'no-store', credentials: 'omit' });
+        const response = await fetch(GEMINI_API_ENDPOINT, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
         const data = await response.json();
         if (!response.ok) throw new Error('The server returned HTTP ' + response.status + '.');
         if (data.configured) {
@@ -1639,7 +1639,7 @@
       const timeoutId = setTimeout(() => controller.abort(), 50000);
       try {
         const history = geminiSessionTurns.slice(-GEMINI_HISTORY_LIMIT).map(turn => ({ role: turn.role, text: turn.text }));
-        const res = await fetch(GEMINI_API_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit', cache: 'no-store', signal: controller.signal, body: JSON.stringify({ prompt: q, history }) });
+        const res = await fetch(GEMINI_API_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', signal: controller.signal, body: JSON.stringify({ prompt: q, history }) });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           const code = data?.error?.code || 'GEMINI_SERVER_ERROR';
