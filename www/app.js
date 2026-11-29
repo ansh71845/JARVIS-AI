@@ -1657,7 +1657,8 @@
         if (!reply) return { text: 'The Gemini server returned an empty response. Try a shorter question.', source: 'GEMINI SERVER // EMPTY RESPONSE', url: null };
         geminiSessionTurns.push({ role: 'user', text: q }, { role: 'model', text: reply });
         if (geminiSessionTurns.length > GEMINI_HISTORY_LIMIT) geminiSessionTurns = geminiSessionTurns.slice(-GEMINI_HISTORY_LIMIT);
-        return { text: reply, source: 'GEMINI 3.8 FLASH // SERVER', url: null };
+        const servedModel = String(data?.model || 'gemini-3.8-flash').replace(/^gemini-/i, '').replace(/-/g, ' ').toUpperCase();
+        return { text: reply, source: 'GEMINI ' + servedModel + ' // SERVER', url: null };
       } catch (error) {
         const detail = error?.name === 'AbortError' ? 'The Gemini request timed out before the server returned a diagnostic response. Check your connection and retry.' : 'The server bridge could not be reached. Check deployment status and network access.';
         return { text: detail, source: 'GEMINI SERVER // CONNECTION ERROR', url: null };
