@@ -1020,6 +1020,12 @@
       }
 
       await prepareJarvisAds();
+      const privacyPanel = document.getElementById('hub-panel-privacy');
+      if (!appHubModal.classList.contains('flex') || privacyPanel?.classList.contains('hidden')) {
+        try { await ads.hideBanner(); } catch (_) {}
+        return;
+      }
+
       const config = window.JARVIS_ADS_CONFIG;
       if (!config?.enabled || !config.bannerAdUnitId) return;
 
