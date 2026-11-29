@@ -50,6 +50,9 @@
     </queries>
 
     <application
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="@string/admob_app_id" />
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="J.A.R.V.I.S."
@@ -64,7 +67,8 @@
             android:label="J.A.R.V.I.S."
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
-            android:exported="true">
+            android:exported="true"
+            android:hardwareAccelerated="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
