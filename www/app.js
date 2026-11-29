@@ -2434,6 +2434,7 @@
           if (macro) {
             appHubModal.classList.add('hidden');
             appHubModal.classList.remove('flex');
+          syncJarvisAdPlacement('closed');
             processCommand(macro.action);
           }
         });
@@ -2509,16 +2510,19 @@
     document.getElementById('modal-proto-morning').addEventListener('click', () => {
       appHubModal.classList.add('hidden');
       appHubModal.classList.remove('flex');
+          syncJarvisAdPlacement('closed');
       executeProtocol('morning');
     });
     document.getElementById('modal-proto-houseparty').addEventListener('click', () => {
       appHubModal.classList.add('hidden');
       appHubModal.classList.remove('flex');
+          syncJarvisAdPlacement('closed');
       executeProtocol('houseparty');
     });
     document.getElementById('modal-proto-lockdown').addEventListener('click', () => {
       appHubModal.classList.add('hidden');
       appHubModal.classList.remove('flex');
+          syncJarvisAdPlacement('closed');
       executeProtocol('lockdown');
     });
 
@@ -4404,6 +4408,7 @@
       if (appHubModal) {
         appHubModal.classList.add('hidden');
         appHubModal.classList.remove('flex');
+          syncJarvisAdPlacement('closed');
       }
 
       const isAndroid = /Android/i.test(navigator.userAgent);
@@ -4919,7 +4924,8 @@
     const aiStudioVaultBtn = document.getElementById('aistudio-open-vault-btn');
     if (aiStudioVaultBtn) {
       aiStudioVaultBtn.addEventListener('click', () => {
-        if (appHubModal) { appHubModal.classList.add('hidden'); appHubModal.classList.remove('flex'); }
+        if (appHubModal) { appHubModal.classList.add('hidden'); appHubModal.classList.remove('flex');
+          syncJarvisAdPlacement('closed'); }
         if (vaultModal) { vaultModal.classList.remove('hidden'); vaultModal.classList.add('flex'); }
         playHudSound('chirp');
       });
