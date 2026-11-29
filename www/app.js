@@ -1019,6 +1019,7 @@
         return;
       }
 
+      await prepareJarvisAds();
       const config = window.JARVIS_ADS_CONFIG;
       if (!config?.enabled || !config.bannerAdUnitId) return;
 
@@ -1070,8 +1071,6 @@
       });
       syncJarvisAdPlacement(tabName);
     }
-
-    prepareJarvisAds();
 
     document.querySelectorAll('.open-hub-tab').forEach(btn => {
       btn.addEventListener('click', () => openHubModal(btn.getAttribute('data-hub') || 'calendar'));
