@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const handlerModule=import('../api/gemini.js');
+const handlerModule=import('../api/gemini.mjs');
 function resObj(){return {statusCode:200,headers:{},payload:null,ended:false,setHeader(k,v){this.headers[k.toLowerCase()]=v;},status(n){this.statusCode=n;return this;},json(v){this.payload=v;return this;},end(){this.ended=true;}};}
 function req(method,origin,body){return {method,headers:{origin:origin||'','content-type':'application/json','content-length':body?String(Buffer.byteLength(JSON.stringify(body))):'0'},body};}
 async function invoke(r){const {default:handler}=await handlerModule;const res=resObj();await handler(r,res);return res;}

@@ -38,7 +38,7 @@ jobs:
         run: |
           node --check www/app.js
           node --check www/network-diagnostics.js
-          node --check api/gemini.js
+          node --check api/gemini.mjs
           npm test
           npm run security:scan
           node <<'NODE'

@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "www",
   "functions": {
-    "api/gemini.js": {
+    "api/gemini.mjs": {
       "maxDuration": 60
     }
   }
