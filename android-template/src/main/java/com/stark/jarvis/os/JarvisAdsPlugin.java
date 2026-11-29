@@ -131,8 +131,7 @@ public class JarvisAdsPlugin extends Plugin {
         }
         activity.runOnUiThread(() -> {
             bannerRequested = false;
-            if (bannerView != null) bannerView.setVisibility(View.GONE);
-            restoreWebViewSpace();
+            removeBanner();
             if (pendingBannerCall != null) {
                 JSObject result = new JSObject();
                 result.put("shown", false);
