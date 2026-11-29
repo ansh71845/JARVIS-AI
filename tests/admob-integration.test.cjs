@@ -1,0 +1,142 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {
+  buildConfig,
+  configure,
+  TEST_APP_ID,
+  TEST_BANNER_ID
+} = require('../scripts/configure-admob.cjs');
+
+const ROOT = path.resolve(__dirname, '..');
+
+test('missing or empty GitHub Actions variables produce test-only IDs', () => {
+  for (const env of [{}, {
+    ADMOB_APP_ID: '',
+    ADMOB_BANNER_AD_UNIT_ID: '',
+    ADMOB_TEST_MODE: ''
+  }]) {
+    const config = buildConfig(env);
+    assert.deepEqual(config, {
+      appId: TEST_APP_ID,
+      bannerAdUnitId: TEST_BANNER_ID,
+      isTesting: true
+    });
+  }
+});
+
+test('test mode never accepts a live banner unit ID', () => {
+  assert.throws(() => buildConfig({
+    ADMOB_TEST_MODE: 'true',
+    ADMOB_APP_ID: 'ca-app-pub-1234567890123456~1234567890',
+    ADMOB_BANNER_AD_UNIT_ID: 'ca-app-pub-1234567890123456/1234567890'
+  }), /Test mode/);
+});
+
+test('live mode requires valid publisher-owned IDs and refuses sample IDs', () => {
+  const config = buildConfig({
+    ADMOB_TEST_MODE: 'false',
+    ADMOB_APP_ID: 'ca-app-pub-1234567890123456~1234567890',
+    ADMOB_BANNER_AD_UNIT_ID: 'ca-app-pub-1234567890123456/1234567890'
+  });
+  assert.equal(config.isTesting, false);
+  assert.notEqual(config.appId, TEST_APP_ID);
+  assert.notEqual(config.bannerAdUnitId, TEST_BANNER_ID);
+
+  assert.throws(() => buildConfig({
+    ADMOB_TEST_MODE: 'false',
+    ADMOB_APP_ID: 'ca-app-pub-1234567890123456~1234567890'
+  }), /banner ad unit ID/);
+
+  assert.throws(() => buildConfig({
+    ADMOB_TEST_MODE: 'false',
+    ADMOB_APP_ID: TEST_APP_ID,
+    ADMOB_BANNER_AD_UNIT_ID: 'ca-app-pub-1234567890123456/1234567890'
+  }), /publisher-owned/);
+
+  assert.throws(() => buildConfig({
+    ADMOB_TEST_MODE: 'sometimes'
+  }), /ADMOB_TEST_MODE/);
+});
+
+test('configuration writes only the selected IDs and test-mode flag', () => {
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'jarvis-admob-'));
+  try {
+    const config = configure(tempRoot, {});
+    const xmlPath = path.join(tempRoot, 'android', 'app', 'src', 'main', 'res', 'values', 'admob.xml');
+    const jsPath = path.join(tempRoot, 'www', 'ad-config.js');
+    const xml = fs.readFileSync(xmlPath, 'utf8');
+    const js = fs.readFileSync(jsPath, 'utf8');
+
+    assert.equal(config.isTesting, true);
+    assert.ok(xml.includes(TEST_APP_ID));
+    assert.match(js, /isTesting: true/);
+    assert.ok(js.includes(TEST_BANNER_ID));
+  } finally {
+    fs.rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test('Android ads are isolated to the secondary System and Privacy panel', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'www', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(ROOT, 'www', 'app.js'), 'utf8');
+
+  assert.match(html, /data-tab="privacy"/);
+  assert.match(html, /id="hub-panel-privacy"/);
+  assert.match(html, /SPONSORED \/\/ ADVERTISEMENT/);
+  assert.ok(html.indexOf('ad-config.js') < html.indexOf('app.js'));
+
+  assert.match(app, /tabName === 'privacy' && appHubModal\.classList\.contains\('flex'\)/);
+  assert.match(app, /await ads\.hideBanner\(\)/);
+  assert.match(app, /await prepareJarvisAds\(\)/);
+  assert.match(app, /syncJarvisAdPlacement\('closed'\)/);
+  assert.doesNotMatch(app, /prepareJarvisAds\(\);\s+document\.querySelectorAll\('\.open-hub-tab'\)/);
+});
+
+test('native bridge uses Next-Gen SDK, UMP, non-personalized ads, and no coarse location', () => {
+  const plugin = fs.readFileSync(
+    path.join(ROOT, 'android-template', 'src', 'main', 'java', 'com', 'stark', 'jarvis', 'os', 'JarvisAdsPlugin.java'),
+    'utf8'
+  );
+  const mainActivity = fs.readFileSync(
+    path.join(ROOT, 'android-template', 'src', 'main', 'java', 'com', 'stark', 'jarvis', 'os', 'MainActivity.java'),
+    'utf8'
+  );
+  const manifest = fs.readFileSync(
+    path.join(ROOT, 'android-template', 'AndroidManifest.xml'),
+    'utf8'
+  );
+
+  assert.match(plugin, /com\.google\.android\.libraries\.ads\.mobile\.sdk/);
+  assert.match(plugin, /PublisherPrivacyPersonalizationState\.DISABLED/);
+  assert.match(plugin, /setCoarseLocationCollectionEnabled\(false\)/);
+  assert.match(plugin, /MAX_AD_CONTENT_RATING_G/);
+  assert.match(plugin, /UserMessagingPlatform\.loadAndShowConsentFormIfRequired/);
+  assert.match(plugin, /UserMessagingPlatform\.showPrivacyOptionsForm/);
+  assert.match(plugin, /TEST_BANNER_ID/);
+  assert.match(plugin, /isTesting && !TEST_BANNER_ID\.equals\(adUnitId\)/);
+  assert.match(plugin, /params\.bottomMargin = originalWebViewBottomMargin \+ bannerHeightPx/);
+  assert.doesNotMatch(plugin, /com\.google\.android\.gms\.ads\./);
+
+  assert.match(mainActivity, /registerPlugin\(NativeAssistantPlugin\.class\)/);
+  assert.match(mainActivity, /registerPlugin\(JarvisAdsPlugin\.class\)/);
+  assert.match(manifest, /com\.google\.android\.gms\.ads\.APPLICATION_ID/);
+  assert.match(manifest, /@string\/admob_app_id/);
+});
+
+test('Android CI uses current GMA Next-Gen and UMP SDKs with tests enabled', () => {
+  const workflow = fs.readFileSync(
+    path.join(ROOT, '.github', 'workflows', 'build-android-apk.yml'),
+    'utf8'
+  );
+  assert.match(workflow, /ads-mobile-sdk:1\.7\.0/);
+  assert.match(workflow, /user-messaging-platform:4\.0\.0/);
+  assert.match(workflow, /node scripts\/configure-admob\.cjs/);
+  assert.match(workflow, /npm test/);
+  assert.ok(workflow.includes('ADMOB_TEST_MODE'));
+  assert.ok(workflow.includes('$' + '{{ vars.ADMOB_TEST_MODE }}'));
+});
