@@ -63,7 +63,7 @@ jobs:
           values = variables.read_text()
           import re
           for key, value in (("minSdkVersion", 24), ("compileSdkVersion", 35)):
-              pattern = re.compile(r"(?m)^(\\s*" + key + r"\\s*=\\s*)[0-9]+(\\s*(?:#.*)?)$")
+              pattern = re.compile(r"(?m)^(\s*" + key + r"\s*=\s*)[0-9]+(\s*(?:#.*)?)$")
               updated, count = pattern.subn(lambda match: match.group(1) + str(value) + match.group(2), values)
               if count != 1:
                   raise SystemExit("Could not safely set " + key + " in variables.gradle")
