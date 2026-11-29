@@ -1645,7 +1645,13 @@
           const code = data?.error?.code || 'GEMINI_SERVER_ERROR';
           const detail = data?.error?.message || 'The Gemini server request failed.';
           const wait = Number(data?.error?.retryAfterSeconds || 0);
-          return { text: detail + (wait > 0 ? ' Retry after about ' + wait + ' seconds.' : ''), source: 'GEMINI SERVER // ' + code, url: null };
+          const requestId = data?.error?.requestId || '';
+          const reference = requestId ? ' Reference ID: ' + requestId + '.' : '';
+          const diagnostics = data?.error?.diagnostics;
+          const timing = diagnostics && Number.isFinite(Number(diagnostics.elapsedMs))
+            ? ' Attempts: ' + Number(diagnostics.attempts || 0) + ', elapsed: ' + Number(diagnostics.elapsedMs) + ' ms.'
+            : '';
+          return { text: detail + (wait > 0 ? ' Retry after about ' + wait + ' seconds.' : '') + reference + timing, source: 'GEMINI SERVER // ' + code, url: null };
         }
         const reply = typeof data?.text === 'string' ? data.text.trim() : '';
         if (!reply) return { text: 'The Gemini server returned an empty response. Try a shorter question.', source: 'GEMINI SERVER // EMPTY RESPONSE', url: null };
@@ -1653,7 +1659,7 @@
         if (geminiSessionTurns.length > GEMINI_HISTORY_LIMIT) geminiSessionTurns = geminiSessionTurns.slice(-GEMINI_HISTORY_LIMIT);
         return { text: reply, source: 'GEMINI 3.8 FLASH // SERVER', url: null };
       } catch (error) {
-        const detail = error?.name === 'AbortError' ? 'The server request timed out. Check your connection and try again.' : 'The server bridge could not be reached. Check deployment status and network access.';
+        const detail = error?.name === 'AbortError' ? 'The Gemini request timed out before the server returned a diagnostic response. Check your connection and retry.' : 'The server bridge could not be reached. Check deployment status and network access.';
         return { text: detail, source: 'GEMINI SERVER // CONNECTION ERROR', url: null };
       } finally { clearTimeout(timeoutId); }
       // Do not forward user prompts or saved-memory context to an unconfigured AI provider.
