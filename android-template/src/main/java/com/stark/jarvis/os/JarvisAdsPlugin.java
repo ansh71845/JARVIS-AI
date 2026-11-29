@@ -1,0 +1,335 @@
+package com.stark.jarvis.os;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import androidx.coordinatorlayout.widget.CoordinatorLayout;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.ads.mediation.admob.AdMobAdapter;
+import com.google.android.gms.ads.AdListener;
+import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.AdSize;
+import com.google.android.gms.ads.AdView;
+import com.google.android.gms.ads.LoadAdError;
+import com.google.android.gms.ads.MobileAds;
+import com.google.android.ump.ConsentInformation;
+import com.google.android.ump.ConsentRequestParameters;
+import com.google.android.ump.UserMessagingPlatform;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+
+@CapacitorPlugin(name = "JarvisAds")
+public class JarvisAdsPlugin extends Plugin {
+    private static final String TEST_BANNER_ID = "ca-app-pub-3940256099942544/9214589741";
+    private static final Pattern BANNER_ID_PATTERN =
+        Pattern.compile("^ca-app-pub-[0-9]{16}/[0-9]{10}$");
+
+    private ConsentInformation consentInformation;
+    private boolean consentReady = false;
+    private boolean consentRequestInFlight = false;
+    private boolean sdkInitialized = false;
+    private final List<ConsentCallback> consentCallbacks = new ArrayList<>();
+
+    private CoordinatorLayout rootLayout;
+    private View webView;
+    private AdView bannerView;
+    private int originalWebViewBottomMargin = Integer.MIN_VALUE;
+    private PluginCall pendingBannerCall;
+
+    private interface ConsentCallback {
+        void onReady(boolean canRequestAds, boolean privacyOptionsRequired);
+    }
+
+    @PluginMethod
+    public void prepareConsent(PluginCall call) {
+        withConsent((canRequestAds, privacyOptionsRequired) -> {
+            JSObject result = new JSObject();
+            result.put("canRequestAds", canRequestAds);
+            result.put("privacyOptionsRequired", privacyOptionsRequired);
+            call.resolve(result);
+        });
+    }
+
+    @PluginMethod
+    public void showBanner(PluginCall call) {
+        String adUnitId = call.getString("adUnitId");
+        boolean isTesting = call.getBoolean("isTesting", true);
+
+        if (adUnitId == null || !BANNER_ID_PATTERN.matcher(adUnitId).matches()) {
+            call.reject("A valid AdMob banner ad unit ID is required.");
+            return;
+        }
+        if (isTesting && !TEST_BANNER_ID.equals(adUnitId)) {
+            call.reject("Test mode only accepts Google's official Android test banner ID.");
+            return;
+        }
+        if (!isTesting && TEST_BANNER_ID.equals(adUnitId)) {
+            call.reject("A production build must use the publisher's own banner ad unit ID.");
+            return;
+        }
+
+        getActivity().runOnUiThread(() -> withConsent((canRequestAds, privacyOptionsRequired) -> {
+            if (!canRequestAds) {
+                JSObject result = new JSObject();
+                result.put("shown", false);
+                result.put("reason", "consent_not_available");
+                result.put("privacyOptionsRequired", privacyOptionsRequired);
+                call.resolve(result);
+                return;
+            }
+
+            pendingBannerCall = call;
+            if (bannerView != null) {
+                if (!reserveWebViewSpace()) {
+                    pendingBannerCall = null;
+                    call.reject("The Android ad container is unavailable.");
+                    return;
+                }
+                bannerView.setVisibility(View.VISIBLE);
+                resolvePendingBannerCall();
+                return;
+            }
+
+            initializeAdsAndLoad(adUnitId);
+        }));
+    }
+
+    @PluginMethod
+    public void hideBanner(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            if (bannerView != null) {
+                bannerView.setVisibility(View.GONE);
+            }
+            restoreWebViewSpace();
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void showPrivacyOptions(PluginCall call) {
+        getActivity().runOnUiThread(() -> withConsent((canRequestAds, required) -> {
+            if (!required || consentInformation == null) {
+                JSObject result = new JSObject();
+                result.put("shown", false);
+                result.put("required", false);
+                call.resolve(result);
+                return;
+            }
+
+            UserMessagingPlatform.showPrivacyOptionsForm(getActivity(), formError -> {
+                JSObject result = new JSObject();
+                result.put("shown", formError == null);
+                result.put("required", true);
+                if (formError != null) result.put("errorCode", formError.getErrorCode());
+                call.resolve(result);
+            });
+        }));
+    }
+
+    private void withConsent(ConsentCallback callback) {
+        if (consentReady && consentInformation != null) {
+            callback.onReady(
+                consentInformation.canRequestAds(),
+                isPrivacyOptionsRequired()
+            );
+            return;
+        }
+
+        consentCallbacks.add(callback);
+        if (consentRequestInFlight) return;
+
+        Activity activity = getActivity();
+        if (activity == null || activity.isFinishing()) {
+            finishConsentRequest(false);
+            return;
+        }
+
+        consentRequestInFlight = true;
+        consentInformation = UserMessagingPlatform.getConsentInformation(getContext());
+        ConsentRequestParameters parameters = new ConsentRequestParameters.Builder().build();
+
+        consentInformation.requestConsentInfoUpdate(
+            activity,
+            parameters,
+            () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity, formError ->
+                finishConsentRequest(consentInformation.canRequestAds())
+            ),
+            error -> finishConsentRequest(consentInformation.canRequestAds())
+        );
+    }
+
+    private void finishConsentRequest(boolean canRequestAds) {
+        consentReady = true;
+        consentRequestInFlight = false;
+        boolean privacyRequired = isPrivacyOptionsRequired();
+        List<ConsentCallback> callbacks = new ArrayList<>(consentCallbacks);
+        consentCallbacks.clear();
+        for (ConsentCallback callback : callbacks) {
+            callback.onReady(canRequestAds, privacyRequired);
+        }
+    }
+
+    private boolean isPrivacyOptionsRequired() {
+        return consentInformation != null
+            && consentInformation.getPrivacyOptionsRequirementStatus()
+                == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED;
+    }
+
+    private void initializeAdsAndLoad(String adUnitId) {
+        if (sdkInitialized) {
+            createAndLoadBanner(adUnitId);
+            return;
+        }
+        MobileAds.initialize(getContext(), initializationStatus -> {
+            sdkInitialized = true;
+            getActivity().runOnUiThread(() -> createAndLoadBanner(adUnitId));
+        });
+    }
+
+    private void createAndLoadBanner(String adUnitId) {
+        Activity activity = getActivity();
+        View currentWebView = getBridge() == null ? null : getBridge().getWebView();
+        if (activity == null || currentWebView == null
+            || !(currentWebView.getParent() instanceof CoordinatorLayout)) {
+            rejectPendingBannerCall("The Android ad container is unavailable.");
+            return;
+        }
+
+        webView = currentWebView;
+        rootLayout = (CoordinatorLayout) currentWebView.getParent();
+
+        float density = getContext().getResources().getDisplayMetrics().density;
+        int availableWidthPx = rootLayout.getWidth();
+        if (availableWidthPx <= 0) {
+            availableWidthPx = getContext().getResources().getDisplayMetrics().widthPixels;
+        }
+        int availableWidthDp = Math.max(1, Math.round(availableWidthPx / density));
+        AdSize adSize = AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+            getContext(), availableWidthDp
+        );
+
+        AdView adView = new AdView(activity);
+        adView.setAdSize(adSize);
+        adView.setAdUnitId(adUnitId);
+        adView.setVisibility(View.GONE);
+        adView.setAdListener(new AdListener() {
+            @Override
+            public void onAdLoaded() {
+                if (bannerView == adView && reserveWebViewSpace()) {
+                    adView.setVisibility(View.VISIBLE);
+                    resolvePendingBannerCall();
+                }
+            }
+
+            @Override
+            public void onAdFailedToLoad(LoadAdError error) {
+                if (bannerView == adView) {
+                    removeBanner();
+                    rejectPendingBannerCall("AdMob banner request failed (code "
+                        + error.getCode() + ").");
+                }
+            }
+        });
+
+        int bannerHeightPx = adSize.getHeightInPixels(getContext());
+        CoordinatorLayout.LayoutParams adParams = new CoordinatorLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            bannerHeightPx
+        );
+        adParams.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+
+        try {
+            rootLayout.addView(adView, adParams);
+            bannerView = adView;
+            if (!reserveWebViewSpace()) {
+                removeBanner();
+                rejectPendingBannerCall("The Android layout could not reserve space for the ad.");
+                return;
+            }
+
+            Bundle extras = new Bundle();
+            extras.putString("npa", "1");
+            AdRequest request = new AdRequest.Builder()
+                .addNetworkExtrasBundle(AdMobAdapter.class, extras)
+                .build();
+            adView.loadAd(request);
+        } catch (Exception error) {
+            removeBanner();
+            rejectPendingBannerCall("AdMob could not create the banner view.");
+        }
+    }
+
+    private boolean reserveWebViewSpace() {
+        if (webView == null || rootLayout == null || bannerView == null) return false;
+        ViewGroup.LayoutParams rawParams = webView.getLayoutParams();
+        if (!(rawParams instanceof CoordinatorLayout.LayoutParams)) return false;
+
+        CoordinatorLayout.LayoutParams params = (CoordinatorLayout.LayoutParams) rawParams;
+        if (originalWebViewBottomMargin == Integer.MIN_VALUE) {
+            originalWebViewBottomMargin = params.bottomMargin;
+        }
+        int height = bannerView.getLayoutParams().height;
+        if (height <= 0) return false;
+        params.bottomMargin = originalWebViewBottomMargin + height;
+        webView.setLayoutParams(params);
+        return true;
+    }
+
+    private void restoreWebViewSpace() {
+        if (webView == null || originalWebViewBottomMargin == Integer.MIN_VALUE) return;
+        ViewGroup.LayoutParams rawParams = webView.getLayoutParams();
+        if (rawParams instanceof CoordinatorLayout.LayoutParams) {
+            CoordinatorLayout.LayoutParams params = (CoordinatorLayout.LayoutParams) rawParams;
+            params.bottomMargin = originalWebViewBottomMargin;
+            webView.setLayoutParams(params);
+        }
+    }
+
+    private void resolvePendingBannerCall() {
+        if (pendingBannerCall == null) return;
+        JSObject result = new JSObject();
+        result.put("shown", true);
+        pendingBannerCall.resolve(result);
+        pendingBannerCall = null;
+    }
+
+    private void rejectPendingBannerCall(String message) {
+        if (pendingBannerCall == null) return;
+        pendingBannerCall.reject(message);
+        pendingBannerCall = null;
+    }
+
+    private void removeBanner() {
+        if (bannerView != null) {
+            if (rootLayout != null) rootLayout.removeView(bannerView);
+            bannerView.destroy();
+            bannerView = null;
+        }
+        restoreWebViewSpace();
+    }
+
+    @Override
+    protected void handleOnResume() {
+        if (bannerView != null && bannerView.getVisibility() == View.VISIBLE) {
+            bannerView.resume();
+        }
+    }
+
+    @Override
+    protected void handleOnPause() {
+        if (bannerView != null) bannerView.pause();
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        removeBanner();
+        super.handleOnDestroy();
+    }
+}
