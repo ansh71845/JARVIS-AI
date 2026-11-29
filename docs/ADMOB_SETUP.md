@@ -1,0 +1,31 @@
+# J.A.R.V.I.S. Android ads setup
+
+## Cost and behavior
+
+The Android integration uses Google's Android Mobile Ads SDK and User Messaging Platform (UMP). The SDKs and this local bridge do not require a paid subscription. Google controls ad availability and publisher revenue; an ad impression is not guaranteed to earn money.
+
+Ads are limited to one anchored adaptive banner on the System & Privacy panel. The banner is hidden whenever that panel closes or another panel is selected. It is never shown over AI chat, voice controls, app launch actions, or the main dashboard. The native layout reserves the banner's height so it cannot cover the WebView's controls.
+
+Ad requests default to non-personalized inventory (npa=1) and a maximum ad content rating of G. UMP checks consent before ads are requested and exposes a privacy-options action when Google says one is required.
+
+## Publisher account ownership
+
+Google requires an AdMob publisher to be at least 18. A person under 18 must have a parent or legal guardian submit and own the publisher account using that adult's Google Account; payments are issued to the adult. Do not enter a false age or use someone else's identity without their supervision.
+
+The adult publisher must register the app in their AdMob account and follow Google's app review and store-linking requirements before relying on live ads. Keep the project on test ads until the adult account owner has supplied the correct IDs and the app is eligible for live serving.
+
+## Build settings
+
+The GitHub Actions Android workflow reads these repository Actions variables (not secrets; AdMob IDs are public identifiers):
+
+- ADMOB_APP_ID: publisher's AdMob App ID, not an ad unit ID.
+- ADMOB_BANNER_AD_UNIT_ID: the publisher's Android banner ad unit ID.
+- ADMOB_TEST_MODE: true or false.
+
+When the variables are absent, the build uses Google's official sample App ID and sample banner ID. This means test ads only. To switch to live ads, the adult publisher account owner must supply both valid IDs and explicitly set ADMOB_TEST_MODE=false. The configuration script rejects live mode if the sample IDs are still in use.
+
+Never click your own ads, ask anyone to click them, or place ads next to controls in a way that could cause accidental taps.
+
+## Validation
+
+The GitHub Actions workflow runs the Node test suite, JavaScript syntax checks, security scan, and Android Gradle build. Runtime visibility and consent behavior still need to be checked on a physical Android device using a debug APK and Google's test ads.
