@@ -6,7 +6,7 @@ The Android integration uses Google's current GMA Next-Gen SDK (ads-mobile-sdk 1
 
 Ads are limited to one anchored adaptive banner on the System & Privacy panel. The banner is hidden whenever that panel closes or another panel is selected. It is never shown over AI chat, voice controls, app launch actions, or the main dashboard. The native layout reserves the banner's height so it cannot cover the WebView's controls.
 
-Ad requests use the SDK's non-personalized publisher privacy setting and a maximum ad content rating of G. Automatic coarse-location collection by the ad SDK is explicitly disabled. UMP updates consent and presents a required message only when the user opens the System & Privacy panel; a privacy-options entry point is exposed when Google requires one. This setting does not mean Google receives no device or ad-request data.
+Ad requests use the SDK's TEEN age treatment, non-personalized publisher privacy setting, and a maximum ad content rating of G. Automatic coarse-location collection by the ad SDK is explicitly disabled. TEEN is a conservative default for the project's teen-oriented development context; the adult publisher must review the app's actual audience and applicable obligations before changing the age-treatment signal. UMP updates consent and presents a required message only when the user opens the System & Privacy panel; a privacy-options entry point is exposed when Google requires one. This setting does not mean Google receives no device or ad-request data.
 
 ## Publisher account ownership
 
