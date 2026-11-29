@@ -94,6 +94,8 @@ test('Android ads are isolated to the secondary System and Privacy panel', () =>
   assert.match(app, /await ads\.hideBanner\(\)/);
   assert.match(app, /await prepareJarvisAds\(\)/);
   assert.match(app, /syncJarvisAdPlacement\('closed'\)/);
+  assert.match(app, /privacyPanel\?\.classList\.contains\('hidden'\)/);
+  assert.ok((app.match(/syncJarvisAdPlacement\('closed'\);/g) || []).length >= 7);
   assert.doesNotMatch(app, /prepareJarvisAds\(\);\s+document\.querySelectorAll\('\.open-hub-tab'\)/);
 });
 
@@ -120,6 +122,9 @@ test('native bridge uses Next-Gen SDK, UMP, non-personalized ads, and no coarse 
   assert.match(plugin, /TEST_BANNER_ID/);
   assert.match(plugin, /isTesting && !TEST_BANNER_ID\.equals\(adUnitId\)/);
   assert.match(plugin, /params\.bottomMargin = originalWebViewBottomMargin \+ bannerHeightPx/);
+  assert.match(plugin, /bannerRequested = false;\\s*removeBanner\(\)/);
+  assert.match(plugin, /if \(!bannerRequested\) return/);
+  assert.match(plugin, /result\.put\("reason", "placement_closed"\)/);
   assert.doesNotMatch(plugin, /com\.google\.android\.gms\.ads\./);
 
   assert.match(mainActivity, /registerPlugin\(NativeAssistantPlugin\.class\)/);
@@ -138,5 +143,10 @@ test('Android CI uses current GMA Next-Gen and UMP SDKs with tests enabled', () 
   assert.match(workflow, /node scripts\/configure-admob\.cjs/);
   assert.match(workflow, /npm test/);
   assert.ok(workflow.includes('ADMOB_TEST_MODE'));
-  assert.ok(workflow.includes('$' + '{{ vars.ADMOB_TEST_MODE }}'));
+  assert.ok(workflow.includes('
+});
+ + '{{ vars.ADMOB_TEST_MODE }}'));
+  assert.ok(workflow.includes('("minSdkVersion", 24)'));
+  assert.ok(workflow.includes('("compileSdkVersion", 35)'));
+  assert.ok(workflow.includes('android/variables.gradle'));
 });
