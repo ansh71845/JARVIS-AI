@@ -9,12 +9,12 @@ const APP_ID_PATTERN = /^ca-app-pub-[0-9]{16}~[0-9]{10}$/;
 const BANNER_ID_PATTERN = /^ca-app-pub-[0-9]{16}\/[0-9]{10}$/;
 
 function buildConfig(env = {}) {
-  const mode = env.ADMOB_TEST_MODE;
-  if (mode !== undefined && !['true', 'false'].includes(String(mode).toLowerCase())) {
-    throw new Error('ADMOB_TEST_MODE must be true or false.');
+  const mode = String(env.ADMOB_TEST_MODE || '').trim().toLowerCase();
+  if (mode && !['true', 'false'].includes(mode)) {
+    throw new Error('ADMOB_TEST_MODE must be true or false when provided.');
   }
 
-  const isTesting = mode === undefined || String(mode).toLowerCase() !== 'false';
+  const isTesting = mode !== 'false';
   const appId = String(env.ADMOB_APP_ID || TEST_APP_ID).trim();
   const bannerAdUnitId = isTesting
     ? TEST_BANNER_ID
