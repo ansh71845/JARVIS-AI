@@ -46,6 +46,7 @@ public class JarvisAdsPlugin extends Plugin {
     private int bannerHeightPx;
     private int originalWebViewBottomMargin = Integer.MIN_VALUE;
     private PluginCall pendingBannerCall;
+    private boolean bannerRequested = false;
 
     private interface ConsentCallback {
         void onReady(boolean canRequestAds, boolean privacyOptionsRequired);
@@ -105,6 +106,7 @@ public class JarvisAdsPlugin extends Plugin {
                 return;
             }
             pendingBannerCall = call;
+            bannerRequested = true;
 
             if (bannerView != null) {
                 if (!reserveWebViewSpace()) {
@@ -128,8 +130,16 @@ public class JarvisAdsPlugin extends Plugin {
             return;
         }
         activity.runOnUiThread(() -> {
+            bannerRequested = false;
             if (bannerView != null) bannerView.setVisibility(View.GONE);
             restoreWebViewSpace();
+            if (pendingBannerCall != null) {
+                JSObject result = new JSObject();
+                result.put("shown", false);
+                result.put("reason", "placement_closed");
+                pendingBannerCall.resolve(result);
+                pendingBannerCall = null;
+            }
             call.resolve();
         });
     }
@@ -243,7 +253,7 @@ public class JarvisAdsPlugin extends Plugin {
                     activity.runOnUiThread(() -> {
                         sdkInitialized = true;
                         sdkInitializationInFlight = false;
-                        createAndLoadBanner(adUnitId);
+                        if (bannerRequested) createAndLoadBanner(adUnitId);
                     });
                 });
             } catch (RuntimeException error) {
@@ -262,6 +272,7 @@ public class JarvisAdsPlugin extends Plugin {
     }
 
     private void createAndLoadBanner(String adUnitId) {
+        if (!bannerRequested) return;
         Activity activity = getActivity();
         View currentWebView = getBridge() == null ? null : getBridge().getWebView();
         if (activity == null || currentWebView == null
@@ -310,7 +321,13 @@ public class JarvisAdsPlugin extends Plugin {
             adView.loadAd(adRequest, new AdLoadCallback<BannerAd>() {
                 @Override
                 public void onAdLoaded(BannerAd bannerAd) {
-                    if (bannerView == adView && reserveWebViewSpace()) {
+                    if (bannerView != adView) return;
+                    if (!bannerRequested) {
+                        adView.setVisibility(View.GONE);
+                        restoreWebViewSpace();
+                        return;
+                    }
+                    if (reserveWebViewSpace()) {
                         adView.setVisibility(View.VISIBLE);
                         resolvePendingBannerCall();
                     }
