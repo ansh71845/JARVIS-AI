@@ -11,14 +11,15 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import com.google.ads.mediation.admob.AdMobAdapter;
-import com.google.android.gms.ads.AdListener;
-import com.google.android.gms.ads.AdRequest;
-import com.google.android.gms.ads.AdSize;
-import com.google.android.gms.ads.AdView;
-import com.google.android.gms.ads.LoadAdError;
-import com.google.android.gms.ads.MobileAds;
-import com.google.android.gms.ads.RequestConfiguration;
+import com.google.android.libraries.ads.mobile.sdk.MobileAds;
+import com.google.android.libraries.ads.mobile.sdk.banner.AdSize;
+import com.google.android.libraries.ads.mobile.sdk.banner.AdView;
+import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd;
+import com.google.android.libraries.ads.mobile.sdk.banner.BannerAdRequest;
+import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback;
+import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError;
+import com.google.android.libraries.ads.mobile.sdk.common.RequestConfiguration;
+import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig;
 import com.google.android.ump.ConsentInformation;
 import com.google.android.ump.ConsentRequestParameters;
 import com.google.android.ump.UserMessagingPlatform;
@@ -36,11 +37,13 @@ public class JarvisAdsPlugin extends Plugin {
     private boolean consentReady = false;
     private boolean consentRequestInFlight = false;
     private boolean sdkInitialized = false;
+    private boolean sdkInitializationInFlight = false;
     private final List<ConsentCallback> consentCallbacks = new ArrayList<>();
 
     private CoordinatorLayout rootLayout;
     private View webView;
     private AdView bannerView;
+    private int bannerHeightPx;
     private int originalWebViewBottomMargin = Integer.MIN_VALUE;
     private PluginCall pendingBannerCall;
 
@@ -50,12 +53,17 @@ public class JarvisAdsPlugin extends Plugin {
 
     @PluginMethod
     public void prepareConsent(PluginCall call) {
-        withConsent((canRequestAds, privacyOptionsRequired) -> {
+        Activity activity = getActivity();
+        if (activity == null || activity.isFinishing()) {
+            call.reject("The Android activity is not available.");
+            return;
+        }
+        activity.runOnUiThread(() -> withConsent((canRequestAds, privacyOptionsRequired) -> {
             JSObject result = new JSObject();
             result.put("canRequestAds", canRequestAds);
             result.put("privacyOptionsRequired", privacyOptionsRequired);
             call.resolve(result);
-        });
+        }));
     }
 
     @PluginMethod
@@ -76,7 +84,13 @@ public class JarvisAdsPlugin extends Plugin {
             return;
         }
 
-        getActivity().runOnUiThread(() -> withConsent((canRequestAds, privacyOptionsRequired) -> {
+        Activity activity = getActivity();
+        if (activity == null || activity.isFinishing()) {
+            call.reject("The Android activity is not available.");
+            return;
+        }
+
+        activity.runOnUiThread(() -> withConsent((canRequestAds, privacyOptionsRequired) -> {
             if (!canRequestAds) {
                 JSObject result = new JSObject();
                 result.put("shown", false);
@@ -86,11 +100,15 @@ public class JarvisAdsPlugin extends Plugin {
                 return;
             }
 
+            if (pendingBannerCall != null && pendingBannerCall != call) {
+                call.reject("An ad request is already in progress.");
+                return;
+            }
             pendingBannerCall = call;
+
             if (bannerView != null) {
                 if (!reserveWebViewSpace()) {
-                    pendingBannerCall = null;
-                    call.reject("The Android ad container is unavailable.");
+                    rejectPendingBannerCall("The Android ad container is unavailable.");
                     return;
                 }
                 bannerView.setVisibility(View.VISIBLE);
@@ -104,10 +122,13 @@ public class JarvisAdsPlugin extends Plugin {
 
     @PluginMethod
     public void hideBanner(PluginCall call) {
-        getActivity().runOnUiThread(() -> {
-            if (bannerView != null) {
-                bannerView.setVisibility(View.GONE);
-            }
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.resolve();
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            if (bannerView != null) bannerView.setVisibility(View.GONE);
             restoreWebViewSpace();
             call.resolve();
         });
@@ -115,7 +136,12 @@ public class JarvisAdsPlugin extends Plugin {
 
     @PluginMethod
     public void showPrivacyOptions(PluginCall call) {
-        getActivity().runOnUiThread(() -> withConsent((canRequestAds, required) -> {
+        Activity activity = getActivity();
+        if (activity == null || activity.isFinishing()) {
+            call.reject("The Android activity is not available.");
+            return;
+        }
+        activity.runOnUiThread(() -> withConsent((canRequestAds, required) -> {
             if (!required || consentInformation == null) {
                 JSObject result = new JSObject();
                 result.put("shown", false);
@@ -124,7 +150,7 @@ public class JarvisAdsPlugin extends Plugin {
                 return;
             }
 
-            UserMessagingPlatform.showPrivacyOptionsForm(getActivity(), formError -> {
+            UserMessagingPlatform.showPrivacyOptionsForm(activity, formError -> {
                 JSObject result = new JSObject();
                 result.put("shown", formError == null);
                 result.put("required", true);
@@ -188,14 +214,51 @@ public class JarvisAdsPlugin extends Plugin {
             createAndLoadBanner(adUnitId);
             return;
         }
-        RequestConfiguration safeAdsConfiguration = new RequestConfiguration.Builder()
-            .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
+        if (sdkInitializationInFlight) return;
+
+        sdkInitializationInFlight = true;
+        String applicationId = getContext().getString(R.string.admob_app_id);
+        RequestConfiguration requestConfiguration = new RequestConfiguration.Builder()
+            .setMaxAdContentRating(
+                RequestConfiguration.MaxAdContentRating.MAX_AD_CONTENT_RATING_G
+            )
+            .setPublisherPrivacyPersonalizationState(
+                RequestConfiguration.PublisherPrivacyPersonalizationState.DISABLED
+            )
+            .setCoarseLocationCollectionEnabled(false)
             .build();
-        MobileAds.setRequestConfiguration(safeAdsConfiguration);
-        MobileAds.initialize(getContext(), initializationStatus -> {
-            sdkInitialized = true;
-            getActivity().runOnUiThread(() -> createAndLoadBanner(adUnitId));
-        });
+        InitializationConfig initializationConfig = new InitializationConfig.Builder(applicationId)
+            .setRequestConfiguration(requestConfiguration)
+            .build();
+
+        new Thread(() -> {
+            try {
+                MobileAds.initialize(getContext(), initializationConfig, initializationStatus -> {
+                    Activity activity = getActivity();
+                    if (activity == null || activity.isFinishing()) {
+                        sdkInitializationInFlight = false;
+                        rejectPendingBannerCall("The Android activity is no longer available.");
+                        return;
+                    }
+                    activity.runOnUiThread(() -> {
+                        sdkInitialized = true;
+                        sdkInitializationInFlight = false;
+                        createAndLoadBanner(adUnitId);
+                    });
+                });
+            } catch (RuntimeException error) {
+                Activity activity = getActivity();
+                if (activity != null) {
+                    activity.runOnUiThread(() -> {
+                        sdkInitializationInFlight = false;
+                        rejectPendingBannerCall("Google Mobile Ads could not initialize.");
+                    });
+                } else {
+                    sdkInitializationInFlight = false;
+                    rejectPendingBannerCall("Google Mobile Ads could not initialize.");
+                }
+            }
+        }, "jarvis-gma-init").start();
     }
 
     private void createAndLoadBanner(String adUnitId) {
@@ -216,34 +279,18 @@ public class JarvisAdsPlugin extends Plugin {
             availableWidthPx = getContext().getResources().getDisplayMetrics().widthPixels;
         }
         int availableWidthDp = Math.max(1, Math.round(availableWidthPx / density));
-        AdSize adSize = AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+        AdSize adSize = AdSize.getLargeAnchoredAdaptiveBannerAdSize(
             getContext(), availableWidthDp
         );
+        bannerHeightPx = adSize.getHeightInPixels(getContext());
+        if (bannerHeightPx <= 0) {
+            rejectPendingBannerCall("Google returned an invalid banner size.");
+            return;
+        }
 
         AdView adView = new AdView(activity);
-        adView.setAdSize(adSize);
-        adView.setAdUnitId(adUnitId);
         adView.setVisibility(View.GONE);
-        adView.setAdListener(new AdListener() {
-            @Override
-            public void onAdLoaded() {
-                if (bannerView == adView && reserveWebViewSpace()) {
-                    adView.setVisibility(View.VISIBLE);
-                    resolvePendingBannerCall();
-                }
-            }
 
-            @Override
-            public void onAdFailedToLoad(LoadAdError error) {
-                if (bannerView == adView) {
-                    removeBanner();
-                    rejectPendingBannerCall("AdMob banner request failed (code "
-                        + error.getCode() + ").");
-                }
-            }
-        });
-
-        int bannerHeightPx = adSize.getHeightInPixels(getContext());
         CoordinatorLayout.LayoutParams adParams = new CoordinatorLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             bannerHeightPx
@@ -259,20 +306,36 @@ public class JarvisAdsPlugin extends Plugin {
                 return;
             }
 
-            Bundle extras = new Bundle();
-            extras.putString("npa", "1");
-            AdRequest request = new AdRequest.Builder()
-                .addNetworkExtrasBundle(AdMobAdapter.class, extras)
-                .build();
-            adView.loadAd(request);
-        } catch (Exception error) {
+            BannerAdRequest adRequest = new BannerAdRequest.Builder(adUnitId, adSize).build();
+            adView.loadAd(adRequest, new AdLoadCallback<BannerAd>() {
+                @Override
+                public void onAdLoaded(BannerAd bannerAd) {
+                    if (bannerView == adView && reserveWebViewSpace()) {
+                        adView.setVisibility(View.VISIBLE);
+                        resolvePendingBannerCall();
+                    }
+                }
+
+                @Override
+                public void onAdFailedToLoad(LoadAdError error) {
+                    if (bannerView == adView) {
+                        removeBanner();
+                        rejectPendingBannerCall(
+                            "AdMob banner request failed (code " + error.getCode() + ")."
+                        );
+                    }
+                }
+            });
+        } catch (RuntimeException error) {
             removeBanner();
-            rejectPendingBannerCall("AdMob could not create the banner view.");
+            rejectPendingBannerCall("Google Mobile Ads could not create the banner view.");
         }
     }
 
     private boolean reserveWebViewSpace() {
-        if (webView == null || rootLayout == null || bannerView == null) return false;
+        if (webView == null || rootLayout == null || bannerView == null || bannerHeightPx <= 0) {
+            return false;
+        }
         ViewGroup.LayoutParams rawParams = webView.getLayoutParams();
         if (!(rawParams instanceof CoordinatorLayout.LayoutParams)) return false;
 
@@ -280,9 +343,7 @@ public class JarvisAdsPlugin extends Plugin {
         if (originalWebViewBottomMargin == Integer.MIN_VALUE) {
             originalWebViewBottomMargin = params.bottomMargin;
         }
-        int height = bannerView.getLayoutParams().height;
-        if (height <= 0) return false;
-        params.bottomMargin = originalWebViewBottomMargin + height;
+        params.bottomMargin = originalWebViewBottomMargin + bannerHeightPx;
         webView.setLayoutParams(params);
         return true;
     }
@@ -318,18 +379,7 @@ public class JarvisAdsPlugin extends Plugin {
             bannerView = null;
         }
         restoreWebViewSpace();
-    }
-
-    @Override
-    protected void handleOnResume() {
-        if (bannerView != null && bannerView.getVisibility() == View.VISIBLE) {
-            bannerView.resume();
-        }
-    }
-
-    @Override
-    protected void handleOnPause() {
-        if (bannerView != null) bannerView.pause();
+        bannerHeightPx = 0;
     }
 
     @Override
