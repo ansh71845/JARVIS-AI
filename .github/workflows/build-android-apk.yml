@@ -53,9 +53,23 @@ jobs:
               "    implementation 'com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0'\n"
               "    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'\n"
           )
-          if "com.google.android.gms:play-services-ads" not in source:
+          if "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk" not in source:
               source = source.replace(marker, marker + "\n" + additions.rstrip(), 1)
           gradle.write_text(source)
+
+          variables = Path("android/variables.gradle")
+          if not variables.is_file():
+              raise SystemExit("Capacitor Android variables.gradle is missing")
+          values = variables.read_text()
+          import re
+          for key, value in (("minSdkVersion", 24), ("compileSdkVersion", 35)):
+              pattern = re.compile(r"(?m)^(\\s*" + key + r"\\s*=\\s*)[0-9]+(\\s*(?:#.*)?)$")
+              updated, count = pattern.subn(lambda match: match.group(1) + str(value) + match.group(2), values)
+              if count != 1:
+                  raise SystemExit("Could not safely set " + key + " in variables.gradle")
+              values = updated
+          variables.write_text(values)
+          print("Configured GMA Next-Gen minimum: minSdk 24 / compileSdk 35")
           PY
           node scripts/configure-admob.cjs
       - name: Validate JavaScript assets and HTML IDs
