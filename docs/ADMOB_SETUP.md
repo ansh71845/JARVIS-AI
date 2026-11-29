@@ -2,11 +2,11 @@
 
 ## Cost and behavior
 
-The Android integration uses Google's Android Mobile Ads SDK and User Messaging Platform (UMP). The SDKs and this local bridge do not require a paid subscription. Google controls ad availability and publisher revenue; an ad impression is not guaranteed to earn money.
+The Android integration uses Google's current GMA Next-Gen SDK (ads-mobile-sdk 1.7.0) and User Messaging Platform (UMP 4.0.0). The Next-Gen SDK is Google's preferred Android SDK; the older Mobile Ads SDK is now the legacy line. The SDKs and this local bridge do not require a paid subscription. Google controls ad availability and publisher revenue; an ad impression is not guaranteed to earn money.
 
 Ads are limited to one anchored adaptive banner on the System & Privacy panel. The banner is hidden whenever that panel closes or another panel is selected. It is never shown over AI chat, voice controls, app launch actions, or the main dashboard. The native layout reserves the banner's height so it cannot cover the WebView's controls.
 
-Ad requests default to non-personalized inventory (npa=1) and a maximum ad content rating of G. UMP checks consent before ads are requested and exposes a privacy-options action when Google says one is required.
+Ad requests use the SDK's non-personalized publisher privacy setting and a maximum ad content rating of G. Automatic coarse-location collection by the ad SDK is explicitly disabled. UMP updates consent and presents a required message only when the user opens the System & Privacy panel; a privacy-options entry point is exposed when Google requires one. This setting does not mean Google receives no device or ad-request data.
 
 ## Publisher account ownership
 
