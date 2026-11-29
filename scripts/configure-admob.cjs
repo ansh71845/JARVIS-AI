@@ -16,9 +16,11 @@ function buildConfig(env = {}) {
 
   const isTesting = mode !== 'false';
   const appId = String(env.ADMOB_APP_ID || TEST_APP_ID).trim();
-  const bannerAdUnitId = isTesting
-    ? TEST_BANNER_ID
-    : String(env.ADMOB_BANNER_AD_UNIT_ID || '').trim();
+  const suppliedBannerAdUnitId = String(env.ADMOB_BANNER_AD_UNIT_ID || '').trim();
+  if (isTesting && suppliedBannerAdUnitId && suppliedBannerAdUnitId !== TEST_BANNER_ID) {
+    throw new Error('Test mode only accepts Google’s official Android test banner ID.');
+  }
+  const bannerAdUnitId = isTesting ? TEST_BANNER_ID : suppliedBannerAdUnitId;
 
   if (!APP_ID_PATTERN.test(appId)) {
     throw new Error('ADMOB_APP_ID is not a valid AdMob App ID.');
