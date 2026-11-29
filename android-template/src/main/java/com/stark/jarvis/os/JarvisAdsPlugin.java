@@ -17,6 +17,7 @@ import com.google.android.libraries.ads.mobile.sdk.banner.AdView;
 import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd;
 import com.google.android.libraries.ads.mobile.sdk.banner.BannerAdRequest;
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback;
+import com.google.android.libraries.ads.mobile.sdk.common.AgeRestrictedTreatment;
 import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError;
 import com.google.android.libraries.ads.mobile.sdk.common.RequestConfiguration;
 import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig;
@@ -228,6 +229,7 @@ public class JarvisAdsPlugin extends Plugin {
         sdkInitializationInFlight = true;
         String applicationId = getContext().getString(R.string.admob_app_id);
         RequestConfiguration requestConfiguration = new RequestConfiguration.Builder()
+            .setAgeRestrictedTreatment(AgeRestrictedTreatment.TEEN)
             .setMaxAdContentRating(
                 RequestConfiguration.MaxAdContentRating.MAX_AD_CONTENT_RATING_G
             )
