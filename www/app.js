@@ -985,6 +985,70 @@
     const appHubModal = document.getElementById('app-hub-modal');
     const closeHubBtn = document.getElementById('close-hub-btn');
 
+    const adConsentStatus = document.getElementById('ad-consent-status');
+    const adPrivacyOptionsButton = document.getElementById('ad-privacy-options-btn');
+
+    async function prepareJarvisAds() {
+      const ads = window.Capacitor?.Plugins?.JarvisAds;
+      if (!ads || typeof ads.prepareConsent !== 'function') {
+        if (adConsentStatus) adConsentStatus.textContent = 'Native Android advertising is unavailable in this browser or PWA build.';
+        return;
+      }
+      try {
+        const consent = await ads.prepareConsent();
+        if (adPrivacyOptionsButton) {
+          adPrivacyOptionsButton.classList.toggle('hidden', !consent?.privacyOptionsRequired);
+        }
+        if (adConsentStatus) {
+          adConsentStatus.textContent = consent?.canRequestAds
+            ? 'Consent checked. Ads are restricted to this System & Privacy screen.'
+            : 'Ads are not currently available because consent or network conditions do not permit a request.';
+        }
+      } catch (_) {
+        if (adConsentStatus) adConsentStatus.textContent = 'Advertising consent could not be checked. No ad will be requested until it can be checked.';
+      }
+    }
+
+    async function syncJarvisAdPlacement(tabName) {
+      const ads = window.Capacitor?.Plugins?.JarvisAds;
+      if (!ads) return;
+
+      const shouldShow = tabName === 'privacy' && appHubModal.classList.contains('flex');
+      if (!shouldShow) {
+        try { await ads.hideBanner(); } catch (_) {}
+        return;
+      }
+
+      const config = window.JARVIS_ADS_CONFIG;
+      if (!config?.enabled || !config.bannerAdUnitId) return;
+
+      try {
+        const result = await ads.showBanner({
+          adUnitId: config.bannerAdUnitId,
+          isTesting: config.isTesting !== false
+        });
+        if (adConsentStatus && result?.shown) {
+          adConsentStatus.textContent = 'Consent checked. The sponsored banner is active only on this screen.';
+        } else if (adConsentStatus && result?.reason === 'consent_not_available') {
+          adConsentStatus.textContent = 'No ad was loaded because consent is not currently available.';
+        }
+      } catch (_) {
+        if (adConsentStatus) adConsentStatus.textContent = 'The banner could not load. All J.A.R.V.I.S. features remain available.';
+      }
+    }
+
+    if (adPrivacyOptionsButton) {
+      adPrivacyOptionsButton.addEventListener('click', async () => {
+        const ads = window.Capacitor?.Plugins?.JarvisAds;
+        if (!ads?.showPrivacyOptions) return;
+        try {
+          await ads.showPrivacyOptions();
+        } catch (_) {
+          if (adConsentStatus) adConsentStatus.textContent = 'Ad privacy options could not be opened. Try again later.';
+        }
+      });
+    }
+
     function openHubModal(tabName = 'calendar') {
       playHudSound('confirm');
       appHubModal.classList.remove('hidden');
@@ -1004,7 +1068,10 @@
           btn.className = 'hub-tab-btn px-3 py-1.5 bg-slate-900 border border-cyan-500/30 text-cyan-300';
         }
       });
+      syncJarvisAdPlacement(tabName);
     }
+
+    prepareJarvisAds();
 
     document.querySelectorAll('.open-hub-tab').forEach(btn => {
       btn.addEventListener('click', () => openHubModal(btn.getAttribute('data-hub') || 'calendar'));
@@ -1021,6 +1088,7 @@
       playHudSound('chirp');
       appHubModal.classList.add('hidden');
       appHubModal.classList.remove('flex');
+      syncJarvisAdPlacement('closed');
     });
 
     // Form Submissions inside Connected App Hub
