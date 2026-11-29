@@ -12,7 +12,7 @@ The Android workflow currently runs:
 - Capacitor Android project creation and sync.
 - Android debug APK compilation and artifact upload.
 
-The latest successful run is [#46225828927](https://github.com/ansh71845/JARVIS-AI/actions/runs/46225828927) on commit `86a2fb6aef43ed1b068982257f6df16dba226d72`. It completed syntax checks, Gemini and network-diagnostics tests, security scanning, static HTML checks, Capacitor sync, Android debug APK compilation, and artifact upload.
+The latest successful run is [#46226821390](https://github.com/ansh71845/JARVIS-AI/actions/runs/46226821390) on commit `dc392e7a522b6124a54556b4f350ece3300fffa7`. It completed syntax checks, Gemini and network-diagnostics tests, security scanning, static HTML checks, Capacitor sync, Android debug APK compilation, and artifact upload.
 
 ## Not covered by CI
 

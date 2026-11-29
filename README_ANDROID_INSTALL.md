@@ -11,7 +11,7 @@ This guide covers the current Capacitor Android workflow. The generated APK is a
 5. Extract the ZIP and locate `app-debug.apk`.
 6. Transfer the APK to the Android device and install it. Android may ask you to allow installation from the app used to open the APK. Grant that permission only to the trusted app you used for this install, then revoke it when finished if it is no longer needed.
 
-The latest successful build is [workflow run #79](https://github.com/ansh71845/JARVIS-AI/actions/runs/46225828927) for commit `86a2fb6aef43ed1b068982257f6df16dba226d72`. It produced the `JARVIS-Mark-VII-Android-APK` artifact (debug APK).
+The latest successful build is [workflow run #81](https://github.com/ansh71845/JARVIS-AI/actions/runs/46226821390) for commit `dc392e7a522b6124a54556b4f350ece3300fffa7`. It produced the `JARVIS-Mark-VII-Android-APK` artifact (debug APK).
 
 ## Option B — Build locally
 

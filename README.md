@@ -96,11 +96,11 @@ The generated APK is a **debug build**, not a Play Store release-signed package.
 ## Build and preview links
 
 - [GitHub Actions workflow](.github/workflows/build-android-apk.yml)
-- [Latest successful Android build #79](https://github.com/ansh71845/JARVIS-AI/actions/runs/46225828927)
+- [Latest successful Android build #81](https://github.com/ansh71845/JARVIS-AI/actions/runs/46226821390)
 - [Current Vercel audit preview](https://jarvis-ai-git-audit-jarvis-mark-vii-hardening-ansh-0328.vercel.app)
 - [Draft engineering PR #1](https://github.com/ansh71845/JARVIS-AI/pull/1)
 
-Build #79 passed on commit `86a2fb6aef43ed1b068982257f6df16dba226d72`. It verified JavaScript syntax, Gemini and network-diagnostics tests, the repository secret/CV scan, static HTML IDs, canvas references, Capacitor sync, Android debug APK compilation, and artifact upload. The artifact is named `JARVIS-Mark-VII-Android-APK`.
+Build #81 passed on commit `dc392e7a522b6124a54556b4f350ece3300fffa7`. It verified JavaScript syntax, Gemini and network-diagnostics tests, the fail-closed missing-secret test, the repository secret/CV scan, static HTML IDs, canvas references, Capacitor sync, Android debug APK compilation, and artifact upload. The artifact is named `JARVIS-Mark-VII-Android-APK` (4,159,010 bytes).
 
 ## Repository map
 
