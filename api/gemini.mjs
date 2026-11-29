@@ -117,7 +117,7 @@ function retryDelay(response, data) {
 
 const sleep = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 
-function diagnostics(startedAt, attemptedModels, upstreamStatus, outcome, primaryFailureStatus = null) {
+function diagnostics(startedAt, attemptedModels, upstreamStatus, outcome, primaryFailureStatus = null, primaryFailureKind = null) {
   const modelsTried = attemptedModels.slice();
   return {
     model: modelsTried[modelsTried.length - 1] || MODEL,
@@ -129,6 +129,7 @@ function diagnostics(startedAt, attemptedModels, upstreamStatus, outcome, primar
     elapsedMs: Date.now() - startedAt,
     upstreamStatus,
     primaryFailureStatus,
+    primaryFailureKind,
     outcome
   };
 }
@@ -148,7 +149,8 @@ function logOutcome(requestId, result) {
     durationMs: details.elapsedMs || 0,
     attempts: details.attempts || 0,
     upstreamStatus: details.upstreamStatus || null,
-    primaryFailureStatus: details.primaryFailureStatus || null
+    primaryFailureStatus: details.primaryFailureStatus || null,
+    primaryFailureKind: details.primaryFailureKind || null
   };
   if (result.status === 200) console.info(JSON.stringify(entry));
   else console.error(JSON.stringify(entry));
@@ -174,6 +176,7 @@ async function callGoogle(key, contents) {
   const attemptedModels = [];
   let upstreamStatus = null;
   let primaryFailureStatus = null;
+  let primaryFailureKind = null;
 
   for (let index = 0; index < models.length; index += 1) {
     const model = models[index];
@@ -183,7 +186,7 @@ async function callGoogle(key, contents) {
         status: 504,
         code: 'UPSTREAM_TIMEOUT',
         message: 'The Gemini request reached its total time limit before another model could be tried. Please retry.',
-        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'total_budget_exhausted', primaryFailureStatus)
+        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'total_budget_exhausted', primaryFailureStatus, primaryFailureKind)
       };
     }
 
@@ -203,6 +206,7 @@ async function callGoogle(key, contents) {
     } catch (error) {
       const timedOut = error && ['AbortError', 'TimeoutError'].includes(error.name);
       if (index === 0 && models.length > 1) {
+        primaryFailureKind = timedOut ? 'timeout' : 'network_error';
         continue;
       }
       return {
@@ -211,7 +215,7 @@ async function callGoogle(key, contents) {
         message: timedOut
           ? 'Google Gemini did not respond within the bounded time budget, including the backup model attempt. Please retry.'
           : 'The J.A.R.V.I.S. server could not connect to Google Gemini using either model. Check deployment and try again.',
-        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, timedOut ? 'upstream_timeout' : 'network_error', primaryFailureStatus)
+        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, timedOut ? 'upstream_timeout' : 'network_error', primaryFailureStatus, primaryFailureKind)
       };
     }
 
@@ -225,7 +229,7 @@ async function callGoogle(key, contents) {
           status: 502,
           code: 'UPSTREAM_INVALID_RESPONSE',
           message: 'Google Gemini returned an unreadable response. Retry the request.',
-          diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'invalid_upstream_response', primaryFailureStatus)
+          diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'invalid_upstream_response', primaryFailureStatus, primaryFailureKind)
         };
       }
       const candidate = Array.isArray(data.candidates) ? data.candidates[0] : null;
@@ -240,14 +244,14 @@ async function callGoogle(key, contents) {
           message: blocked
             ? 'Gemini could not answer this prompt under its safety rules. Rephrase the request.'
             : 'Gemini returned no text. Try a shorter or more specific prompt.',
-          diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, blocked ? 'prompt_blocked' : 'empty_response', primaryFailureStatus)
+          diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, blocked ? 'prompt_blocked' : 'empty_response', primaryFailureStatus, primaryFailureKind)
         };
       }
       return {
         status: 200,
         text,
         model,
-        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, index === 0 ? 'success' : 'fallback_success', primaryFailureStatus)
+        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, index === 0 ? 'success' : 'fallback_success', primaryFailureStatus, primaryFailureKind)
       };
     }
 
@@ -257,7 +261,7 @@ async function callGoogle(key, contents) {
         code: 'GEMINI_QUOTA_OR_RATE_LIMIT',
         message: 'Google Gemini reported a quota or rate limit. Check project usage, request limits, billing, and spend caps in Google AI Studio.',
         retry: retryDelay(response, data),
-        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'quota_or_rate_limit', primaryFailureStatus)
+        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'quota_or_rate_limit', primaryFailureStatus, primaryFailureKind)
       };
     }
     if ([401, 403].includes(response.status)) {
@@ -265,7 +269,7 @@ async function callGoogle(key, contents) {
         status: 502,
         code: 'GEMINI_CREDENTIAL_REJECTED',
         message: 'Google rejected the server credential or project permissions. Check key restrictions and project access in Google AI Studio.',
-        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'credential_rejected', primaryFailureStatus)
+        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'credential_rejected', primaryFailureStatus, primaryFailureKind)
       };
     }
     if (response.status === 404) {
@@ -273,12 +277,13 @@ async function callGoogle(key, contents) {
         status: 502,
         code: 'GEMINI_MODEL_UNAVAILABLE',
         message: 'Google could not find this model for the configured API. Check model availability and API access for the Google project.',
-        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'model_unavailable', primaryFailureStatus)
+        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'model_unavailable', primaryFailureStatus, primaryFailureKind)
       };
     }
 
     if (RETRYABLE_PROVIDER_STATUSES.has(response.status) && index === 0 && models.length > 1) {
       primaryFailureStatus = response.status;
+      primaryFailureKind = 'provider_5xx';
       continue;
     }
 
@@ -287,14 +292,14 @@ async function callGoogle(key, contents) {
         status: 503,
         code: 'GEMINI_TEMPORARILY_UNAVAILABLE',
         message: 'Google Gemini is temporarily unavailable on both the primary and backup model. Try again shortly.',
-        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'provider_unavailable', primaryFailureStatus)
+        diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'provider_unavailable', primaryFailureStatus, primaryFailureKind)
       };
     }
     return {
       status: 502,
       code: 'GEMINI_REQUEST_REJECTED',
       message: 'Google Gemini rejected this request. Check the request format, model availability, and project permissions.',
-      diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'request_rejected', primaryFailureStatus)
+      diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'request_rejected', primaryFailureStatus, primaryFailureKind)
     };
   }
 
@@ -302,7 +307,7 @@ async function callGoogle(key, contents) {
     status: 504,
     code: 'UPSTREAM_TIMEOUT',
     message: 'The Gemini request reached its total time limit. Please retry.',
-    diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'total_budget_exhausted', primaryFailureStatus)
+    diagnostics: diagnostics(startedAt, attemptedModels, upstreamStatus, 'total_budget_exhausted', primaryFailureStatus, primaryFailureKind)
   };
 }
 
