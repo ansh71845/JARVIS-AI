@@ -18,6 +18,7 @@ import com.google.android.gms.ads.AdSize;
 import com.google.android.gms.ads.AdView;
 import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.RequestConfiguration;
 import com.google.android.ump.ConsentInformation;
 import com.google.android.ump.ConsentRequestParameters;
 import com.google.android.ump.UserMessagingPlatform;
@@ -187,6 +188,10 @@ public class JarvisAdsPlugin extends Plugin {
             createAndLoadBanner(adUnitId);
             return;
         }
+        RequestConfiguration safeAdsConfiguration = new RequestConfiguration.Builder()
+            .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
+            .build();
+        MobileAds.setRequestConfiguration(safeAdsConfiguration);
         MobileAds.initialize(getContext(), initializationStatus -> {
             sdkInitialized = true;
             getActivity().runOnUiThread(() -> createAndLoadBanner(adUnitId));
