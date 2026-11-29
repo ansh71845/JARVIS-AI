@@ -3,6 +3,8 @@ name: Build J.A.R.V.I.S. Android APK
 on:
   push:
     branches: [main, audit/jarvis-mark-vii-hardening]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
