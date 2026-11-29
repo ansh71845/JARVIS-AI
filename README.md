@@ -153,3 +153,4 @@ Only the submitted question and up to four recent text turns are sent to the Gem
 
 
 **Release boundary:** The audit preview contains the new Gemini function. The production domain still serves the unchanged `main` branch and currently does not expose `/api/gemini`. The Android app targets the production API domain, so Gemini inside the APK must not be considered tested or available until the server function is promoted and the Production `GEMINI_API_KEY` Secret is configured. The PR remains draft; do not treat the preview as production.
+<img width="1147" height="860" alt="d8667af2c90cbe824d7accb7fb0bc348a81b4d6677561e1d5b593dbc90959d2b" src="https://github.com/user-attachments/assets/f9137b25-4509-419d-88b0-7bb8d4879b84" />
