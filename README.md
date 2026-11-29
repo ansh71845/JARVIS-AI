@@ -25,7 +25,7 @@ The interface direction uses a dark graphite base, restrained cyan highlights, a
 
 | Area | What is implemented | Important limitation |
 |---|---|---|
-| AI assistant | Optional Gemini-powered chat using a user-supplied API key | The key is handled in the client. Do not use a shared production key here. |
+| AI assistant | Gemini-powered chat through a Vercel server function | The API key is a server-side Secret. The app is not authenticated; add per-user quotas before public multi-user use. |
 | Voice | Browser voice input where supported, plus Android text-to-speech through the native bridge | Recognition and playback vary by browser and device. |
 | Workspace | Local tasks, notes, calendar entries, saved memories, and macros | Data is stored in browser/app storage and is not encrypted by this app. |
 | Android handoff | Native app-launch and phone-dialer handoff paths | Test installed-app resolution on the target Android device. |
@@ -143,3 +143,10 @@ docs/
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Report security concerns through the route described in [SECURITY.md](SECURITY.md), where available.
 
 <p align="center"><strong>Build with purpose. Ship with evidence. Improve continuously.</strong></p>
+
+
+## Gemini server configuration
+
+Set GEMINI_API_KEY as a Secret in Vercel Project Settings → Environment Variables, scoped to Preview while testing. Redeploy after saving the Secret. The browser does not accept or store the provider key. For local Vercel development, copy .env.example to .env.local and set a private test key there; never commit .env.local. See [Gemini setup and limits](docs/GEMINI_SETUP.md).
+
+Only the submitted question and up to four recent text turns are sent to the Gemini server function. Selected files, CVs, notes, contacts, and workspace records are not attached automatically. The current app has no sign-in or per-user quota system, so do not expose a shared Gemini backend to unrestricted public traffic.

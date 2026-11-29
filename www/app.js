@@ -93,13 +93,21 @@
       renderConnectedLists();
     }
 
+    const GEMINI_NATIVE_API_BASE = 'https://jarvis-ai-five-nu.vercel.app';
+    const GEMINI_API_ENDPOINT = (() => {
+      const origin = window.location.origin;
+      if (origin === 'https://localhost' || origin === 'http://localhost' || origin === 'capacitor://localhost') return GEMINI_NATIVE_API_BASE + '/api/gemini';
+      if (origin.startsWith('https://') || origin.startsWith('http://')) return origin.replace(/\/$/, '') + '/api/gemini';
+      return '';
+    })();
+    let geminiSessionTurns = [];
+    const GEMINI_HISTORY_LIMIT = 8;
     const state = {
       voiceEnabled: true,
       sfxEnabled: true,
       isSpeaking: false,
       isProcessing: false,
       privacyMasked: true,
-      ramApiKey: null,
       location: { city: '', lat: null, lon: null, country: '' },
       connectedApps: loadSavedApps()
     };
@@ -1391,42 +1399,45 @@
       showToast('Playing Stark Telemetry Harmonic Chime');
     });
 
-    // =========================================================================
-    // PRIVACY MASK & RAM GEMINI KEY
-    // =========================================================================
+    // SERVER-SIDE GEMINI BRIDGE STATUS AND EPHEMERAL CONTEXT CONTROLS
     const maskedIpDisplay = document.getElementById('masked-ip-display');
     if (maskedIpDisplay) maskedIpDisplay.textContent = 'NOT DISPLAYED BY THIS APP';
-
     const vaultModal = document.getElementById('vault-modal');
-    document.getElementById('open-vault-btn').addEventListener('click', () => {
-      playHudSound('chirp');
-      vaultModal.classList.remove('hidden');
-      vaultModal.classList.add('flex');
-    });
-    document.getElementById('close-vault-btn').addEventListener('click', () => {
-      vaultModal.classList.add('hidden');
-      vaultModal.classList.remove('flex');
-    });
-    document.getElementById('save-key-btn').addEventListener('click', () => {
-      const val = document.getElementById('api-key-input').value.trim();
-      if (val) {
-        state.ramApiKey = val;
-        document.getElementById('api-key-input').value = '';
-        document.getElementById('vault-status-label').textContent = 'GEMINI KEY: IN MEMORY';
-        playHudSound('confirm');
-        showToast('Gemini key is available in this page session only');
+    const geminiStatusLabel = document.getElementById('vault-status-label');
+    const geminiServerStatus = document.getElementById('gemini-server-status');
+    async function refreshGeminiServerStatus() {
+      if (!GEMINI_API_ENDPOINT) {
+        if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: HOSTED APP REQUIRED';
+        if (geminiServerStatus) geminiServerStatus.textContent = 'The server bridge is unavailable in a standalone file export. Open the hosted app or installed Android app.';
+        return;
       }
-      vaultModal.classList.add('hidden');
-      vaultModal.classList.remove('flex');
+      if (geminiServerStatus) geminiServerStatus.textContent = 'Checking the server bridge...';
+      try {
+        const response = await fetch(GEMINI_API_ENDPOINT, { method: 'GET', cache: 'no-store', credentials: 'omit' });
+        const data = await response.json();
+        if (!response.ok) throw new Error('The server returned HTTP ' + response.status + '.');
+        if (data.configured) {
+          if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: SERVER READY';
+          if (geminiServerStatus) geminiServerStatus.textContent = 'Server bridge online. Model: ' + (data.model || 'configured') + '. Conversation context remains in this page session.';
+        } else {
+          if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: SECRET REQUIRED';
+          if (geminiServerStatus) geminiServerStatus.textContent = 'Server is reachable, but GEMINI_API_KEY is not configured as a Vercel Secret. Add it in Project Settings → Environment Variables, then redeploy.';
+        }
+      } catch (error) {
+        if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: SERVER OFFLINE';
+        if (geminiServerStatus) geminiServerStatus.textContent = 'Could not reach the Gemini server bridge. Check the deployment and network connection.';
+      }
+    }
+    document.getElementById('open-vault-btn').addEventListener('click', () => {
+      playHudSound('chirp'); vaultModal.classList.remove('hidden'); vaultModal.classList.add('flex'); refreshGeminiServerStatus();
     });
-    document.getElementById('purge-key-btn').addEventListener('click', () => {
-      state.ramApiKey = null;
-      document.getElementById('api-key-input').value = '';
-      document.getElementById('vault-status-label').textContent = 'API VAULT: PROXY';
-      playHudSound('chirp');
-      showToast('Gemini key cleared from this page session');
+    document.getElementById('close-vault-btn').addEventListener('click', () => { vaultModal.classList.add('hidden'); vaultModal.classList.remove('flex'); });
+    document.getElementById('check-gemini-server-btn').addEventListener('click', () => refreshGeminiServerStatus());
+    document.getElementById('clear-gemini-session-btn').addEventListener('click', () => {
+      geminiSessionTurns = []; state.lastQueryContext = ''; playHudSound('chirp');
+      if (geminiServerStatus) geminiServerStatus.textContent = 'Ephemeral AI conversation context cleared from this page session.';
+      showToast('AI session context cleared');
     });
-
     // =========================================================================
     // WORLD KNOWLEDGE & COMMAND ROUTER
     // =========================================================================
@@ -1622,44 +1633,29 @@
       state.lastQueryContext = q;
       const lower = q.toLowerCase();
 
-      // Stage A: If the user supplied a Gemini API key, use the current stable model.
-      // Do not silently fall back to another provider when an explicitly configured key fails.
-      if (state.ramApiKey) {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 20000);
-        try {
-          const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';
-          const res = await fetch(endpoint, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': state.ramApiKey
-            },
-            signal: controller.signal,
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: `You are JARVIS, Tony Stark's ultra-intelligent AI assistant. Give the exact, direct, factual answer in 2 concise sentences without filler: ${q}` }] }]
-            })
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            const detail = data?.error?.message || `HTTP ${res.status}`;
-            return { text: `Gemini request failed (${res.status}): ${detail}`, source: 'GEMINI API ERROR', url: null };
-          }
-          const reply = data?.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('').trim();
-          if (!reply) {
-            return { text: 'Gemini returned no text. Check the prompt and API response details.', source: 'GEMINI API ERROR', url: null };
-          }
-          return { text: reply, source: 'GEMINI 3.8 FLASH', url: null };
-        } catch (error) {
-          const detail = error?.name === 'AbortError'
-            ? 'The request timed out after 20 seconds.'
-            : (error?.message || 'Network request failed.');
-          return { text: `Gemini request failed: ${detail}`, source: 'GEMINI API ERROR', url: null };
-        } finally {
-          if (timeoutId !== null) clearTimeout(timeoutId);
+      // Gemini is called through the server. The browser never has a provider key.
+      if (!GEMINI_API_ENDPOINT) return { text: 'Gemini requires the hosted J.A.R.V.I.S. server bridge. Standalone file exports do not handle API credentials.', source: 'GEMINI SERVER // UNAVAILABLE', url: null };
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 50000);
+      try {
+        const history = geminiSessionTurns.slice(-GEMINI_HISTORY_LIMIT).map(turn => ({ role: turn.role, text: turn.text }));
+        const res = await fetch(GEMINI_API_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit', cache: 'no-store', signal: controller.signal, body: JSON.stringify({ prompt: q, history }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const code = data?.error?.code || 'GEMINI_SERVER_ERROR';
+          const detail = data?.error?.message || 'The Gemini server request failed.';
+          const wait = Number(data?.error?.retryAfterSeconds || 0);
+          return { text: detail + (wait > 0 ? ' Retry after about ' + wait + ' seconds.' : ''), source: 'GEMINI SERVER // ' + code, url: null };
         }
-      }
-
+        const reply = typeof data?.text === 'string' ? data.text.trim() : '';
+        if (!reply) return { text: 'The Gemini server returned an empty response. Try a shorter question.', source: 'GEMINI SERVER // EMPTY RESPONSE', url: null };
+        geminiSessionTurns.push({ role: 'user', text: q }, { role: 'model', text: reply });
+        if (geminiSessionTurns.length > GEMINI_HISTORY_LIMIT) geminiSessionTurns = geminiSessionTurns.slice(-GEMINI_HISTORY_LIMIT);
+        return { text: reply, source: 'GEMINI 3.8 FLASH // SERVER', url: null };
+      } catch (error) {
+        const detail = error?.name === 'AbortError' ? 'The server request timed out. Check your connection and try again.' : 'The server bridge could not be reached. Check deployment status and network access.';
+        return { text: detail, source: 'GEMINI SERVER // CONNECTION ERROR', url: null };
+      } finally { clearTimeout(timeoutId); }
       // Do not forward user prompts or saved-memory context to an unconfigured AI provider.
       // Stage C: DuckDuckGo Instant Answer API
       const subject = extractCleanSubject(q);
@@ -1700,6 +1696,8 @@
     }
 
     async function processCommand(rawInput) {
+      if (state.isProcessing) { showToast('A request is already running. Wait for it to finish before sending another.', 'error'); return; }
+
       const q = rawInput.trim();
       if (!q) return;
 
@@ -2134,6 +2132,7 @@
     clearFeedBtn.addEventListener('click', () => {
       playHudSound('chirp');
       messagesContainer.innerHTML = '';
+      geminiSessionTurns = []; state.lastQueryContext = '';
       appendMessage('J.A.R.V.I.S.', 'Neural command log cleared. All CAD telemetry and persistent app bridges remain online.', { source: 'SYSTEM RESET' });
       showToast('Command Log Cleared');
     });
@@ -2420,9 +2419,10 @@
       } else if (protoName === 'lockdown') {
         applyHudTheme(1); // Crimson Hulkbuster
         state.privacyMasked = true;
-        state.ramApiKey = null;
-        document.getElementById('vault-status-label').textContent = 'GEMINI KEY: NOT SET';
-        const msg = "S.H.I.E.L.D. LOCKDOWN PROTOCOL ENGAGED: Perimeter firewalls sealed, public IP address not collected, volatile RAM API keys purged, and Mark XLIV Hulkbuster defensive optics online.";
+        geminiSessionTurns = [];
+        state.lastQueryContext = '';
+        if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: SESSION CLEARED';
+        const msg = "S.H.I.E.L.D. LOCKDOWN PROTOCOL ENGAGED: Perimeter firewalls sealed, public IP address not collected, ephemeral AI conversation context cleared, and Mark XLIV Hulkbuster defensive optics online.";
         appendMessage('J.A.R.V.I.S.', msg, { source: 'PROTOCOL // LOCKDOWN' });
         speakText(msg);
       }

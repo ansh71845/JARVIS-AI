@@ -27,3 +27,12 @@ J.A.R.V.I.S. Mark VII is a client-side web application with a Capacitor Android 
 - Request sensitive permissions only in response to a clear user action.
 - Make provider data transfers and limitations visible.
 - Keep the default branch stable until the draft engineering PR passes review and device testing.
+
+
+## Gemini request boundary
+
+The browser calls GET /api/gemini for non-secret service status and POST /api/gemini for text generation. The Vercel function reads GEMINI_API_KEY from server environment only, validates the allowed Origin, request size, prompt length, message roles, and bounded history, then forwards the request to the fixed Google Gemini endpoint. The provider key is never included in browser JavaScript, HTML, response JSON, query parameters, or repository configuration. Prompts and provider errors are not written to application logs; responses are normalized into safe error codes. Temporary 5xx/network errors receive at most one retry. Quota/rate-limit responses are returned without retry storms.
+
+Conversation history is an in-memory client array with a small fixed limit. It is not written to local storage and does not include workspace notes, contacts, files, CVs, or clipboard data. The user can clear this context from the Gemini status panel or command-feed clear action.
+
+Origin allowlists and Vercel Firewall are abuse-reduction controls, not authentication. Because the current app has no user login, a public endpoint may still be abused to consume shared project quota. Add authenticated sessions and per-user quotas before unrestricted multi-user distribution. Local file inspection remains client-only and is not uploaded by the Gemini route.

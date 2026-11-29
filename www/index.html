@@ -516,7 +516,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
       <button id="download-app-btn" class="top-dock-tab px-2.5 py-1 text-amber-400 font-bold" title="Download Standalone Single-File HTML App">⬇ INSTALL .HTML</button>
       <button id="open-vault-btn" class="top-dock-tab px-2.5 py-1 text-amber-300 font-semibold flex items-center space-x-1">
         <span></span>
-        <span id="vault-status-label">GEMINI KEY: NOT SET</span>
+        <span id="vault-status-label">GEMINI: SERVER CHECK</span>
       </button>
     </nav>
 
@@ -1165,7 +1165,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
             </button>
             <button id="modal-proto-lockdown" class="p-2.5 bg-slate-950 border border-rose-500/40 hover:border-rose-400 text-left space-y-1 transition">
               <div class="text-rose-400 font-bold"> S.H.I.E.L.D. LOCKDOWN</div>
-              <div class="text-[10px] text-slate-400">Masks Host IP, purges volatile RAM API keys, shifts HUD to Crimson Hulkbuster, and seals vault.</div>
+              <div class="text-[10px] text-slate-400">Masks host IP, clears ephemeral AI conversation context, shifts the HUD theme, and seals the vault.</div>
             </button>
           </div>
         </div>
@@ -1837,19 +1837,19 @@ return `Total Repulsor Thrust: ${thrust} kN | Location: ${state.location.city}`;
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <!-- Left (6 Cols): 1-Click Direct Google AI Studio Links & API Key Sync -->
+            <!-- Left (6 Cols): Google AI Studio project and server-side API configuration -->
             <div class="lg:col-span-6 p-3.5 bg-slate-950 border border-cyan-500/35 rounded-lg space-y-3 flex flex-col justify-between">
               <div class="space-y-2">
                 <div class="text-cyan-300 font-display-hud font-bold text-xs">1. DIRECT GOOGLE AI STUDIO LAUNCHERS</div>
                 <p class="text-[11px] text-slate-400 leading-relaxed">
-                  Launch Google AI Studio in a new browser tab to test prompts, stream live audio/video with Gemini 2.0, or generate a free API key for your J.A.R.V.I.S. console:
+                  Open Google AI Studio to manage your Gemini project. Store the API key only as a Vercel server-side Secret. Never paste it into this page, browser console, or repository:
                 </p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                   <a href="https://aistudio.google.com/prompts/new_chat" target="_blank" rel="noopener noreferrer" class="py-2 px-3 bg-cyan-500 hover:bg-amber-400 text-black font-display-hud font-bold text-center text-[11px] rounded transition">
                      NEW AI STUDIO CHAT ↗
                   </a>
                   <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="py-2 px-3 bg-emerald-500 hover:bg-amber-400 text-black font-display-hud font-bold text-center text-[11px] rounded transition">
-                     GET FREE API KEY ↗
+                     OPEN AI STUDIO KEY PAGE ↗
                   </a>
                   <a href="https://aistudio.google.com/live" target="_blank" rel="noopener noreferrer" class="py-2 px-3 bg-amber-500 hover:bg-cyan-400 text-black font-display-hud font-bold text-center text-[11px] rounded transition">
                      AI STUDIO MULTIMODAL LIVE ↗
@@ -2122,47 +2122,26 @@ You are J.A.R.V.I.S. (Just A Rather Very Intelligent System), an autonomous tact
 <p>© <span id="copyright-year">2026</span> J.A.R.V.I.S. Personal Assistant</p>
 <nav aria-label="Legal" class="flex flex-wrap gap-4"><a class="underline underline-offset-4 hover:text-cyan-200" href="./privacy.html">Privacy Policy</a><a class="underline underline-offset-4 hover:text-cyan-200" href="./terms.html">Terms and Conditions</a></nav>
 </div></footer>
-  <!-- SECURE CREDENTIAL VAULT MODAL (RAM-ONLY API KEY STORAGE)              -->
-  <!-- ===================================================================== -->
+  <!-- SERVER-SIDE GEMINI STATUS PANEL -->
   <div id="vault-modal" class="fixed inset-0 z-50 bg-black/85 hidden items-center justify-center p-4">
     <div class="cad-frame max-w-md w-full p-5 space-y-4 border border-amber-400">
       <div class="flex items-center justify-between border-b border-cyan-500/30 pb-2">
-        <div class="flex items-center space-x-2">
-          <span class="text-amber-400"></span>
-          <h3 class="font-display-hud text-xs tracking-wider text-cyan-300">OPTIONAL GEMINI KEY</h3>
-        </div>
-        <button id="close-vault-btn" class="text-slate-400 hover:text-rose-400 font-mono-hud text-xs">[X]</button>
+        <h3 class="font-display-hud text-xs tracking-wider text-cyan-300">GEMINI SERVER BRIDGE</h3>
+        <button id="close-vault-btn" class="text-slate-400 hover:text-rose-400 font-mono-hud text-xs" aria-label="Close Gemini server status">[X]</button>
       </div>
-
       <div class="space-y-2 text-xs text-slate-300 leading-relaxed">
-        <p class="text-amber-300 font-mono-hud text-[11px]">KEY STORED IN PAGE MEMORY FOR THIS SESSION</p>
-        <p>
-          Hardcoding API keys in frontend source code exposes them in browser DevTools. Public search can run without a Gemini key. The optional Gemini key is held in this page's JavaScript memory and sent directly to Google when Gemini is used. It is not protected from browser extensions, device inspection, or other scripts running in this page.
-        </p>
+        <p class="text-amber-300 font-mono-hud text-[11px]">SERVER-SIDE CREDENTIAL MODE</p>
+        <p>The Gemini key is stored by Vercel as a server-side environment Secret. It is not entered into this page, sent by the browser, saved in local storage, or included in the app bundle.</p>
+        <p>Questions and up to four recent conversation turns are sent to the J.A.R.V.I.S. server function and then to Google Gemini. Workspace files, CVs, notes, contacts, and attachments are never added automatically.</p>
       </div>
-
-      <div class="space-y-1.5 font-mono-hud text-xs">
-        <label class="block text-cyan-300 text-[11px]">OPTIONAL GEMINI API KEY (PAGE MEMORY ONLY):</label>
-        <input
-          type="password"
-          id="api-key-input"
-          aria-label="Gemini API key for this page session"
-          class="w-full px-3 py-2 bg-black border border-cyan-500/50 text-cyan-200 text-xs focus:border-amber-400 focus:outline-none"
-          autocomplete="off"
-        >
+      <div id="gemini-server-status" class="p-3 bg-black border border-cyan-500/30 text-cyan-200 text-xs" role="status" aria-live="polite">Server status has not been checked.</div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <button id="clear-gemini-session-btn" class="px-3 py-1.5 bg-rose-950/60 border border-rose-500/50 text-rose-300 hover:bg-rose-900/60 font-mono-hud text-xs">CLEAR AI SESSION</button>
+        <button id="check-gemini-server-btn" class="px-4 py-1.5 bg-cyan-500 hover:bg-amber-400 text-black font-display-hud text-xs font-bold">CHECK SERVER</button>
       </div>
-
-      <div class="flex items-center justify-between pt-2">
-        <button id="purge-key-btn" class="px-3 py-1.5 bg-rose-950/60 border border-rose-500/50 text-rose-300 hover:bg-rose-900/60 font-mono-hud text-xs">
-          CLEAR SESSION KEY
-        </button>
-        <button id="save-key-btn" class="px-4 py-1.5 bg-cyan-500 hover:bg-amber-400 text-black font-display-hud text-xs font-bold">
-          USE KEY THIS SESSION
-        </button>
-      </div>
+      <p class="text-[10px] text-slate-500">For setup, add GEMINI_API_KEY as a Secret in Vercel Project Settings → Environment Variables, then redeploy. Do not paste the key into this panel.</p>
     </div>
   </div>
-
   <!-- TOAST NOTIFICATION -->
   <div id="toast" class="fixed bottom-4 right-4 z-50 transform translate-y-20 opacity-0 transition-all duration-300 cad-frame px-4 py-2 text-xs font-mono-hud flex items-center space-x-2 text-cyan-300">
     <span class="w-2 h-2 rounded-full bg-amber-400"></span>
