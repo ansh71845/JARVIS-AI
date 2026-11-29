@@ -39,7 +39,7 @@ async function callGoogle(key,contents){
  }
  return {status:503,code:'GEMINI_TEMPORARILY_UNAVAILABLE',message:'Google Gemini is temporarily unavailable. Try again shortly.'};
 }
-module.exports=async function(req,res){
+export default async function handler(req,res){
  setHeaders(res);const method=String(req.method||'GET').toUpperCase();
  if(method==='OPTIONS'){if(!cors(req,res,true))return fail(res,403,'ORIGIN_NOT_ALLOWED','This app origin is not allowed to use the Gemini bridge.');res.status(204);return res.end();}
  if(method==='GET'){if(!cors(req,res,false))return fail(res,403,'ORIGIN_NOT_ALLOWED','This app origin is not allowed to query bridge status.');return send(res,200,{configured:Boolean(process.env.GEMINI_API_KEY),model:MODEL});}
