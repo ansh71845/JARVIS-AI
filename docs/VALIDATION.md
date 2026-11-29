@@ -12,7 +12,7 @@ The Android workflow currently runs:
 - Capacitor Android project creation and sync.
 - Android debug APK compilation and artifact upload.
 
-The latest previously verified run is [#46158797729](https://github.com/ansh71845/JARVIS-AI/actions/runs/46158797729), which completed successfully for the code state at its recorded commit. Documentation changes create new workflow runs; consult the Actions page for the newest head commit.
+The latest successful run is [#46225828927](https://github.com/ansh71845/JARVIS-AI/actions/runs/46225828927) on commit `86a2fb6aef43ed1b068982257f6df16dba226d72`. It completed syntax checks, Gemini and network-diagnostics tests, security scanning, static HTML checks, Capacitor sync, Android debug APK compilation, and artifact upload.
 
 ## Not covered by CI
 
@@ -34,4 +34,4 @@ Keep the current hardening PR in draft until the device checks, full control aud
 
 Tests in tests/gemini-api.test.cjs exercise the Vercel handler with mocked upstream responses. They cover server-only credential handling, origin rejection, request validation, response redaction, quota/rate-limit classification, and a bounded retry for temporary 503 failures. tests/gemini-client-security.test.cjs verifies that browser assets no longer contain provider-key plumbing. scripts/security-scan.cjs scans tracked repository files for credential patterns, environment files, signing keys, and personal CV/document paths. The Android workflow runs npm test and npm run security:scan before building the debug APK.
 
-A CI pass does not prove that the Google project has remaining quota or that the server Secret is configured. Set the Vercel GEMINI_API_KEY Secret in Preview, redeploy, and use the Gemini status panel to confirm SERVER READY. Check Google AI Studio project Usage and Rate Limits if the bridge reports quota exhaustion. Test the Android app against the production API domain only after the server route is promoted; the audit-branch preview remains a pre-release deployment.
+A CI pass does not prove that the Google project has remaining quota or that the server Secret is configured. The current audit preview GET endpoint returns HTTP 200 with `configured:false`, so the route is deployed but no Gemini Secret exists in Vercel. Add a fresh `GEMINI_API_KEY` Secret to Preview, redeploy, and use the preview's Gemini status panel to confirm SERVER READY. The production domain still returns 404 for `/api/gemini` because `main` has not received the backend. The Android app targets that production host, so native Gemini testing must wait until the function is deployed to Production and the Production Secret is configured.

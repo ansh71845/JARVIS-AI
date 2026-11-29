@@ -96,11 +96,11 @@ The generated APK is a **debug build**, not a Play Store release-signed package.
 ## Build and preview links
 
 - [GitHub Actions workflow](.github/workflows/build-android-apk.yml)
-- [Previously verified Android build](https://github.com/ansh71845/JARVIS-AI/actions/runs/46158797729)
+- [Latest successful Android build #79](https://github.com/ansh71845/JARVIS-AI/actions/runs/46225828927)
 - [Current Vercel audit preview](https://jarvis-ai-git-audit-jarvis-mark-vii-hardening-ansh-0328.vercel.app)
 - [Draft engineering PR #1](https://github.com/ansh71845/JARVIS-AI/pull/1)
 
-The linked successful build verified JavaScript syntax, six network-diagnostics tests, static HTML IDs, canvas references, Capacitor sync, Android debug APK compilation, and artifact upload for its recorded commit. Later documentation changes trigger new workflow runs; use the Actions page for the latest result.
+Build #79 passed on commit `86a2fb6aef43ed1b068982257f6df16dba226d72`. It verified JavaScript syntax, Gemini and network-diagnostics tests, the repository secret/CV scan, static HTML IDs, canvas references, Capacitor sync, Android debug APK compilation, and artifact upload. The artifact is named `JARVIS-Mark-VII-Android-APK`.
 
 ## Repository map
 
@@ -133,7 +133,7 @@ docs/
 - Test GPS permission grant/denial, native app launch, speech, and lifecycle behaviour on a physical Android device.
 - Test public IP lookup and upload/download measurement on mobile data and Wi-Fi, including offline and timeout cases.
 - Complete offline first-load and service-worker upgrade testing on an installed PWA.
-- Move shared Gemini credentials behind a server-side proxy before public distribution.
+- Add authenticated sessions, per-user quotas, and abuse monitoring before public multi-user distribution of the shared Gemini backend.
 - Continue splitting the large frontend file into smaller testable modules.
 
 **Release policy:** The current hardening PR remains a draft. A passing CI build is not a substitute for real-device testing or a complete security review.
@@ -150,3 +150,6 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Report se
 Set GEMINI_API_KEY as a Secret in Vercel Project Settings → Environment Variables, scoped to Preview while testing. Redeploy after saving the Secret. The browser does not accept or store the provider key. For local Vercel development, copy .env.example to .env.local and set a private test key there; never commit .env.local. See [Gemini setup and limits](docs/GEMINI_SETUP.md).
 
 Only the submitted question and up to four recent text turns are sent to the Gemini server function. Selected files, CVs, notes, contacts, and workspace records are not attached automatically. The current app has no sign-in or per-user quota system, so do not expose a shared Gemini backend to unrestricted public traffic.
+
+
+**Release boundary:** The audit preview contains the new Gemini function. The production domain still serves the unchanged `main` branch and currently does not expose `/api/gemini`. The Android app targets the production API domain, so Gemini inside the APK must not be considered tested or available until the server function is promoted and the Production `GEMINI_API_KEY` Secret is configured. The PR remains draft; do not treat the preview as production.

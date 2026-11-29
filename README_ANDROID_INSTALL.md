@@ -11,7 +11,7 @@ This guide covers the current Capacitor Android workflow. The generated APK is a
 5. Extract the ZIP and locate `app-debug.apk`.
 6. Transfer the APK to the Android device and install it. Android may ask you to allow installation from the app used to open the APK. Grant that permission only to the trusted app you used for this install, then revoke it when finished if it is no longer needed.
 
-The most recently verified build when this guide was written is [workflow run #46158797729](https://github.com/ansh71845/JARVIS-AI/actions/runs/46158797729). Check the Actions page for newer runs before installing.
+The latest successful build is [workflow run #79](https://github.com/ansh71845/JARVIS-AI/actions/runs/46225828927) for commit `86a2fb6aef43ed1b068982257f6df16dba226d72`. It produced the `JARVIS-Mark-VII-Android-APK` artifact (debug APK).
 
 ## Option B — Build locally
 
@@ -57,9 +57,10 @@ For local development, serve the `www/` directory over localhost or HTTPS. Brows
 ## Privacy and security notes
 
 - The app's browser workspace is not encrypted by J.A.R.V.I.S.
-- Gemini keys entered in the client are recoverable by someone who can inspect the page. Do not embed a shared production key.
+- The current branch no longer accepts or stores a Gemini provider key in the browser. Gemini uses the Vercel server function and a server-side Secret. Rotate any key previously entered into the older client-side key field.
 - GPS coordinates are sent to disclosed geocoding and weather providers after a user-approved GPS request.
 - Public IP lookup contacts ipify. The quick speed test sends download and upload traffic to Cloudflare.
 - The debug APK is for testing. Do not treat it as a signed production release.
+- The current audit build's Gemini route is deployed on the audit preview, but the Android client calls the production API hostname. Production `main` has not yet received the server function and its `/api/gemini` route currently returns 404. Gemini inside this APK therefore remains unavailable until the server function is deployed to production and the Production `GEMINI_API_KEY` Secret is set. Other Android features can still be device-tested.
 
 Read the [Privacy Policy](www/privacy.html), [Terms](www/terms.html), and [Security Notes](SECURITY.md) before distributing builds.
