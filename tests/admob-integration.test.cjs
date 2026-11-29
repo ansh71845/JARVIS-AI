@@ -114,6 +114,7 @@ test('native bridge uses Next-Gen SDK, UMP, non-personalized ads, and no coarse 
   );
 
   assert.match(plugin, /com\.google\.android\.libraries\.ads\.mobile\.sdk/);
+  assert.match(plugin, /AgeRestrictedTreatment\.TEEN/);
   assert.match(plugin, /PublisherPrivacyPersonalizationState\.DISABLED/);
   assert.match(plugin, /setCoarseLocationCollectionEnabled\(false\)/);
   assert.match(plugin, /MAX_AD_CONTENT_RATING_G/);
