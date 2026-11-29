@@ -16,6 +16,8 @@ The adult publisher must register the app in their AdMob account and follow Goog
 
 ## Build settings
 
+The Android build raises `minSdkVersion` to 24 and `compileSdkVersion` to 35 for GMA Next-Gen. The Capacitor 6 target SDK remains at its supported version until the Android project is upgraded to a newer Capacitor major version.
+
 The GitHub Actions Android workflow reads these repository Actions variables (not secrets; AdMob IDs are public identifiers):
 
 - ADMOB_APP_ID: publisher's AdMob App ID, not an ad unit ID.
