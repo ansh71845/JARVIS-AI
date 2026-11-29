@@ -50,11 +50,11 @@ jobs:
           if marker not in source:
               raise SystemExit("Could not find Android app dependencies block")
           additions = (
-              "    implementation 'com.google.android.gms:play-services-ads:25.5.0'\\n"
-              "    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'\\n"
+              "    implementation 'com.google.android.gms:play-services-ads:25.5.0'\n"
+              "    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'\n"
           )
           if "com.google.android.gms:play-services-ads" not in source:
-              source = source.replace(marker, marker + "\\n" + additions.rstrip(), 1)
+              source = source.replace(marker, marker + "\n" + additions.rstrip(), 1)
           gradle.write_text(source)
           PY
           node scripts/configure-admob.cjs
