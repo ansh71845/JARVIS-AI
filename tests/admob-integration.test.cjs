@@ -93,6 +93,7 @@ test('Android ads are isolated to the secondary System and Privacy panel', () =>
   assert.match(app, /tabName === 'privacy' && appHubModal\.classList\.contains\('flex'\)/);
   assert.match(app, /await ads\.hideBanner\(\)/);
   assert.match(app, /await prepareJarvisAds\(\)/);
+  assert.match(app, /void prepareJarvisAds\(\);/);
   assert.match(app, /syncJarvisAdPlacement\('closed'\)/);
   assert.match(app, /privacyPanel\?\.classList\.contains\('hidden'\)/);
   assert.ok((app.match(/syncJarvisAdPlacement\('closed'\);/g) || []).length >= 7);
