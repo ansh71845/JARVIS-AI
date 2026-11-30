@@ -1009,6 +1009,10 @@
       }
     }
 
+    // Google UMP consent information must be refreshed on every app launch.
+    // This checks consent only; it does not request or display an advertisement.
+    void prepareJarvisAds();
+
     async function syncJarvisAdPlacement(tabName) {
       const ads = window.Capacitor?.Plugins?.JarvisAds;
       if (!ads) return;
