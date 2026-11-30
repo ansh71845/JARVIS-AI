@@ -132,6 +132,9 @@ test('native bridge uses Next-Gen SDK, UMP, non-personalized ads, and no coarse 
   assert.match(mainActivity, /registerPlugin\(JarvisAdsPlugin\.class\)/);
   assert.match(manifest, /com\.google\.android\.gms\.ads\.APPLICATION_ID/);
   assert.match(manifest, /@string\/admob_app_id/);
+  const applicationTag = manifest.match(/<application\b[\s\S]*?>/)?.[0] || '';
+  assert.doesNotMatch(applicationTag, /<meta-data\b/);
+  assert.match(manifest, /<application\b[^>]*>\s*<meta-data\b/);
 });
 
 test('Android CI uses current GMA Next-Gen and UMP SDKs with tests enabled', () => {
