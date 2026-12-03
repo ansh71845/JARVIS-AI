@@ -988,44 +988,52 @@
     const adConsentStatus = document.getElementById('ad-consent-status');
     const adPrivacyOptionsButton = document.getElementById('ad-privacy-options-btn');
 
+    let jarvisAdsConsentPromise = null;
     async function prepareJarvisAds() {
-      const ads = window.Capacitor?.Plugins?.JarvisAds;
-      if (!ads || typeof ads.prepareConsent !== 'function') {
-        if (adConsentStatus) adConsentStatus.textContent = 'Native Android advertising is unavailable in this browser or PWA build.';
-        return;
-      }
-      try {
-        const consent = await ads.prepareConsent();
-        if (adPrivacyOptionsButton) {
-          adPrivacyOptionsButton.classList.toggle('hidden', !consent?.privacyOptionsRequired);
+      if (jarvisAdsConsentPromise) return jarvisAdsConsentPromise;
+      jarvisAdsConsentPromise = (async () => {
+        const ads = window.Capacitor?.Plugins?.JarvisAds;
+        if (!ads || typeof ads.prepareConsent !== 'function') {
+          if (adConsentStatus) adConsentStatus.textContent = 'Native Android advertising is unavailable in this browser or PWA build.';
+          return null;
         }
-        if (adConsentStatus) {
-          adConsentStatus.textContent = consent?.canRequestAds
-            ? 'Consent checked. Ads are restricted to this System & Privacy screen.'
-            : 'Ads are not currently available because consent or network conditions do not permit a request.';
+        try {
+          const consent = await ads.prepareConsent();
+          if (adPrivacyOptionsButton) {
+            adPrivacyOptionsButton.classList.toggle('hidden', !consent?.privacyOptionsRequired);
+          }
+          if (adConsentStatus) {
+            adConsentStatus.textContent = consent?.canRequestAds
+              ? 'Consent checked. A clearly labelled banner may appear on the J.A.R.V.I.S. home screen.'
+              : 'Ads are unavailable because consent or network conditions do not permit a request.';
+          }
+          return consent;
+        } catch (_) {
+          if (adConsentStatus) adConsentStatus.textContent = 'Advertising consent could not be checked. No ad will be requested until it can be checked.';
+          return null;
         }
-      } catch (_) {
-        if (adConsentStatus) adConsentStatus.textContent = 'Advertising consent could not be checked. No ad will be requested until it can be checked.';
-      }
+      })();
+      return jarvisAdsConsentPromise;
     }
 
-    // Google UMP consent information must be refreshed on every app launch.
-    // This checks consent only; it does not request or display an advertisement.
+    // Refresh Google UMP consent once on every app launch; do not request an ad here.
     void prepareJarvisAds();
 
-    async function syncJarvisAdPlacement(tabName) {
+    async function syncJarvisAdPlacement(surface = 'home') {
       const ads = window.Capacitor?.Plugins?.JarvisAds;
       if (!ads) return;
 
-      const shouldShow = tabName === 'privacy' && appHubModal.classList.contains('flex');
-      if (!shouldShow) {
+      const powerOverlay = document.getElementById('power-screen-overlay');
+      const isHomeVisible = surface === 'home'
+        && !appHubModal.classList.contains('flex')
+        && !powerOverlay?.classList.contains('flex');
+      if (!isHomeVisible) {
         try { await ads.hideBanner(); } catch (_) {}
         return;
       }
 
-      await prepareJarvisAds();
-      const privacyPanel = document.getElementById('hub-panel-privacy');
-      if (!appHubModal.classList.contains('flex') || privacyPanel?.classList.contains('hidden')) {
+      const consent = await prepareJarvisAds();
+      if (!consent?.canRequestAds) {
         try { await ads.hideBanner(); } catch (_) {}
         return;
       }
@@ -1039,13 +1047,13 @@
           isTesting: config.isTesting !== false
         });
         if (adConsentStatus && result?.shown) {
-          adConsentStatus.textContent = 'Consent checked. The sponsored banner is active only on this screen.';
+          adConsentStatus.textContent = 'The sponsored banner is shown on the home screen only.';
         } else if (adConsentStatus && result?.reason === 'consent_not_available') {
           adConsentStatus.textContent = 'No ad was loaded because consent is not currently available.';
         } else if (adConsentStatus && result?.reason === 'ad_load_failed') {
-          adConsentStatus.textContent = 'Google did not return a test ad. No banner space is reserved; all other app features remain available.';
+          adConsentStatus.textContent = 'No banner was returned. No empty space is reserved.';
         } else if (adConsentStatus && result?.reason === 'ad_load_timeout') {
-          adConsentStatus.textContent = 'The ad request timed out. The empty banner was removed and the screen layout restored.';
+          adConsentStatus.textContent = 'The ad request timed out and the original screen layout was restored.';
         }
       } catch (_) {
         if (adConsentStatus) adConsentStatus.textContent = 'The banner could not load. All J.A.R.V.I.S. features remain available.';
@@ -1101,7 +1109,7 @@
       playHudSound('chirp');
       appHubModal.classList.add('hidden');
       appHubModal.classList.remove('flex');
-      syncJarvisAdPlacement('closed');
+      syncJarvisAdPlacement('home');
     });
 
     // Form Submissions inside Connected App Hub
@@ -3953,6 +3961,7 @@
       powerSpinner.classList.add('hidden');
       bootWrap.classList.add('hidden');
       powerOnBtn.classList.remove('hidden');
+      syncJarvisAdPlacement('closed');
       showToast("System Switched Off");
     }
 
@@ -3974,6 +3983,7 @@
         reactorSurge = 3.5;
         turbineBoost = 3.5;
         speakText("Welcome back, Commander. All Mark VII tactical systems, voice synthesis, and satellite links are online.");
+        syncJarvisAdPlacement('home');
         showToast("J.A.R.V.I.S. OS Online");
       }, 1300);
     }
@@ -3999,6 +4009,7 @@
         reactorSurge = 3.8;
         turbineBoost = 4.0;
         speakText("Interface restart complete. Local modules are ready.");
+        syncJarvisAdPlacement('home');
         showToast("System Reboot Complete");
       }, 1400);
     }
@@ -4008,6 +4019,8 @@
     if (powerOnBtn) powerOnBtn.addEventListener('click', powerOnJarvisOs);
     const sysRebootBtn = document.getElementById('sys-reboot-btn');
     if (sysRebootBtn) sysRebootBtn.addEventListener('click', rebootJarvisOs);
+    // Show the home-screen banner after consent is ready; no dedicated ads screen is used.
+    void syncJarvisAdPlacement('home');
 
     // --- SATELLITE PHONE DIALER & LIVE AI CALLING SYSTEM ---
     const phoneInput = document.getElementById('phone-number-display');
