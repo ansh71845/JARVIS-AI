@@ -2,6 +2,8 @@ package com.stark.jarvis.os;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -48,6 +50,9 @@ public class JarvisAdsPlugin extends Plugin {
     private int originalWebViewBottomMargin = Integer.MIN_VALUE;
     private PluginCall pendingBannerCall;
     private boolean bannerRequested = false;
+    private String activeAdUnitId;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private Runnable bannerLoadTimeout;
 
     private interface ConsentCallback {
         void onReady(boolean canRequestAds, boolean privacyOptionsRequired);
@@ -108,6 +113,7 @@ public class JarvisAdsPlugin extends Plugin {
             }
             pendingBannerCall = call;
             bannerRequested = true;
+            activeAdUnitId = adUnitId;
 
             if (bannerView != null) {
                 if (!reserveWebViewSpace()) {
@@ -132,6 +138,7 @@ public class JarvisAdsPlugin extends Plugin {
         }
         activity.runOnUiThread(() -> {
             bannerRequested = false;
+            clearBannerLoadTimeout();
             removeBanner();
             if (pendingBannerCall != null) {
                 JSObject result = new JSObject();
@@ -254,7 +261,7 @@ public class JarvisAdsPlugin extends Plugin {
                     activity.runOnUiThread(() -> {
                         sdkInitialized = true;
                         sdkInitializationInFlight = false;
-                        if (bannerRequested) createAndLoadBanner(adUnitId);
+                        if (bannerRequested && activeAdUnitId != null) createAndLoadBanner(activeAdUnitId);
                     });
                 });
             } catch (RuntimeException error) {
@@ -312,36 +319,41 @@ public class JarvisAdsPlugin extends Plugin {
         try {
             rootLayout.addView(adView, adParams);
             bannerView = adView;
-            if (!reserveWebViewSpace()) {
-                removeBanner();
-                rejectPendingBannerCall("The Android layout could not reserve space for the ad.");
-                return;
-            }
 
+            // Do not shrink the WebView until an actual ad has loaded. This prevents
+            // an empty reserved strip when inventory is unavailable or the request stalls.
             BannerAdRequest adRequest = new BannerAdRequest.Builder(adUnitId, adSize).build();
+            startBannerLoadTimeout(adView, 15000);
             adView.loadAd(adRequest, new AdLoadCallback<BannerAd>() {
                 @Override
                 public void onAdLoaded(BannerAd bannerAd) {
-                    if (bannerView != adView) return;
-                    if (!bannerRequested) {
-                        adView.setVisibility(View.GONE);
-                        restoreWebViewSpace();
-                        return;
-                    }
-                    if (reserveWebViewSpace()) {
+                    // GMA Next-Gen callbacks run on a background thread. All Android
+                    // view/layout operations must be posted back to the UI thread.
+                    activity.runOnUiThread(() -> {
+                        if (bannerView != adView) return;
+                        clearBannerLoadTimeout();
+                        if (!bannerRequested) {
+                            removeBanner();
+                            return;
+                        }
+                        if (!reserveWebViewSpace()) {
+                            removeBanner();
+                            rejectPendingBannerCall("The Android layout could not reserve space for the loaded ad.");
+                            return;
+                        }
                         adView.setVisibility(View.VISIBLE);
                         resolvePendingBannerCall();
-                    }
+                    });
                 }
 
                 @Override
                 public void onAdFailedToLoad(LoadAdError error) {
-                    if (bannerView == adView) {
+                    activity.runOnUiThread(() -> {
+                        if (bannerView != adView) return;
+                        clearBannerLoadTimeout();
                         removeBanner();
-                        rejectPendingBannerCall(
-                            "AdMob banner request failed (code " + error.getCode() + ")."
-                        );
-                    }
+                        resolvePendingBannerCall(false, "ad_load_failed", error.getCode());
+                    });
                 }
             });
         } catch (RuntimeException error) {
@@ -376,21 +388,48 @@ public class JarvisAdsPlugin extends Plugin {
         }
     }
 
+    private void startBannerLoadTimeout(AdView expectedView, long timeoutMs) {
+        clearBannerLoadTimeout();
+        bannerLoadTimeout = () -> {
+            if (bannerView != expectedView || pendingBannerCall == null) return;
+            bannerRequested = false;
+            removeBanner();
+            resolvePendingBannerCall(false, "ad_load_timeout", null);
+        };
+        mainHandler.postDelayed(bannerLoadTimeout, timeoutMs);
+    }
+
+    private void clearBannerLoadTimeout() {
+        if (bannerLoadTimeout != null) {
+            mainHandler.removeCallbacks(bannerLoadTimeout);
+            bannerLoadTimeout = null;
+        }
+    }
+
     private void resolvePendingBannerCall() {
+        resolvePendingBannerCall(true, null, null);
+    }
+
+    private void resolvePendingBannerCall(boolean shown, String reason, Integer errorCode) {
+        clearBannerLoadTimeout();
         if (pendingBannerCall == null) return;
         JSObject result = new JSObject();
-        result.put("shown", true);
+        result.put("shown", shown);
+        if (reason != null) result.put("reason", reason);
+        if (errorCode != null) result.put("errorCode", errorCode);
         pendingBannerCall.resolve(result);
         pendingBannerCall = null;
     }
 
     private void rejectPendingBannerCall(String message) {
+        clearBannerLoadTimeout();
         if (pendingBannerCall == null) return;
         pendingBannerCall.reject(message);
         pendingBannerCall = null;
     }
 
     private void removeBanner() {
+        clearBannerLoadTimeout();
         if (bannerView != null) {
             if (rootLayout != null) rootLayout.removeView(bannerView);
             bannerView.destroy();
@@ -402,6 +441,7 @@ public class JarvisAdsPlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
+        clearBannerLoadTimeout();
         removeBanner();
         super.handleOnDestroy();
     }
