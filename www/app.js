@@ -1026,7 +1026,8 @@
       const powerOverlay = document.getElementById('power-screen-overlay');
       const isHomeVisible = surface === 'home'
         && !appHubModal.classList.contains('flex')
-        && !powerOverlay?.classList.contains('flex');
+        && !powerOverlay?.classList.contains('flex')
+        && messagesContainer.children.length <= 1;
       if (!isHomeVisible) {
         try { await ads.hideBanner(); } catch (_) {}
         return;
@@ -4019,6 +4020,12 @@
     if (powerOnBtn) powerOnBtn.addEventListener('click', powerOnJarvisOs);
     const sysRebootBtn = document.getElementById('sys-reboot-btn');
     if (sysRebootBtn) sysRebootBtn.addEventListener('click', rebootJarvisOs);
+    // Keep the banner off active AI conversation screens; restore it when the feed is cleared.
+    const homeAdConversationObserver = new MutationObserver(() => {
+      if (!appHubModal.classList.contains('flex')) void syncJarvisAdPlacement('home');
+    });
+    homeAdConversationObserver.observe(messagesContainer, { childList: true });
+
     // Show the home-screen banner after consent is ready; no dedicated ads screen is used.
     void syncJarvisAdPlacement('home');
 
