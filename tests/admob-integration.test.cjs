@@ -100,6 +100,8 @@ test('Android banner is integrated into the home screen without a dedicated ads 
   assert.match(app, /await ads\.showBanner\(/);
   assert.match(app, /!appHubModal\.classList\.contains\('flex'\)/);
   assert.match(app, /!powerOverlay\?\.classList\.contains\('flex'\)/);
+  assert.match(app, /messagesContainer\.children\.length <= 1/);
+  assert.match(app, /homeAdConversationObserver\.observe\(messagesContainer, \{ childList: true \}\)/);
   assert.match(app, /jarvisAdsConsentPromise/);
 });
 test('native bridge uses Next-Gen SDK, UMP, non-personalized ads, and no coarse location', () => {
