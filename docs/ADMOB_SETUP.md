@@ -4,7 +4,7 @@
 
 The Android integration uses Google's current GMA Next-Gen SDK (ads-mobile-sdk 1.7.0) and User Messaging Platform (UMP 4.0.0). The Next-Gen SDK is Google's preferred Android SDK; the older Mobile Ads SDK is now the legacy line. The SDKs and this local bridge do not require a paid subscription. Google controls ad availability and publisher revenue; an ad impression is not guaranteed to earn money.
 
-Ads are limited to one anchored adaptive banner on the System & Privacy panel. The banner is hidden whenever that panel closes or another panel is selected. It is never shown over AI chat, voice controls, app launch actions, or the main dashboard. The native view reserves space only after an ad has actually loaded, so a no-fill response does not leave an empty strip. GMA Next-Gen load callbacks run on a background thread; all Android view changes are dispatched to the UI thread. A 15-second request timeout removes the pending view and restores the original WebView layout.
+Ads use one standard anchored adaptive banner on the J.A.R.V.I.S. home screen after the system finishes booting and Google consent permits a request. There is no separate advertising screen or ad-only section. The banner is clearly identifiable as advertising by the Google ad creative, remains separated from navigation and action controls, and is hidden while the System & Privacy modal, private communication workflows, or power overlay is open. The standard anchored adaptive format is used instead of the taller large-banner format. The native view reserves space only after an ad has actually loaded, so a no-fill response does not leave an empty strip. GMA Next-Gen load callbacks run on a background thread; all Android view changes are dispatched to the UI thread. A 15-second request timeout removes the pending view and restores the original WebView layout.
 
 Ad requests use the SDK's TEEN age treatment, non-personalized publisher privacy setting, and a maximum ad content rating of G. Automatic coarse-location collection by the ad SDK is explicitly disabled. TEEN is a conservative default for the project's teen-oriented development context; the adult publisher must review the app's actual audience and applicable obligations before changing the age-treatment signal. UMP consent information is refreshed on every Android app launch, and any consent form required by Google may appear then. A privacy-options entry point is exposed when Google requires one. Actual banner requests remain restricted to the System & Privacy panel. This setting does not mean Google receives no device or ad-request data.
 
@@ -18,7 +18,7 @@ The adult publisher must register the app in their AdMob account and follow Goog
 
 The Android build raises `minSdkVersion` to 24 and `compileSdkVersion` to 35 for GMA Next-Gen. The Capacitor 6 target SDK remains at its supported version until the Android project is upgraded to a newer Capacitor major version.
 
-The GitHub Actions Android workflow reads these repository Actions variables (not secrets; AdMob IDs are public identifiers):
+The GitHub Actions Android workflow reads these repository Actions variables (not secrets; AdMob IDs are public identifiers). Keep the build on Google's official test IDs until the adult publisher account owner has verified the app and live-ad eligibility:
 
 - ADMOB_APP_ID: publisher's AdMob App ID, not an ad unit ID.
 - ADMOB_BANNER_AD_UNIT_ID: the publisher's Android banner ad unit ID.
