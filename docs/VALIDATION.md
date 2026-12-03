@@ -22,7 +22,7 @@ The APK is a debug/test build and uses Google's official test ad IDs by default.
 
 - Google Mobile Ads load callbacks dispatch Android view operations to the UI thread.
 - The WebView bottom margin is adjusted only after an actual banner is loaded. A failed or timed-out ad request removes the banner view and restores the original layout.
-- Banner loads have a 15-second timeout; pending requests are invalidated when the System & Privacy placement closes or is superseded.
+- The WebView bottom margin is adjusted only after an ad has actually loaded. No-fill or timeout removes the banner and restores the original layout. Banner loads have a 15-second timeout, and stale requests are invalidated when the placement closes.
 - System & Privacy tab buttons and the workspace close button are explicit `type="button"` controls.
 - Gemini status diagnostics distinguish a missing Production API route (HTTP 404) from a Vercel-protected Preview endpoint.
 - The audit Preview Gemini status route returned HTTP 200 with `configured:true` when checked through the Vercel account connection.
@@ -32,9 +32,9 @@ The APK is a debug/test build and uses Google's official test ad IDs by default.
 A green build does not prove runtime behavior on a physical phone. Still required:
 
 - Install the latest debug APK on a physical Android device.
-- Open Connected Apps → System & Privacy, then switch tabs and close the panel. Confirm no empty banner strip remains when no test ad loads, and that the app stays open.
-- Complete the UMP consent form if Google presents it. Verify the test banner only on System & Privacy when eligible.
-- Verify the banner is removed immediately when the panel closes or another tab is selected. Do not tap the test ad.
+- Install the debug APK and confirm the home-screen banner appears only after boot and consent, with a visible ad label supplied by the ad creative. Confirm no empty strip remains when no test ad loads.
+- Complete the UMP consent form if Google presents it. Verify the banner hides while opening System & Privacy, private communication workflows, and the power overlay.
+- Close the System & Privacy modal and return to the home screen; verify the banner returns only after consent remains valid. Do not tap test ads.
 - Re-test Android app launching, dialer handoff, microphone permission, voice recognition, and text-to-speech on the target Android version.
 - Test the Gemini status panel on the installed APK and confirm it reports the actual backend limitation clearly.
 
