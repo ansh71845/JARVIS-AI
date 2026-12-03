@@ -137,7 +137,7 @@ test('native bridge uses Next-Gen SDK, UMP, non-personalized ads, and no coarse 
     bannerLoadBlock.indexOf('onAdLoaded')
   );
   assert.match(plugin, /mainHandler\.postDelayed\(bannerLoadTimeout, timeoutMs\)/);
-  assert.match(plugin, /resolvePendingBannerCall\(false, "ad_load_failed", error\.getCode\(\)\)/);
+  assert.match(plugin, /resolvePendingBannerCall\(false, "ad_load_failed", String\.valueOf\(error\.getCode\(\)\)\)/);
   assert.match(plugin, /bannerRequested = false;\s*clearBannerLoadTimeout\(\);\s*removeBanner\(\)/);
   assert.match(plugin, /if \(!bannerRequested\) return/);
   assert.match(plugin, /result\.put\("reason", "placement_closed"\)/);
