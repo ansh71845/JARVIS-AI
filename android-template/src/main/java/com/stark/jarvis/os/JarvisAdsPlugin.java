@@ -29,6 +29,7 @@ import com.google.android.ump.UserMessagingPlatform;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @CapacitorPlugin(name = "JarvisAds")
 public class JarvisAdsPlugin extends Plugin {
@@ -53,6 +54,7 @@ public class JarvisAdsPlugin extends Plugin {
     private String activeAdUnitId;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private Runnable bannerLoadTimeout;
+    private final AtomicInteger placementGeneration = new AtomicInteger(0);
 
     private interface ConsentCallback {
         void onReady(boolean canRequestAds, boolean privacyOptionsRequired);
@@ -97,7 +99,15 @@ public class JarvisAdsPlugin extends Plugin {
             return;
         }
 
+        final int requestGeneration = placementGeneration.incrementAndGet();
         activity.runOnUiThread(() -> withConsent((canRequestAds, privacyOptionsRequired) -> {
+            if (requestGeneration != placementGeneration.get()) {
+                JSObject result = new JSObject();
+                result.put("shown", false);
+                result.put("reason", "placement_closed");
+                call.resolve(result);
+                return;
+            }
             if (!canRequestAds) {
                 JSObject result = new JSObject();
                 result.put("shown", false);
@@ -137,6 +147,7 @@ public class JarvisAdsPlugin extends Plugin {
             return;
         }
         activity.runOnUiThread(() -> {
+            placementGeneration.incrementAndGet();
             bannerRequested = false;
             clearBannerLoadTimeout();
             removeBanner();
