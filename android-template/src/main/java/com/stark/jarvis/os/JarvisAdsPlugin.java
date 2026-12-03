@@ -352,7 +352,7 @@ public class JarvisAdsPlugin extends Plugin {
                         if (bannerView != adView) return;
                         clearBannerLoadTimeout();
                         removeBanner();
-                        resolvePendingBannerCall(false, "ad_load_failed", error.getCode());
+                        resolvePendingBannerCall(false, "ad_load_failed", String.valueOf(error.getCode()));
                     });
                 }
             });
@@ -410,7 +410,7 @@ public class JarvisAdsPlugin extends Plugin {
         resolvePendingBannerCall(true, null, null);
     }
 
-    private void resolvePendingBannerCall(boolean shown, String reason, Integer errorCode) {
+    private void resolvePendingBannerCall(boolean shown, String reason, String errorCode) {
         clearBannerLoadTimeout();
         if (pendingBannerCall == null) return;
         JSObject result = new JSObject();
