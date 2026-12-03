@@ -309,7 +309,7 @@ public class JarvisAdsPlugin extends Plugin {
             availableWidthPx = getContext().getResources().getDisplayMetrics().widthPixels;
         }
         int availableWidthDp = Math.max(1, Math.round(availableWidthPx / density));
-        AdSize adSize = AdSize.getLargeAnchoredAdaptiveBannerAdSize(
+        AdSize adSize = AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
             getContext(), availableWidthDp
         );
         bannerHeightPx = adSize.getHeightInPixels(getContext());
