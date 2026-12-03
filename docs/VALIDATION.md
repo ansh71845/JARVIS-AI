@@ -1,37 +1,49 @@
 # Validation and release status
 
-This page separates automated checks from behaviour that requires a real device.
+This page separates automated checks from behavior that still requires a real Android device.
 
-## Automated CI coverage
+## Latest verified audit-branch build
 
-The Android workflow currently runs:
+- Branch: `audit/jarvis-mark-vii-hardening`
+- Commit: `ab80440594cb199c3bd4aaff2baf0ac334e66556`
+- GitHub Actions run: [#146](https://github.com/ansh71845/JARVIS-AI/actions/runs/47077937662)
+- Automated tests: **33 passed, 0 failed**
+- Security scan: passed across 41 tracked paths
+- Android manifest: parsed as valid XML; AdMob application metadata verified as a child of `application`
+- Capacitor sync: passed
+- Android build: `./gradlew assembleDebug` completed with `BUILD SUCCESSFUL`
+- APK artifact: `JARVIS-Mark-VII-Android-APK`, artifact ID `15705506434`
+- Artifact ZIP SHA-256: `c07c5bf01bc12d0876e3ddbc9ab1ef3528741d8a1b2569ff089cef0ff8fe1b48`
+- Extracted debug APK SHA-256: `329d3e8def46dd674d5d9205dbfd0e78c6daea5d56871ebe923d1551bfeba3c6`
 
-- JavaScript syntax checks for `www/app.js` and `www/network-diagnostics.js`.
-- Six Node built-in tests for IP validation, throughput calculations, browser network estimates, provider-response validation, transfer measurement, and failure handling.
-- Static HTML ID duplicate detection and a check that canvas initializers reference existing canvas elements.
-- Capacitor Android project creation and sync.
-- Android debug APK compilation and artifact upload.
+The APK is a debug/test build and uses Google's official test ad IDs by default. It is not signed as a Play Store release package.
 
-The latest successful run is [#46226821390](https://github.com/ansh71845/JARVIS-AI/actions/runs/46226821390) on commit `dc392e7a522b6124a54556b4f350ece3300fffa7`. It completed syntax checks, Gemini and network-diagnostics tests, security scanning, static HTML checks, Capacitor sync, Android debug APK compilation, and artifact upload.
+## Fixes included in the audited Android build
+
+- Google Mobile Ads load callbacks dispatch Android view operations to the UI thread.
+- The WebView bottom margin is adjusted only after an actual banner is loaded. A failed or timed-out ad request removes the banner view and restores the original layout.
+- Banner loads have a 15-second timeout; pending requests are invalidated when the System & Privacy placement closes or is superseded.
+- System & Privacy tab buttons and the workspace close button are explicit `type="button"` controls.
+- Gemini status diagnostics distinguish a missing Production API route (HTTP 404) from a Vercel-protected Preview endpoint.
+- The audit Preview Gemini status route returned HTTP 200 with `configured:true` when checked through the Vercel account connection.
 
 ## Not covered by CI
 
-A green cloud build does not prove:
+A green build does not prove runtime behavior on a physical phone. Still required:
 
-- GPS permission grant, denial, timeout, and accuracy on a physical phone.
-- Native app launching and dialer handoff on the target Android version.
-- Voice recognition, text-to-speech quality, and app lifecycle behaviour on a real device.
-- Public IP lookup or Cloudflare transfer requests on the target browser/network.
-- PWA install, offline first launch, service-worker update, and recovery after connectivity returns.
-- Accessibility and correct behaviour of every legacy control.
+- Install the latest debug APK on a physical Android device.
+- Open Connected Apps → System & Privacy, then switch tabs and close the panel. Confirm no empty banner strip remains when no test ad loads, and that the app stays open.
+- Complete the UMP consent form if Google presents it. Verify the test banner only on System & Privacy when eligible.
+- Verify the banner is removed immediately when the panel closes or another tab is selected. Do not tap the test ad.
+- Re-test Android app launching, dialer handoff, microphone permission, voice recognition, and text-to-speech on the target Android version.
+- Test the Gemini status panel on the installed APK and confirm it reports the actual backend limitation clearly.
+
+## Gemini Android release blocker
+
+The installed Android app currently targets `https://jarvis-ai-five-nu.vercel.app/api/gemini`, where the Production route returns HTTP 404 because the new function is deployed only on the audit Preview. The Preview is protected by Vercel SSO, which a standalone APK cannot use as a browser session. Do not embed a Vercel bypass link/token or disable Preview protection to work around this.
+
+Before Gemini can be enabled in a distributed Android build, deploy the API safely to Production and implement real user authentication, per-user quotas, and usage monitoring. The current app has no user accounts, so origin validation and IP-based rate limiting are not authentication and are not sufficient for unrestricted public distribution.
 
 ## Release rule
 
-Keep the current hardening PR in draft until the device checks, full control audit, and production security review are complete. A debug APK is a test artifact, not a production-signed Android release.
-
-
-## Gemini bridge validation
-
-Tests in tests/gemini-api.test.cjs exercise the Vercel handler with mocked upstream responses. They cover server-only credential handling, origin rejection, request validation, response redaction, quota/rate-limit classification, and a bounded retry for temporary 503 failures. tests/gemini-client-security.test.cjs verifies that browser assets no longer contain provider-key plumbing. scripts/security-scan.cjs scans tracked repository files for credential patterns, environment files, signing keys, and personal CV/document paths. The Android workflow runs npm test and npm run security:scan before building the debug APK.
-
-A CI pass does not prove that the Google project has remaining quota or that the server Secret is configured. The current audit preview GET endpoint returns HTTP 200 with `configured:false`, so the route is deployed but no Gemini Secret exists in Vercel. Add a fresh `GEMINI_API_KEY` Secret to Preview, redeploy, and use the preview's Gemini status panel to confirm SERVER READY. The production domain still returns 404 for `/api/gemini` because `main` has not received the backend. The Android app targets that production host, so native Gemini testing must wait until the function is deployed to Production and the Production Secret is configured.
+Keep PR #1 in draft. The audit branch is currently divergent from `main` (149 commits ahead and 1 behind); rebase/synchronize and verify mergeability before any merge. Do not force-merge. Production has not been changed by this audit work.
