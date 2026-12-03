@@ -1042,6 +1042,10 @@
           adConsentStatus.textContent = 'Consent checked. The sponsored banner is active only on this screen.';
         } else if (adConsentStatus && result?.reason === 'consent_not_available') {
           adConsentStatus.textContent = 'No ad was loaded because consent is not currently available.';
+        } else if (adConsentStatus && result?.reason === 'ad_load_failed') {
+          adConsentStatus.textContent = 'Google did not return a test ad. No banner space is reserved; all other app features remain available.';
+        } else if (adConsentStatus && result?.reason === 'ad_load_timeout') {
+          adConsentStatus.textContent = 'The ad request timed out. The empty banner was removed and the screen layout restored.';
         }
       } catch (_) {
         if (adConsentStatus) adConsentStatus.textContent = 'The banner could not load. All J.A.R.V.I.S. features remain available.';
@@ -1490,9 +1494,25 @@
       }
       if (geminiServerStatus) geminiServerStatus.textContent = 'Checking the server bridge...';
       try {
-        const response = await fetch(GEMINI_API_ENDPOINT, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
+        const response = await fetch(GEMINI_API_ENDPOINT, {
+          method: 'GET',
+          cache: 'no-store',
+          credentials: 'same-origin',
+          redirect: 'follow'
+        });
+        const contentType = response.headers.get('content-type') || '';
+        if (!response.ok) {
+          const error = new Error('The server returned HTTP ' + response.status + '.');
+          error.status = response.status;
+          throw error;
+        }
+        if (!contentType.toLowerCase().includes('application/json')) {
+          const error = new Error('The server returned a non-JSON response.');
+          error.status = response.status;
+          error.finalUrl = response.url;
+          throw error;
+        }
         const data = await response.json();
-        if (!response.ok) throw new Error('The server returned HTTP ' + response.status + '.');
         if (data.configured) {
           if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: SERVER READY';
           if (geminiServerStatus) geminiServerStatus.textContent = 'Server bridge online. Model: ' + (data.model || 'configured') + '. Conversation context remains in this page session.';
@@ -1501,8 +1521,27 @@
           if (geminiServerStatus) geminiServerStatus.textContent = 'Server is reachable, but GEMINI_API_KEY is not configured as a Vercel Secret. Add it in Project Settings → Environment Variables, then redeploy.';
         }
       } catch (error) {
-        if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: SERVER OFFLINE';
-        if (geminiServerStatus) geminiServerStatus.textContent = 'Could not reach the Gemini server bridge. Check the deployment and network connection.';
+        const status = Number(error?.status || 0);
+        const finalUrl = String(error?.finalUrl || '');
+        const isVercelAuth = status === 401 || status === 403
+          || /vercel\.com\/login|vercel\.app\/.*login/i.test(finalUrl);
+        if (isVercelAuth) {
+          if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: DEPLOYMENT ACCESS BLOCKED';
+          if (geminiServerStatus) geminiServerStatus.textContent =
+            'The Gemini Preview endpoint is protected by Vercel team sign-in. This installed Android build cannot use a Vercel browser session. A public, authenticated production API is required; the app will not embed a Preview bypass token.';
+        } else if (status === 404) {
+          if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: API ROUTE NOT DEPLOYED';
+          if (geminiServerStatus) geminiServerStatus.textContent =
+            'The configured Production domain returned HTTP 404 for /api/gemini. The Gemini server function currently exists on the audit Preview, not on Production. Keep this build in testing until the backend is safely promoted.';
+        } else if (status > 0) {
+          if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: SERVER ERROR';
+          if (geminiServerStatus) geminiServerStatus.textContent =
+            'The Gemini bridge returned HTTP ' + status + '. Check the matching Vercel deployment and server logs.';
+        } else {
+          if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: NETWORK UNAVAILABLE';
+          if (geminiServerStatus) geminiServerStatus.textContent =
+            'Could not reach the Gemini server bridge. Check the device connection and the configured API domain.';
+        }
       }
     }
     document.getElementById('open-vault-btn').addEventListener('click', () => {
@@ -1720,7 +1759,13 @@
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           const code = data?.error?.code || 'GEMINI_SERVER_ERROR';
-          const detail = data?.error?.message || 'The Gemini server request failed.';
+          const detail = data?.error?.message || (
+            res.status === 404
+              ? 'The configured Production domain does not have the /api/gemini route yet.'
+              : (res.status === 401 || res.status === 403
+                ? 'Vercel deployment protection blocked this Android request. The app cannot use a protected Preview session.'
+                : 'The Gemini server request failed.')
+          );
           const wait = Number(data?.error?.retryAfterSeconds || 0);
           const requestId = data?.error?.requestId || '';
           const reference = requestId ? ' Reference ID: ' + requestId + '.' : '';
