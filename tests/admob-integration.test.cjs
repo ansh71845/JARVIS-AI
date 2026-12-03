@@ -81,27 +81,27 @@ test('configuration writes only the selected IDs and test-mode flag', () => {
   }
 });
 
-test('Android ads are isolated to the secondary System and Privacy panel', () => {
+test('Android banner is integrated into the home screen without a dedicated ads section', () => {
   const html = fs.readFileSync(path.join(ROOT, 'www', 'index.html'), 'utf8');
   const app = fs.readFileSync(path.join(ROOT, 'www', 'app.js'), 'utf8');
 
-  assert.match(html, /data-tab="privacy"/);
-  assert.match(html, /id="hub-panel-privacy"/);
-  assert.match(html, /SPONSORED \/\/ ADVERTISEMENT/);
+  assert.match(html, /id="ad-consent-status"/);
+  assert.match(html, /id="ad-privacy-options-btn"/);
+  assert.match(html, /SYSTEM PRIVACY \/\/ CONSENT/);
+  assert.doesNotMatch(html, /SPONSORED \/\/ ADVERTISEMENT/);
+  assert.doesNotMatch(html, /SYSTEM PRIVACY \/\/ AD CONTROLS/);
   assert.ok(html.indexOf('ad-config.js') < html.indexOf('app.js'));
 
-  assert.match(app, /tabName === 'privacy' && appHubModal\.classList\.contains\('flex'\)/);
-  assert.match(app, /await ads\.hideBanner\(\)/);
-  assert.match(html, /<button type="button" data-tab="privacy"/);
-  assert.match(html, /<button type="button" id="close-hub-btn"/);
-  assert.match(app, /await prepareJarvisAds\(\)/);
-  assert.match(app, /void prepareJarvisAds\(\);/);
+  assert.match(app, /surface === 'home'/);
+  assert.match(app, /void syncJarvisAdPlacement\('home'\)/);
+  assert.match(app, /syncJarvisAdPlacement\('home'\);\s*showToast\("J\.A\.R\.V\.I\.S\. OS Online"\)/);
   assert.match(app, /syncJarvisAdPlacement\('closed'\)/);
-  assert.match(app, /privacyPanel\?\.classList\.contains\('hidden'\)/);
-  assert.ok((app.match(/syncJarvisAdPlacement\('closed'\);/g) || []).length >= 7);
-  assert.doesNotMatch(app, /prepareJarvisAds\(\);\s+document\.querySelectorAll\('\.open-hub-tab'\)/);
+  assert.match(app, /await ads\.hideBanner\(\)/);
+  assert.match(app, /await ads\.showBanner\(/);
+  assert.match(app, /!appHubModal\.classList\.contains\('flex'\)/);
+  assert.match(app, /!powerOverlay\?\.classList\.contains\('flex'\)/);
+  assert.match(app, /jarvisAdsConsentPromise/);
 });
-
 test('native bridge uses Next-Gen SDK, UMP, non-personalized ads, and no coarse location', () => {
   const plugin = fs.readFileSync(
     path.join(ROOT, 'android-template', 'src', 'main', 'java', 'com', 'stark', 'jarvis', 'os', 'JarvisAdsPlugin.java'),
