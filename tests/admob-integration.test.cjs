@@ -92,6 +92,8 @@ test('Android ads are isolated to the secondary System and Privacy panel', () =>
 
   assert.match(app, /tabName === 'privacy' && appHubModal\.classList\.contains\('flex'\)/);
   assert.match(app, /await ads\.hideBanner\(\)/);
+  assert.match(html, /<button type="button" data-tab="privacy"/);
+  assert.match(html, /<button type="button" id="close-hub-btn"/);
   assert.match(app, /await prepareJarvisAds\(\)/);
   assert.match(app, /void prepareJarvisAds\(\);/);
   assert.match(app, /syncJarvisAdPlacement\('closed'\)/);
@@ -124,6 +126,18 @@ test('native bridge uses Next-Gen SDK, UMP, non-personalized ads, and no coarse 
   assert.match(plugin, /TEST_BANNER_ID/);
   assert.match(plugin, /isTesting && !TEST_BANNER_ID\.equals\(adUnitId\)/);
   assert.match(plugin, /params\.bottomMargin = originalWebViewBottomMargin \+ bannerHeightPx/);
+  const bannerLoadBlock = plugin.slice(
+    plugin.indexOf('private void createAndLoadBanner'),
+    plugin.indexOf('private boolean reserveWebViewSpace')
+  );
+  assert.match(bannerLoadBlock, /startBannerLoadTimeout\(adView, 15000\)/);
+  assert.match(bannerLoadBlock, /activity\.runOnUiThread\(\(\) -> \{/);
+  assert.ok(
+    bannerLoadBlock.indexOf('reserveWebViewSpace()') >
+    bannerLoadBlock.indexOf('onAdLoaded')
+  );
+  assert.match(plugin, /mainHandler\.postDelayed\(bannerLoadTimeout, timeoutMs\)/);
+  assert.match(plugin, /resolvePendingBannerCall\(false, "ad_load_failed", error\.getCode\(\)\)/);
   assert.match(plugin, /bannerRequested = false;\s*removeBanner\(\)/);
   assert.match(plugin, /if \(!bannerRequested\) return/);
   assert.match(plugin, /result\.put\("reason", "placement_closed"\)/);
