@@ -1510,6 +1510,7 @@
           const error = new Error('The server returned a non-JSON response.');
           error.status = response.status;
           error.finalUrl = response.url;
+          error.isProtectedRedirect = Boolean(response.redirected && response.url !== GEMINI_API_ENDPOINT);
           throw error;
         }
         const data = await response.json();
@@ -1523,7 +1524,7 @@
       } catch (error) {
         const status = Number(error?.status || 0);
         const finalUrl = String(error?.finalUrl || '');
-        const isVercelAuth = status === 401 || status === 403
+        const isVercelAuth = status === 401 || status === 403 || Boolean(error?.isProtectedRedirect)
           || /vercel\.com\/login|vercel\.app\/.*login/i.test(finalUrl);
         if (isVercelAuth) {
           if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: DEPLOYMENT ACCESS BLOCKED';
