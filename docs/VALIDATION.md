@@ -33,7 +33,7 @@ A green build does not prove runtime behavior on a physical phone. Still require
 
 - Install the latest debug APK on a physical Android device.
 - Install the debug APK and confirm the home-screen banner appears only after boot and consent, with a visible ad label supplied by the ad creative. Confirm no empty strip remains when no test ad loads.
-- Complete the UMP consent form if Google presents it. Verify the banner hides while opening System & Privacy, private communication workflows, and the power overlay.
+- Complete the UMP consent form if Google presents it. Verify the banner hides during active AI conversations, System & Privacy, private communication workflows, and the power overlay.
 - Close the System & Privacy modal and return to the home screen; verify the banner returns only after consent remains valid. Do not tap test ads.
 - Re-test Android app launching, dialer handoff, microphone permission, voice recognition, and text-to-speech on the target Android version.
 - Test the Gemini status panel on the installed APK and confirm it reports the actual backend limitation clearly.
