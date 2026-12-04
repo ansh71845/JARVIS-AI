@@ -2161,6 +2161,23 @@ You are J.A.R.V.I.S. (Just A Rather Very Intelligent System), an autonomous tact
         <p>The Gemini key is stored by Vercel as a server-side environment Secret. It is not entered into this page, sent by the browser, saved in local storage, or included in the app bundle.</p>
         <p>Questions and up to four recent conversation turns are sent to the J.A.R.V.I.S. server function and then to Google Gemini. Workspace files, CVs, notes, contacts, and attachments are never added automatically.</p>
       </div>
+      <section class="space-y-2 border border-cyan-500/25 bg-black/50 p-3" aria-labelledby="jarvis-account-heading">
+        <div class="flex items-center justify-between gap-2">
+          <h4 id="jarvis-account-heading" class="font-display-hud text-[11px] text-amber-300">JARVIS AI ACCOUNT</h4>
+          <span id="jarvis-account-state" class="font-mono-hud text-[9px] text-slate-400">NOT SIGNED IN</span>
+        </div>
+        <p class="text-[10px] text-slate-400">Sign in to use Gemini. Your session token stays in memory for this app session and is not saved to local storage.</p>
+        <label for="jarvis-auth-email" class="block text-[10px] text-slate-300">Email</label>
+        <input id="jarvis-auth-email" type="email" autocomplete="email" maxlength="254" class="w-full bg-slate-950 border border-cyan-500/35 px-2 py-2 text-xs text-white" placeholder="you@example.com">
+        <label for="jarvis-auth-password" class="block text-[10px] text-slate-300">Password</label>
+        <input id="jarvis-auth-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" class="w-full bg-slate-950 border border-cyan-500/35 px-2 py-2 text-xs text-white" placeholder="At least 8 characters">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="jarvis-signin-btn" class="px-3 py-2 bg-cyan-500 text-black font-display-hud text-[10px] font-bold">SIGN IN</button>
+          <button type="button" id="jarvis-signup-btn" class="px-3 py-2 bg-slate-900 border border-cyan-500/50 text-cyan-200 font-display-hud text-[10px]">CREATE ACCOUNT</button>
+          <button type="button" id="jarvis-signout-btn" class="px-3 py-2 bg-slate-900 border border-rose-500/40 text-rose-300 font-display-hud text-[10px]" disabled>SIGN OUT</button>
+        </div>
+        <p id="jarvis-auth-message" class="text-[10px] text-slate-400" role="status" aria-live="polite">No account session is active.</p>
+      </section>
       <div id="gemini-server-status" class="p-3 bg-black border border-cyan-500/30 text-cyan-200 text-xs" role="status" aria-live="polite">Server status has not been checked.</div>
       <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
         <button id="clear-gemini-session-btn" class="px-3 py-1.5 bg-rose-950/60 border border-rose-500/50 text-rose-300 hover:bg-rose-900/60 font-mono-hud text-xs">CLEAR AI SESSION</button>
