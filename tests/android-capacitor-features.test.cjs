@@ -17,6 +17,7 @@ test('Android build includes a Capacitor 6-compatible native speech recognizer',
   assert.match(app, /nativeSpeech\.requestPermissions\(\)/);
   assert.match(app, /nativeSpeech\.start\(/);
   assert.match(app, /partialResults:\s*false/);
+  assert.match(app, /popup:\s*true/);
   assert.match(manifest, /android\.permission\.RECORD_AUDIO/);
   assert.match(manifest, /android\.speech\.RecognitionService/);
 });
