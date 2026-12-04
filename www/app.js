@@ -2455,12 +2455,84 @@
       }
     }
 
-    function startVoiceCapture() {
+    let nativeSpeechCaptureId = 0;
+
+    async function startNativeSpeechCapture(nativeSpeech) {
+      if (isMicListening) {
+        nativeSpeechCaptureId += 1;
+        try { await nativeSpeech.stop(); } catch (error) {}
+        isMicListening = false;
+        setMicVisualState('idle', 'MIC: STOPPED');
+        return;
+      }
+
+      const captureId = ++nativeSpeechCaptureId;
+      try {
+        setMicVisualState('listening', 'MIC: CHECKING ANDROID SPEECH SERVICE...');
+        const availability = await nativeSpeech.available();
+        if (!availability?.available) {
+          throw new Error('Android speech recognition is unavailable. Check that a speech recognition service is installed and enabled on your device.');
+        }
+
+        let permissions = await nativeSpeech.checkPermissions();
+        if (permissions?.speechRecognition !== 'granted') {
+          setMicVisualState('listening', 'MIC: REQUESTING MICROPHONE ACCESS...');
+          permissions = await nativeSpeech.requestPermissions();
+        }
+        if (permissions?.speechRecognition !== 'granted') {
+          throw new Error('Microphone permission is not granted. Enable Microphone access for JARVIS in Android Settings. Notification permission is not required for Speak.');
+        }
+
+        isMicListening = true;
+        setMicVisualState('listening', 'MIC: LISTENING - SPEAK NOW...', 'Waiting for your spoken command...');
+        playHudSound('chirp');
+        const result = await nativeSpeech.start({
+          language: 'en-IN',
+          maxResults: 1,
+          popup: false,
+          partialResults: false
+        });
+
+        if (captureId !== nativeSpeechCaptureId) return;
+        isMicListening = false;
+        const transcript = String(result?.matches?.[0] || '').trim();
+        if (!transcript) {
+          setMicVisualState('idle', 'MIC: NO SPEECH RECOGNIZED');
+          showToast('No speech was recognized. Check your connection or speech service and try again.', 'error');
+          return;
+        }
+
+        const cleanCmd = transcript.replace(/^(hey jarvis|ok jarvis|jarvis)\s*,?\s*/i, '').trim();
+        if (!cleanCmd) {
+          setMicVisualState('idle', 'MIC: NO COMMAND DETECTED');
+          return;
+        }
+        commandInput.value = cleanCmd;
+        setMicVisualState('heard', 'MIC: COMMAND CONFIRMED', 'Heard: "' + cleanCmd + '"');
+        playHudSound('confirm');
+        processCommand(cleanCmd);
+      } catch (error) {
+        if (captureId !== nativeSpeechCaptureId) return;
+        isMicListening = false;
+        const message = String(error?.message || 'Android speech recognition failed.');
+        setMicVisualState('blocked', 'MIC ERROR - NO COMMAND SENT', message);
+        showToast(message, 'error');
+      }
+    }
+
+    async function startVoiceCapture() {
       if (wakeActive) stopWakeListener();
+      const capacitor = window.Capacitor;
+      const nativeSpeech = capacitor?.Plugins?.SpeechRecognition;
+      if (capacitor?.isNativePlatform?.() && nativeSpeech) {
+        await startNativeSpeechCapture(nativeSpeech);
+        return;
+      }
+
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
-        setMicVisualState('blocked', 'BROWSER SPEECH API UNAVAILABLE  -  USE VOICE DEMO BUTTON');
-        showToast('Live speech recognition is not supported in this browser. Use the separately labelled Voice Demo button to test the command flow.', 'error');
+        setMicVisualState('blocked', 'BROWSER SPEECH API UNAVAILABLE');
+        showToast('Live speech recognition is not supported in this browser. Install the Android build with native speech recognition, or use the separately labelled Voice Demo.', 'error');
         return;
       }
 
@@ -2473,15 +2545,15 @@
 
       try {
         activeRecognition = new SpeechRecognition();
-        activeRecognition.lang = 'en-US';
+        activeRecognition.lang = 'en-IN';
         activeRecognition.continuous = false;
-        activeRecognition.interimResults = true; // Show live words as the user speaks!
+        activeRecognition.interimResults = true;
 
         activeRecognition.onstart = () => {
           isMicListening = true;
           playHudSound('chirp');
           reactorSurge = 2.6;
-          setMicVisualState('listening', 'MIC: LISTENING LIVE  -  SPEAK NOW...', 'Listening for your words...');
+          setMicVisualState('listening', 'MIC: LISTENING LIVE - SPEAK NOW...', 'Listening for your words...');
         };
 
         activeRecognition.onresult = (ev) => {
@@ -2495,16 +2567,16 @@
           const currentWords = (finalText || interimText).trim();
           if (currentWords) {
             commandInput.value = currentWords;
-            setMicVisualState('listening', 'MIC: HEARING WORDS...', `Heard: "${currentWords}"`);
+            setMicVisualState('listening', 'MIC: HEARING WORDS...', 'Heard: "' + currentWords + '"');
           }
           if (finalText.trim()) {
             const cleanCmd = finalText.trim().replace(/^(hey jarvis|ok jarvis|jarvis)\s*,?\s*/i, '').trim();
             if (!cleanCmd) {
               commandInput.value = '';
-              setMicVisualState('idle', 'MIC: NO COMMAND DETECTED  -  TRY AGAIN');
+              setMicVisualState('idle', 'MIC: NO COMMAND DETECTED - TRY AGAIN');
               return;
             }
-            setMicVisualState('heard', 'MIC: COMMAND CONFIRMED', `Heard: "${cleanCmd}"`);
+            setMicVisualState('heard', 'MIC: COMMAND CONFIRMED', 'Heard: "' + cleanCmd + '"');
             playHudSound('confirm');
             processCommand(cleanCmd);
           }
@@ -2514,27 +2586,24 @@
           isMicListening = false;
           activeRecognition = null;
           const errorCode = String(err?.error || 'unknown');
-          setMicVisualState(
-            'blocked',
-            'MIC ERROR: ' + errorCode.toUpperCase() + '  -  NO COMMAND SENT',
-            'Microphone recognition failed. Check microphone permission and try again.'
-          );
-          showToast('Microphone unavailable (' + errorCode + '). No command was executed. Check Android microphone permission and try again.', 'error');
+          setMicVisualState('blocked', 'MIC ERROR: ' + errorCode.toUpperCase() + ' - NO COMMAND SENT');
+          showToast('Microphone unavailable (' + errorCode + '). No command was executed. Check Android microphone permission and speech recognition service.', 'error');
         };
 
         activeRecognition.onend = () => {
           isMicListening = false;
           if (micLiveState && micLiveState.textContent.includes('LISTENING')) {
-            setMicVisualState('idle', 'MIC: IDLE (Click  to speak again)');
+            setMicVisualState('idle', 'MIC: IDLE (Click to speak again)');
           }
         };
 
         activeRecognition.start();
-      } catch (e) {
-        setMicVisualState('blocked', 'MIC BLOCKED IN IFRAME  -  CLICK  TEST VOICE CMD');
+      } catch (error) {
+        isMicListening = false;
+        setMicVisualState('blocked', 'MIC START FAILED - NO COMMAND SENT');
+        showToast('Could not start browser speech recognition. Check microphone access and try again.', 'error');
       }
     }
-
     micBtn.addEventListener('click', startVoiceCapture);
 
     // Simulated Voice Command Tester (So user can see & test the exact live voice pipeline even inside a restricted iframe)
@@ -2864,7 +2933,11 @@
       const envCityEl = document.getElementById('env-city');
       const globeLocEl = document.getElementById('globe-loc-label');
       const locReadoutEl = document.getElementById('loc-status-readout');
+      const footerLocation = document.getElementById('footer-location-readout');
+      const footerLocationMeta = document.getElementById('footer-location-meta');
       if (envCityEl) envCityEl.textContent = labelStr;
+      if (footerLocation) footerLocation.textContent = labelStr;
+      if (footerLocationMeta) footerLocationMeta.textContent = sourceTag === 'GPS FIX' ? 'Device GPS • session only' : sourceTag === 'SAVED CITY' ? 'Previously selected location' : 'Selected location';
       if (globeLocEl) globeLocEl.textContent = String(cityName).toUpperCase() + ' // ' + coordinateLabel;
       if (locReadoutEl) {
         const accuracyLabel = accuracyMeters !== null && accuracyMeters !== undefined && Number.isFinite(Number(accuracyMeters)) ? ' // accuracy ±' + Math.round(Number(accuracyMeters)) + ' m' : '';
@@ -2905,53 +2978,111 @@
     // Remove the legacy ISP-derived location cache; it was not a reliable device location.
     try { localStorage.removeItem('jarvis_saved_location'); } catch (e) {}
 
-    function autoDetectVisitorLocation(forceGpsPrompt = false) {
+    async function getJarvisDevicePosition(requestPermission = false) {
+      const capacitor = window.Capacitor;
+      const nativeGeolocation = capacitor?.Plugins?.Geolocation;
+      if (capacitor?.isNativePlatform?.() && nativeGeolocation) {
+        let permission = await nativeGeolocation.checkPermissions();
+        if (permission?.location !== 'granted' && permission?.coarseLocation !== 'granted' && requestPermission) {
+          permission = await nativeGeolocation.requestPermissions();
+        }
+        if (permission?.location !== 'granted' && permission?.coarseLocation !== 'granted') {
+          throw new Error('Location permission is not granted. Enable Location access for JARVIS in Android Settings.');
+        }
+        return nativeGeolocation.getCurrentPosition({
+          enableHighAccuracy: true,
+          timeout: 20000,
+          maximumAge: 60000
+        });
+      }
+
+      if (!navigator.geolocation) {
+        throw new Error('Location services are unavailable in this browser. Search for a city instead.');
+      }
+      return new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 20000,
+          maximumAge: 60000
+        });
+      });
+    }
+
+    async function autoDetectVisitorLocation(forceGpsPrompt = false) {
       const status = document.getElementById('loc-status-readout');
+      const footerLocation = document.getElementById('footer-location-readout');
+      const footerLocationMeta = document.getElementById('footer-location-meta');
+
       if (!forceGpsPrompt) {
         try {
           const saved = localStorage.getItem('jarvis_manual_location_v2');
           if (saved) {
             const parsed = JSON.parse(saved);
-            if (parsed && parsed.city && parsed.lat !== null && parsed.lon !== null && Number.isFinite(Number(parsed.lat)) && Number.isFinite(Number(parsed.lon))) {
-              syncLocationAndWeather(parsed.city, Number(parsed.lat), Number(parsed.lon), parsed.country || '', 'SAVED CITY', false);
+            if (parsed && parsed.city && parsed.lat !== null && parsed.lon !== null &&
+                Number.isFinite(Number(parsed.lat)) && Number.isFinite(Number(parsed.lon))) {
+              await syncLocationAndWeather(parsed.city, Number(parsed.lat), Number(parsed.lon), parsed.country || '', 'SAVED CITY', false);
               return true;
             }
           }
-        } catch (e) {}
-        return false;
+        } catch (error) {}
+
+        const capacitor = window.Capacitor;
+        const nativeGeolocation = capacitor?.Plugins?.Geolocation;
+        if (!(capacitor?.isNativePlatform?.() && nativeGeolocation)) {
+          if (status) status.textContent = 'Location not set. Tap REQUEST GPS or search for a city.';
+          if (footerLocation) footerLocation.textContent = 'Location not set';
+          if (footerLocationMeta) footerLocationMeta.textContent = 'Tap REQUEST GPS to enable location';
+          return false;
+        }
+        try {
+          const permission = await nativeGeolocation.checkPermissions();
+          if (permission?.location !== 'granted' && permission?.coarseLocation !== 'granted') {
+            if (status) status.textContent = 'Location permission is not enabled. Tap REQUEST GPS to grant access.';
+            if (footerLocation) footerLocation.textContent = 'Location permission not enabled';
+            if (footerLocationMeta) footerLocationMeta.textContent = 'Tap REQUEST GPS to grant access';
+            return false;
+          }
+        } catch (error) {
+          if (status) status.textContent = 'Could not check Android location permission. Tap REQUEST GPS to retry.';
+          if (footerLocation) footerLocation.textContent = 'Location status unavailable';
+          if (footerLocationMeta) footerLocationMeta.textContent = 'Tap REQUEST GPS to retry';
+          return false;
+        }
       }
-      if (!navigator.geolocation) {
-        if (status) status.textContent = 'GPS is unavailable in this browser. Search for a city instead.';
-        showToast('GPS is unavailable. Search for a city instead.', 'error');
-        return false;
-      }
-      const disclosure = 'JARVIS will request a device GPS fix. If granted, your coordinates are sent to OpenStreetMap Nominatim (or BigDataCloud as a fallback) for a city label and to Open-Meteo for weather. GPS coordinates stay in memory for this session and are not saved by JARVIS. Continue?';
-      if (typeof window.confirm === 'function' && !window.confirm(disclosure)) {
+
+      const disclosure = 'JARVIS will request a device location fix. If granted, coordinates are sent to OpenStreetMap Nominatim (or BigDataCloud as a fallback) for a city label and to Open-Meteo for weather. Coordinates remain in memory for this session and are not saved by JARVIS. Continue?';
+      if (forceGpsPrompt && typeof window.confirm === 'function' && !window.confirm(disclosure)) {
         if (status) status.textContent = 'GPS request cancelled. Existing location was kept.';
         return false;
       }
-      if (status) status.textContent = 'Waiting for Android/browser GPS permission and a location fix...';
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const latitude = position.coords.latitude;
-          const longitude = position.coords.longitude;
-          const resolved = await reverseGeocodeCoords(latitude, longitude);
-          const city = resolved?.city || 'GPS LOCATION';
-          const country = resolved?.country || '';
-          await syncLocationAndWeather(city, latitude, longitude, country, 'GPS FIX', false, position.coords.accuracy);
-          showToast('GPS location updated for this session.');
-        },
-        (error) => {
-          const reason = error?.code === 1 ? 'Permission denied.' : error?.code === 2 ? 'Position unavailable.' : error?.code === 3 ? 'GPS request timed out.' : 'GPS request failed.';
-          const retained = state.location?.city ? ' Keeping the selected location: ' + state.location.city + '.' : ' No location is set; search for a city instead.';
-          if (status) status.textContent = reason + retained;
-          showToast(reason + retained, 'error');
-        },
-        { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
-      );
-      return true;
-    }
 
+      if (status) status.textContent = 'Checking Android location permission and waiting for a GPS fix...';
+      if (footerLocation) footerLocation.textContent = 'Getting device location...';
+      if (footerLocationMeta) footerLocationMeta.textContent = 'Waiting for a fresh location fix';
+      try {
+        const position = await getJarvisDevicePosition(forceGpsPrompt);
+        const latitude = position.coords.latitude;
+        const longitude = position.coords.longitude;
+        const resolved = await reverseGeocodeCoords(latitude, longitude);
+        const city = resolved?.city || 'GPS LOCATION';
+        const country = resolved?.country || '';
+        await syncLocationAndWeather(city, latitude, longitude, country, 'GPS FIX', false, position.coords.accuracy);
+        showToast('GPS location updated for this session.');
+        return true;
+      } catch (error) {
+        const code = error?.code;
+        const reason = code === 1 ? 'Location permission denied.' :
+          code === 2 ? 'Device position unavailable.' :
+          code === 3 ? 'Location request timed out.' :
+          String(error?.message || 'Location request failed.');
+        const retained = state.location?.city ? ' Keeping the selected location: ' + state.location.city + '.' : ' No location is set; search for a city instead.';
+        if (status) status.textContent = reason + retained;
+        if (!state.location?.city && footerLocation) footerLocation.textContent = 'Location unavailable';
+        if (footerLocationMeta) footerLocationMeta.textContent = reason;
+        showToast(reason + retained, 'error');
+        return false;
+      }
+    }
     // Search Any City Worldwide via Open-Meteo Geocoding API (Manual Override)
     async function searchAndSetGlobalCity(cityName) {
       const q = String(cityName || '').trim();
@@ -2980,6 +3111,7 @@
       playHudSound('chirp');
       autoDetectVisitorLocation(true);
     });
+    document.getElementById('footer-gps-btn')?.addEventListener('click', () => autoDetectVisitorLocation(true));
     document.getElementById('city-search-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const input = document.getElementById('city-search-input');
