@@ -110,7 +110,7 @@ async function authenticateAndConsumeQuota(req) {
   const match = authorization.match(/^Bearer ([A-Za-z0-9._~-]{20,8192})$/);
   if (!match) return { error: 'AUTH_REQUIRED', status: 401 };
 
-  const baseUrl = String(process.env.SUPABASE_URL || '').replace(/\\/$/, '');
+  const baseUrl = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const publishableKey = String(process.env.SUPABASE_PUBLISHABLE_KEY || '');
   if (!baseUrl || !publishableKey) {
     return { error: 'AUTH_NOT_CONFIGURED', status: 503 };
