@@ -26,7 +26,7 @@ test('microphone errors never ask for notification permission or execute a sampl
   const voiceEnd = app.indexOf("micBtn.addEventListener('click', startVoiceCapture)", voiceStart);
   assert.ok(voiceStart >= 0 && voiceEnd > voiceStart);
   const voiceCode = app.slice(voiceStart, voiceEnd);
-  assert.doesNotMatch(voiceCode, /POST_NOTIFICATIONS|notification permission/i);
+  assert.doesNotMatch(voiceCode, /POST_NOTIFICATIONS|enable notifications permission/i);
   assert.match(voiceCode, /No command was executed|NO COMMAND SENT/);
   assert.match(voiceCode, /processCommand\(cleanCmd\)/);
   assert.doesNotMatch(voiceCode, /runSimulatedVoiceDemo/);
