@@ -1506,10 +1506,12 @@
     const authEmail = document.getElementById('jarvis-auth-email');
     const authPassword = document.getElementById('jarvis-auth-password');
     const signOutButton = document.getElementById('jarvis-signout-btn');
+    const deleteAccountButton = document.getElementById('jarvis-delete-account-btn');
 
     function updateJarvisAccountState(signedIn, message) {
       if (accountState) accountState.textContent = signedIn ? 'SIGNED IN' : 'NOT SIGNED IN';
       if (signOutButton) signOutButton.disabled = !signedIn;
+      if (deleteAccountButton) deleteAccountButton.disabled = !signedIn;
       if (authMessage) authMessage.textContent = message || (signedIn ? 'Authenticated for this app session.' : 'Sign in to use Gemini.');
     }
 
@@ -1581,6 +1583,39 @@
             redirect: 'error'
           });
         } catch (_) {}
+      }
+    });
+
+    deleteAccountButton?.addEventListener('click', async () => {
+      if (!supabaseAccessToken) {
+        updateJarvisAccountState(false, 'Sign in before requesting account deletion.');
+        return;
+      }
+      const confirmed = window.confirm('Permanently delete your J.A.R.V.I.S. account and authentication profile? This cannot be undone. Your local workspace data on this device is separate and will not be erased by this action.');
+      if (!confirmed) return;
+      const token = supabaseAccessToken;
+      deleteAccountButton.disabled = true;
+      if (authMessage) authMessage.textContent = 'Submitting secure account deletion request...';
+      try {
+        const response = await fetch(SUPABASE_URL + '/functions/v1/jarvis-delete-account', {
+          method: 'POST',
+          headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + token },
+          cache: 'no-store',
+          redirect: 'error'
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.deleted !== true) {
+          throw new Error(result.message || 'Account deletion failed. Your account has not been confirmed deleted.');
+        }
+        supabaseAccessToken = '';
+        geminiSessionTurns = [];
+        if (authPassword) authPassword.value = '';
+        if (authEmail) authEmail.value = '';
+        updateJarvisAccountState(false, 'Account deleted successfully. Local workspace data on this device was not deleted.');
+      } catch (error) {
+        updateJarvisAccountState(true, error.message || 'Account deletion failed. Your session remains active.');
+      } finally {
+        deleteAccountButton.disabled = !supabaseAccessToken;
       }
     });
 
