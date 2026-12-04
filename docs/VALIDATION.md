@@ -18,6 +18,12 @@ This page separates automated checks from behavior that still requires a real An
 
 The APK is a debug/test build and uses Google's official test ad IDs by default. It is not signed as a Play Store release package.
 
+## Chat performance regression guard
+
+- The live transcript DOM now retains at most 80 visible messages; older rendered nodes are pruned as new messages arrive.
+- Gemini request context remains separately bounded to the latest eight turns. Pruning the visible transcript does not change the server conversation context.
+- `tests/chat-performance.test.cjs` guards both limits against accidental removal.
+
 ## Fixes included in the audited Android build
 
 - Google Mobile Ads load callbacks dispatch Android view operations to the UI thread.
