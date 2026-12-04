@@ -2498,7 +2498,7 @@
             setMicVisualState('listening', 'MIC: HEARING WORDS...', `Heard: "${currentWords}"`);
           }
           if (finalText.trim()) {
-            const cleanCmd = finalText.trim().replace(/^(hey jarvis|ok jarvis|jarvis)\\s*,?\\s*/i, '').trim();
+            const cleanCmd = finalText.trim().replace(/^(hey jarvis|ok jarvis|jarvis)\s*,?\s*/i, '').trim();
             if (!cleanCmd) {
               commandInput.value = '';
               setMicVisualState('idle', 'MIC: NO COMMAND DETECTED  -  TRY AGAIN');
