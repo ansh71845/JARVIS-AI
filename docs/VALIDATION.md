@@ -44,11 +44,31 @@ A green build does not prove runtime behavior on a physical phone. Still require
 - Re-test Android app launching, dialer handoff, microphone permission, voice recognition, and text-to-speech on the target Android version.
 - Test the Gemini status panel on the installed APK and confirm it reports the actual backend limitation clearly.
 
+## Gemini authentication and account controls
+
+The audit branch now includes:
+- Supabase email sign-up and sign-in controls. The access token is held in app memory and sent as a Bearer token to the Gemini API.
+- Server-side Supabase Auth user verification before any Gemini provider request.
+- An atomic per-account limit of 25 Gemini requests per UTC day. The quota RPC derives the account UUID from `auth.uid()`; clients cannot submit another user's UUID.
+- A server-side Supabase Edge Function, `jarvis-delete-account`, that validates the caller's current session and deletes only that authenticated Supabase Auth user. The function is deployed with gateway JWT verification disabled because it performs its own explicit `auth.getUser(token)` verification; it does not trust a user ID supplied by the client.
+- A confirmed DELETE ACCOUNT control in the account panel. Account deletion does not erase local workspace data on the device or records held by external providers.
+
+The active Vercel firewall configuration also has an existing rule limiting POST requests to `/api/gemini` to 12 requests per minute per client IP. This helps constrain bursts and multiple accounts sharing an IP, but it is not a global daily provider budget and distributed IPs can bypass the per-IP bucket. Do not describe this as complete abuse protection.
+
 ## Gemini Android release blocker
 
-The installed Android app currently targets `https://jarvis-ai-five-nu.vercel.app/api/gemini`, where the Production route returns HTTP 404 because the new function is deployed only on the audit Preview. The Preview is protected by Vercel SSO, which a standalone APK cannot use as a browser session. Do not embed a Vercel bypass link/token or disable Preview protection to work around this.
+The current Android build still targets `https://jarvis-ai-five-nu.vercel.app/api/gemini`. The Production API route has not been deployed with the new authenticated handler; only the audit Preview has it. The Preview is protected by Vercel SSO, which a standalone APK cannot use. Do not embed a Vercel bypass link/token or disable Preview protection to work around this.
 
-Before Gemini can be enabled in a distributed Android build, deploy the API safely to Production and implement real user authentication, per-user quotas, and usage monitoring. The current app has no user accounts, so origin validation and IP-based rate limiting are not authentication and are not sufficient for unrestricted public distribution.
+Therefore, the latest APK is a build-validation artifact, not a release-ready Gemini client. Do not distribute it as a working authenticated Gemini release until the API is safely deployed to Production, the app endpoint configuration is switched in a controlled release, global usage controls are finalized, and end-to-end testing passes.
+
+## Latest account-control verification
+
+- Preview deployment for the audit branch: READY at `https://jarvis-ai-git-audit-jarvis-mark-vii-hardening-ansh-0328.vercel.app`.
+- Preview `/api/gemini` status returned HTTP 200 with `authenticationRequired:true` and `configured:true`.
+- Preview home page, Privacy Policy, and Terms returned HTTP 200; the account deletion control and updated deletion notices were present.
+- The audit checks workflow and Android debug build workflow both passed for the latest verified commit at the time of this update.
+- Android APK artifact: `JARVIS-Mark-VII-Android-APK`, artifact ID `15837047103`; SHA-256 of extracted APK: `983fef22175244c1a38e6effd87aefaad3ba566ec3b5a424a51165f1bb2c331b`.
+- No physical-device test has been performed.
 
 ## Release rule
 
