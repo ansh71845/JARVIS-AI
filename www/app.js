@@ -2456,6 +2456,7 @@
     }
 
     function startVoiceCapture() {
+      if (wakeActive) stopWakeListener();
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
         setMicVisualState('blocked', 'BROWSER SPEECH API UNAVAILABLE  -  USE VOICE DEMO BUTTON');
@@ -2497,8 +2498,13 @@
             setMicVisualState('listening', 'MIC: HEARING WORDS...', `Heard: "${currentWords}"`);
           }
           if (finalText.trim()) {
-            const cleanCmd = finalText.trim().replace(/^(hey jarvis|ok jarvis|jarvis)\s*,?\s*/i, '');
-            setMicVisualState('heard', 'MIC: EXECUTING VOICE COMMAND', `Executed: "${cleanCmd}"`);
+            const cleanCmd = finalText.trim().replace(/^(hey jarvis|ok jarvis|jarvis)\\s*,?\\s*/i, '').trim();
+            if (!cleanCmd) {
+              commandInput.value = '';
+              setMicVisualState('idle', 'MIC: NO COMMAND DETECTED  -  TRY AGAIN');
+              return;
+            }
+            setMicVisualState('heard', 'MIC: COMMAND CONFIRMED', `Heard: "${cleanCmd}"`);
             playHudSound('confirm');
             processCommand(cleanCmd);
           }
@@ -2506,16 +2512,14 @@
 
         activeRecognition.onerror = (err) => {
           isMicListening = false;
-          // When running inside a sandboxed preview iframe, Chrome blocks raw hardware mic unless opened as a standalone file in Chrome.
-          // Immediately activate Interactive Voice Assist & focus the command input so the user isn't stuck!
-          commandInput.focus();
+          activeRecognition = null;
+          const errorCode = String(err?.error || 'unknown');
           setMicVisualState(
             'blocked',
-            'PREVIEW IFRAME MIC RESTRICTED  -  OPEN IN CHROME (⬇ INSTALL .HTML) OR USE  TEST VOICE CMD',
-            'Say/Type: "Open WhatsApp", "Open YouTube", "Open Chrome", "Check schedule"...'
+            'MIC ERROR: ' + errorCode.toUpperCase() + '  -  NO COMMAND SENT',
+            'Microphone recognition failed. Check microphone permission and try again.'
           );
-          showToast('Iframe restricts raw mic  -  running Interactive Voice Demo! (Or click ⬇ INSTALL .HTML to open in Chrome)');
-          runSimulatedVoiceDemo();
+          showToast('Microphone unavailable (' + errorCode + '). No command was executed. Check Android microphone permission and try again.', 'error');
         };
 
         activeRecognition.onend = () => {
@@ -2758,58 +2762,90 @@
       reader.readAsText(file);
     });
 
-    // --- CONTINUOUS VOICE WAKE-WORD LISTENER ---
+    // --- EXPLICIT WAKE-WORD LISTENER: NEVER EXECUTE AMBIENT SPEECH ---
     let wakeRecognition = null;
     let wakeActive = false;
+    let wakeRestartAllowed = false;
     const toggleWakeBtn = document.getElementById('toggle-wake-btn');
     const wakeIndicator = document.getElementById('wake-indicator');
     const wakeLabel = document.getElementById('wake-label');
 
-    toggleWakeBtn.addEventListener('click', () => {
+    function stopWakeListener() {
+      wakeActive = false;
+      wakeRestartAllowed = false;
+      const current = wakeRecognition;
+      wakeRecognition = null;
+      if (current) {
+        current.onend = null;
+        current.onresult = null;
+        try { current.stop(); } catch (e) {}
+      }
+      if (wakeIndicator) wakeIndicator.className = 'w-1.5 h-1.5 rounded-full bg-slate-600';
+      if (wakeLabel) wakeLabel.textContent = 'WAKE: STANDBY';
+    }
+
+    toggleWakeBtn?.addEventListener('click', () => {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
-        showToast('Continuous Speech API unavailable in this browser.');
+        showToast('Continuous Speech API unavailable. Use the Speak button for one command at a time.', 'error');
         return;
       }
-      wakeActive = !wakeActive;
       if (wakeActive) {
-        try {
-          wakeRecognition = new SpeechRecognition();
-          wakeRecognition.lang = 'en-US';
-          wakeRecognition.continuous = true;
-          wakeRecognition.interimResults = false;
-          wakeRecognition.onresult = (ev) => {
-            const last = ev.results[ev.results.length - 1][0].transcript.trim();
-            if (last) {
-              const cleaned = last.replace(/^(hey jarvis|jarvis)\s*/i, '').trim();
-              processCommand(cleaned || last);
-            }
-          };
-          wakeRecognition.onend = () => {
-            if (wakeActive) {
-              try { wakeRecognition.start(); } catch (e) {}
-            }
-          };
-          wakeRecognition.start();
-          wakeIndicator.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping';
-          wakeLabel.textContent = 'WAKE: LISTENING';
-          playHudSound('confirm');
-          showToast("Continuous Voice Link Active ('Hey Jarvis...')");
-        } catch (e) {
-          wakeActive = false;
-          showToast('Microphone permission required for Wake Mode.');
-        }
-      } else {
-        if (wakeRecognition) {
-          try { wakeRecognition.stop(); } catch (e) {}
-        }
-        wakeIndicator.className = 'w-1.5 h-1.5 rounded-full bg-slate-600';
-        wakeLabel.textContent = 'WAKE: STANDBY';
+        stopWakeListener();
         playHudSound('chirp');
-        showToast('Continuous Voice Link Standby');
+        showToast('Wake mode stopped.');
+        return;
+      }
+
+      try {
+        wakeRecognition = new SpeechRecognition();
+        wakeRecognition.lang = 'en-US';
+        wakeRecognition.continuous = true;
+        wakeRecognition.interimResults = false;
+        wakeRestartAllowed = true;
+        wakeActive = true;
+        const instance = wakeRecognition;
+
+        instance.onresult = (ev) => {
+          if (!wakeActive || wakeRecognition !== instance) return;
+          for (let i = ev.resultIndex; i < ev.results.length; i++) {
+            const result = ev.results[i];
+            if (!result.isFinal) continue;
+            const transcript = String(result[0]?.transcript || '').trim();
+            const match = transcript.match(/^(?:hey\s+jarvis|ok\s+jarvis|jarvis)\b[\s,:-]*(.+)$/i);
+            const command = match?.[1]?.trim();
+            if (!command) continue;
+            commandInput.value = command;
+            processCommand(command);
+          }
+        };
+
+        instance.onerror = (event) => {
+          const code = String(event?.error || 'unknown');
+          stopWakeListener();
+          showToast('Wake mode stopped (' + code + '). No command was sent.', 'error');
+        };
+
+        instance.onend = () => {
+          if (!wakeActive || !wakeRestartAllowed || wakeRecognition !== instance) return;
+          try {
+            instance.start();
+          } catch (error) {
+            stopWakeListener();
+            showToast('Wake mode could not restart. Use the Speak button instead.', 'error');
+          }
+        };
+
+        instance.start();
+        wakeIndicator.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping';
+        wakeLabel.textContent = 'WAKE: LISTENING';
+        playHudSound('confirm');
+        showToast("Wake mode active. Commands must start with 'Hey Jarvis'.");
+      } catch (error) {
+        stopWakeListener();
+        showToast('Microphone permission required for Wake Mode. No command was sent.', 'error');
       }
     });
-
 
     // =========================================================================
     // STEP 5: CONSENT-BASED LOCATION ENGINE
