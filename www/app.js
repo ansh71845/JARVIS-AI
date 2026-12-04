@@ -102,6 +102,9 @@
     })();
     let geminiSessionTurns = [];
     const GEMINI_HISTORY_LIMIT = 8;
+    // Bound the live transcript DOM so long sessions do not accumulate hundreds of nodes.
+    // Gemini context remains independently limited to the latest eight turns.
+    const MAX_VISIBLE_CHAT_MESSAGES = 80;
     const state = {
       voiceEnabled: true,
       sfxEnabled: true,
@@ -1592,6 +1595,9 @@
       const replay = body.querySelector('.replay-voice-btn');
       if (replay) replay.addEventListener('click', () => speakText(String(text ?? '')));
       item.appendChild(avatar); item.appendChild(body); messagesContainer.appendChild(item);
+      while (messagesContainer.children.length > MAX_VISIBLE_CHAT_MESSAGES) {
+        messagesContainer.firstElementChild?.remove();
+      }
       messagesContainer.scrollTop = messagesContainer.scrollHeight;
     }
 
