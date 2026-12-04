@@ -61,6 +61,19 @@ The current Android build still targets `https://jarvis-ai-five-nu.vercel.app/ap
 
 Therefore, the latest APK is a build-validation artifact, not a release-ready Gemini client. Do not distribute it as a working authenticated Gemini release until the API is safely deployed to Production, the app endpoint configuration is switched in a controlled release, global usage controls are finalized, and end-to-end testing passes.
 
+## Voice command safety fix
+
+The voice audit found two command-dispatch defects and corrected them on the audit branch:
+- A microphone recognition error previously launched `runSimulatedVoiceDemo()`, which automatically submitted sample commands such as opening WhatsApp or YouTube. Recognition errors now stop the capture, show the specific error, and explicitly send no command.
+- Continuous wake mode previously executed every recognized transcript and even fell back to the raw transcript when the wake phrase was absent. It now accepts only final transcripts beginning with an explicit `Hey Jarvis`, `OK Jarvis`, or `Jarvis` phrase followed by a non-empty command.
+- Starting one-shot Speak capture stops continuous wake mode first, preventing competing recognizers.
+- The one-shot listener executes only non-empty final recognition results. Interim text is preview-only.
+- The simulated voice demo remains available only through its separate, explicit demo button.
+
+Regression tests cover these conditions. CI reports 43 tests passed, 0 failed; security scan passed across 45 tracked paths. Static HTML inspection found no duplicate IDs; all 98 ID-bearing buttons have corresponding JavaScript references. The 74 buttons without explicit `type` are outside forms, so they are not accidental form-submit triggers.
+
+Physical Android microphone testing remains required. Browser SpeechRecognition behavior can vary by Android WebView, permission state, and speech service; automated tests cannot prove the actual device microphone works.
+
 ## Latest account-control verification
 
 - Preview deployment for the audit branch: READY at `https://jarvis-ai-git-audit-jarvis-mark-vii-hardening-ansh-0328.vercel.app`.
