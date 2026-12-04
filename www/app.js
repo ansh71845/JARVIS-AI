@@ -2489,7 +2489,7 @@
         const result = await nativeSpeech.start({
           language: 'en-IN',
           maxResults: 1,
-          popup: false,
+          popup: true,
           partialResults: false
         });
 
