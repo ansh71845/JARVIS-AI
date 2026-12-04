@@ -100,6 +100,9 @@
       if (origin.startsWith('https://') || origin.startsWith('http://')) return origin.replace(/\/$/, '') + '/api/gemini';
       return '';
     })();
+    const SUPABASE_URL = 'https://hweqbajbyavvtlrllatv.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_NPsdeoxVna1ynLhfAZHhFQ_HfqZyceq';
+    let supabaseAccessToken = '';
     let geminiSessionTurns = [];
     const GEMINI_HISTORY_LIMIT = 8;
     // Bound the live transcript DOM so long sessions do not accumulate hundreds of nodes.
@@ -1498,6 +1501,89 @@
     const vaultModal = document.getElementById('vault-modal');
     const geminiStatusLabel = document.getElementById('vault-status-label');
     const geminiServerStatus = document.getElementById('gemini-server-status');
+    const accountState = document.getElementById('jarvis-account-state');
+    const authMessage = document.getElementById('jarvis-auth-message');
+    const authEmail = document.getElementById('jarvis-auth-email');
+    const authPassword = document.getElementById('jarvis-auth-password');
+    const signOutButton = document.getElementById('jarvis-signout-btn');
+
+    function updateJarvisAccountState(signedIn, message) {
+      if (accountState) accountState.textContent = signedIn ? 'SIGNED IN' : 'NOT SIGNED IN';
+      if (signOutButton) signOutButton.disabled = !signedIn;
+      if (authMessage) authMessage.textContent = message || (signedIn ? 'Authenticated for this app session.' : 'Sign in to use Gemini.');
+    }
+
+    async function requestSupabaseAuth(path, payload) {
+      const response = await fetch(SUPABASE_URL + '/auth/v1/' + path, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        cache: 'no-store',
+        redirect: 'error'
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message = data.msg || data.message || data.error_description || 'Account request failed. Check the details and try again.';
+        throw new Error(String(message).slice(0, 240));
+      }
+      return data;
+    }
+
+    async function signInToJarvis(createAccount = false) {
+      const email = String(authEmail?.value || '').trim().toLowerCase();
+      const password = String(authPassword?.value || '');
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+        updateJarvisAccountState(Boolean(supabaseAccessToken), 'Enter a valid email address.');
+        return;
+      }
+      if (password.length < 8 || password.length > 128) {
+        updateJarvisAccountState(Boolean(supabaseAccessToken), 'Password must be 8 to 128 characters.');
+        return;
+      }
+      const button = document.getElementById(createAccount ? 'jarvis-signup-btn' : 'jarvis-signin-btn');
+      if (button) button.disabled = true;
+      updateJarvisAccountState(Boolean(supabaseAccessToken), createAccount ? 'Creating account...' : 'Signing in...');
+      try {
+        const result = await requestSupabaseAuth(
+          createAccount ? 'signup' : 'token?grant_type=password',
+          createAccount ? { email, password } : { email, password }
+        );
+        if (result.access_token) {
+          supabaseAccessToken = result.access_token;
+          geminiSessionTurns = [];
+          if (authPassword) authPassword.value = '';
+          updateJarvisAccountState(true, 'Signed in. Gemini requests are protected by your daily account quota.');
+        } else if (createAccount) {
+          updateJarvisAccountState(false, 'Account created. Check your email to confirm the address, then sign in.');
+        } else {
+          updateJarvisAccountState(false, 'No active session was returned. Check email confirmation settings and try again.');
+        }
+      } catch (error) {
+        updateJarvisAccountState(Boolean(supabaseAccessToken), error.message || 'Account request failed.');
+      } finally {
+        if (button) button.disabled = false;
+      }
+    }
+
+    document.getElementById('jarvis-signin-btn')?.addEventListener('click', () => signInToJarvis(false));
+    document.getElementById('jarvis-signup-btn')?.addEventListener('click', () => signInToJarvis(true));
+    signOutButton?.addEventListener('click', async () => {
+      const token = supabaseAccessToken;
+      supabaseAccessToken = '';
+      geminiSessionTurns = [];
+      updateJarvisAccountState(false, 'Signed out. The session token was cleared from memory.');
+      if (token) {
+        try {
+          await fetch(SUPABASE_URL + '/auth/v1/logout', {
+            method: 'POST',
+            headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + token },
+            cache: 'no-store',
+            redirect: 'error'
+          });
+        } catch (_) {}
+      }
+    });
+
     async function refreshGeminiServerStatus() {
       if (!GEMINI_API_ENDPOINT) {
         if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: HOSTED APP REQUIRED';
@@ -1770,8 +1856,9 @@
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 50000);
       try {
+        if (!supabaseAccessToken) return { text: 'Sign in to your J.A.R.V.I.S. AI account in the Gemini Server Bridge panel before using Gemini.', source: 'GEMINI SERVER // SIGN-IN REQUIRED', url: null };
         const history = geminiSessionTurns.slice(-GEMINI_HISTORY_LIMIT).map(turn => ({ role: turn.role, text: turn.text }));
-        const res = await fetch(GEMINI_API_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', signal: controller.signal, body: JSON.stringify({ prompt: q, history }) });
+        const res = await fetch(GEMINI_API_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + supabaseAccessToken }, credentials: 'same-origin', cache: 'no-store', signal: controller.signal, body: JSON.stringify({ prompt: q, history }) });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           const code = data?.error?.code || 'GEMINI_SERVER_ERROR';
