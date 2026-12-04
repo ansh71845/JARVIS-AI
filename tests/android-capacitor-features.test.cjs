@@ -52,3 +52,14 @@ test('location is rendered in the footer and can be refreshed there', () => {
 test('the Web Speech API remains a fallback for supported browsers', () => {
   assert.match(app, /window\.SpeechRecognition\s*\|\|\s*window\.webkitSpeechRecognition/);
 });
+
+test('Android wake mode does not pretend to support an always-on background microphone', () => {
+  assert.match(app, /Always-on wake-word listening is not enabled in this Android build/);
+  assert.match(app, /Use SPEAK for a one-shot command/);
+});
+
+test('automatic GPS refresh requires prior in-app consent', () => {
+  assert.match(app, /jarvis_gps_consent_v1/);
+  assert.match(app, /localStorage\.setItem\('jarvis_gps_consent_v1', 'true'\)/);
+  assert.match(app, /Location consent needed/);
+});
