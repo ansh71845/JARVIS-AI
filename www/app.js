@@ -2854,6 +2854,11 @@
     }
 
     toggleWakeBtn?.addEventListener('click', () => {
+      if (window.Capacitor?.isNativePlatform?.()) {
+        stopWakeListener();
+        showToast('Always-on wake-word listening is not enabled in this Android build. Use SPEAK for a one-shot command; JARVIS will not listen in the background.', 'error');
+        return;
+      }
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
         showToast('Continuous Speech API unavailable. Use the Speak button for one command at a time.', 'error');
@@ -3026,9 +3031,18 @@
           }
         } catch (error) {}
 
+        let gpsConsent = false;
+        try { gpsConsent = localStorage.getItem('jarvis_gps_consent_v1') === 'true'; } catch (error) {}
+        if (!gpsConsent) {
+          if (status) status.textContent = 'Location permission may be enabled, but JARVIS needs your in-app consent before sharing coordinates with location and weather providers. Tap REQUEST GPS.';
+          if (footerLocation) footerLocation.textContent = 'Location consent needed';
+          if (footerLocationMeta) footerLocationMeta.textContent = 'Tap REQUEST GPS to review and allow location use';
+          return false;
+        }
+
         const capacitor = window.Capacitor;
         const nativeGeolocation = capacitor?.Plugins?.Geolocation;
-        if (!(capacitor?.isNativePlatform?.() && nativeGeolocation)) {
+        if (!(capacitor?.isNativePlatform?.() && nativeGeolocation) && !navigator.geolocation) {
           if (status) status.textContent = 'Location not set. Tap REQUEST GPS or search for a city.';
           if (footerLocation) footerLocation.textContent = 'Location not set';
           if (footerLocationMeta) footerLocationMeta.textContent = 'Tap REQUEST GPS to enable location';
@@ -3054,6 +3068,9 @@
       if (forceGpsPrompt && typeof window.confirm === 'function' && !window.confirm(disclosure)) {
         if (status) status.textContent = 'GPS request cancelled. Existing location was kept.';
         return false;
+      }
+      if (forceGpsPrompt) {
+        try { localStorage.setItem('jarvis_gps_consent_v1', 'true'); } catch (error) {}
       }
 
       if (status) status.textContent = 'Checking Android location permission and waiting for a GPS fix...';
