@@ -13,6 +13,9 @@
     <!-- Targeted visibility for URI schemes used by external-app handoff; no installed-app inventory access. -->
     <queries>
         <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
         </intent>
