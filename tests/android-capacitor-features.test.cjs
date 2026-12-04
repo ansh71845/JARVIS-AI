@@ -63,3 +63,19 @@ test('automatic GPS refresh requires prior in-app consent', () => {
   assert.match(app, /localStorage\.setItem\('jarvis_gps_consent_v1', 'true'\)/);
   assert.match(app, /Location consent needed/);
 });
+
+test('static HTML buttons and forms have JavaScript wiring references', () => {
+  const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]);
+  const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
+  assert.deepEqual(duplicates, []);
+
+  const buttons = [...html.matchAll(/<button\\b[^>]*>/gi)].map(match => match[0]);
+  const buttonIds = buttons.map(button => (button.match(/\\bid=["']([^"']+)["']/i) || [])[1]).filter(Boolean);
+  const unreferencedButtons = buttonIds.filter(id => !app.includes(id));
+  assert.deepEqual(unreferencedButtons, []);
+
+  const forms = [...html.matchAll(/<form\\b[^>]*>/gi)].map(match => match[0]);
+  const formIds = forms.map(form => (form.match(/\\bid=["']([^"']+)["']/i) || [])[1]).filter(Boolean);
+  const unreferencedForms = formIds.filter(id => !app.includes(id));
+  assert.deepEqual(unreferencedForms, []);
+});
