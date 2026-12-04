@@ -1532,7 +1532,7 @@
     async function signInToJarvis(createAccount = false) {
       const email = String(authEmail?.value || '').trim().toLowerCase();
       const password = String(authPassword?.value || '');
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
         updateJarvisAccountState(Boolean(supabaseAccessToken), 'Enter a valid email address.');
         return;
       }
