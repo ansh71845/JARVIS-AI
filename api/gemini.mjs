@@ -56,7 +56,7 @@ function cors(req, res, required) {
   if (!allowed().has(origin)) return false;
   res.setHeader('Access-Control-Allow-Origin', origin);
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Access-Control-Max-Age', '600');
   return true;
 }
@@ -102,6 +102,94 @@ function validate(body) {
   if (size > 12000) return { error: 'Conversation context is too large. Clear the AI session and retry.' };
   contents.push({ role: 'user', parts: [{ text: prompt }] });
   return { contents };
+}
+
+
+async function authenticateAndConsumeQuota(req) {
+  const authorization = String(req.headers.authorization || '');
+  const match = authorization.match(/^Bearer ([A-Za-z0-9._~-]{20,8192})$/);
+  if (!match) return { error: 'AUTH_REQUIRED', status: 401 };
+
+  const baseUrl = String(process.env.SUPABASE_URL || '').replace(/\\/$/, '');
+  const publishableKey = String(process.env.SUPABASE_PUBLISHABLE_KEY || '');
+  if (!baseUrl || !publishableKey) {
+    return { error: 'AUTH_NOT_CONFIGURED', status: 503 };
+  }
+
+  let parsedUrl;
+  try { parsedUrl = new URL(baseUrl); } catch (_) {
+    return { error: 'AUTH_NOT_CONFIGURED', status: 503 };
+  }
+  if (parsedUrl.protocol !== 'https:' && parsedUrl.hostname !== 'localhost') {
+    return { error: 'AUTH_NOT_CONFIGURED', status: 503 };
+  }
+
+  const headers = {
+    apikey: publishableKey,
+    Authorization: 'Bearer ' + match[1]
+  };
+
+  let userResponse;
+  try {
+    userResponse = await fetch(baseUrl + '/auth/v1/user', {
+      method: 'GET',
+      headers,
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(7000)
+    });
+  } catch (_) {
+    return { error: 'AUTH_SERVICE_UNAVAILABLE', status: 503 };
+  }
+  if (userResponse.status === 401 || userResponse.status === 403) {
+    return { error: 'INVALID_OR_EXPIRED_SESSION', status: 401 };
+  }
+  if (!userResponse.ok) {
+    return { error: 'AUTH_SERVICE_UNAVAILABLE', status: 503 };
+  }
+
+  let user;
+  try { user = await userResponse.json(); } catch (_) { user = null; }
+  if (!user || typeof user.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(user.id)) {
+    return { error: 'INVALID_AUTH_RESPONSE', status: 503 };
+  }
+
+  let quotaResponse;
+  try {
+    quotaResponse = await fetch(baseUrl + '/rest/v1/rpc/consume_jarvis_daily_quota', {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: '{}',
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(7000)
+    });
+  } catch (_) {
+    return { error: 'QUOTA_SERVICE_UNAVAILABLE', status: 503 };
+  }
+  if (!quotaResponse.ok) {
+    return { error: 'QUOTA_SERVICE_UNAVAILABLE', status: 503 };
+  }
+
+  let rows;
+  try { rows = await quotaResponse.json(); } catch (_) { rows = null; }
+  const quota = Array.isArray(rows) ? rows[0] : null;
+  if (!quota || typeof quota.allowed !== 'boolean') {
+    return { error: 'INVALID_QUOTA_RESPONSE', status: 503 };
+  }
+  if (!quota.allowed) {
+    return {
+      error: 'DAILY_LIMIT_REACHED',
+      status: 429,
+      requestsUsed: Number(quota.requests_used) || 25,
+      requestsRemaining: 0
+    };
+  }
+  return {
+    userId: user.id,
+    requestsUsed: Number(quota.requests_used) || 1,
+    requestsRemaining: Number(quota.requests_remaining) || 0
+  };
 }
 
 function retryDelay(response, data) {
@@ -327,7 +415,7 @@ export default async function handler(req, res) {
     if (!cors(req, res, false)) {
       return fail(res, 403, 'ORIGIN_NOT_ALLOWED', 'This app origin is not allowed to query bridge status.', 0, requestId);
     }
-    return send(res, 200, { configured: Boolean(process.env.GEMINI_API_KEY), model: MODEL, fallbackModel: FALLBACK_MODEL, requestId });
+    return send(res, 200, { configured: Boolean(process.env.GEMINI_API_KEY), authenticationRequired: true, model: MODEL, fallbackModel: FALLBACK_MODEL, requestId });
   }
   if (method !== 'POST') {
     return fail(res, 405, 'METHOD_NOT_ALLOWED', 'Use GET for status or POST to send a question.', 0, requestId);
@@ -352,6 +440,21 @@ export default async function handler(req, res) {
 
   const checked = validate(bodyOf(req));
   if (checked.error) return fail(res, 400, 'INVALID_REQUEST', checked.error, 0, requestId);
+
+  const auth = await authenticateAndConsumeQuota(req);
+  if (auth.error) {
+    const messages = {
+      AUTH_REQUIRED: 'Sign in to use J.A.R.V.I.S. AI.',
+      INVALID_OR_EXPIRED_SESSION: 'Your session is invalid or expired. Sign in again.',
+      AUTH_NOT_CONFIGURED: 'J.A.R.V.I.S. authentication is not configured on the server.',
+      AUTH_SERVICE_UNAVAILABLE: 'Authentication is temporarily unavailable. Retry shortly.',
+      INVALID_AUTH_RESPONSE: 'Authentication could not verify this session.',
+      QUOTA_SERVICE_UNAVAILABLE: 'Usage limits could not be checked. No Gemini request was sent.',
+      INVALID_QUOTA_RESPONSE: 'Usage limits returned an invalid response. No Gemini request was sent.',
+      DAILY_LIMIT_REACHED: 'You have reached the daily AI request limit. Try again after the UTC day resets.'
+    };
+    return fail(res, auth.status, auth.error, messages[auth.error] || 'Authentication failed.', auth.error === 'DAILY_LIMIT_REACHED' ? 86400 : 0, requestId, auth.error === 'DAILY_LIMIT_REACHED' ? { requestsUsed: auth.requestsUsed, requestsRemaining: 0 } : undefined);
+  }
 
   const result = await callGoogle(key, checked.contents);
   logOutcome(requestId, result);
