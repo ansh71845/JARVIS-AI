@@ -207,20 +207,32 @@
           <span class="${task.done ? 'line-through text-slate-500' : ''}">${escapeHTML(task.text)}</span>
         </label>`).join('') : '<p class="text-slate-500 text-[11px]">No tasks saved.</p>';
 
+      const upcomingCalendar = window.JarvisDailyBriefing
+        ? window.JarvisDailyBriefing.getUpcomingEvents(calendar, new Date(), 30)
+        : [];
       const nextEvent = document.getElementById('next-event');
-      if (nextEvent) nextEvent.textContent = calendar.length
-        ? `Next: ${String(calendar[0].title || 'Untitled event')} (${String(calendar[0].time || 'time not set')})`
-        : 'No upcoming events saved.';
+      if (nextEvent) {
+        if (upcomingCalendar.length) {
+          const next = upcomingCalendar[0];
+          const dateLabel = next.when.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+          nextEvent.textContent = `Next: ${dateLabel} ${String(next.event.time)} — ${String(next.event.title || 'Untitled event')}`;
+        } else {
+          const undated = calendar.filter(event => !event.date || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(event.date))).length;
+          nextEvent.textContent = undated
+            ? undated + ' saved calendar item(s) need a date.'
+            : 'No upcoming events in the next 30 days.';
+        }
+      }
 
       const calendarList = document.getElementById('hub-cal-list');
       if (calendarList) calendarList.innerHTML = calendar.length ? calendar.map(event => `
         <div class="flex items-center justify-between gap-2 p-2 bg-slate-950/90 border border-cyan-500/25">
           <div class="min-w-0">
-            <span class="text-amber-400 font-bold mr-2">${escapeHTML(event.time || 'TIME NOT SET')}</span>
+            <span class="text-amber-400 font-bold mr-2">${escapeHTML(event.date || 'DATE NOT SET')} · ${escapeHTML(event.time || 'TIME NOT SET')}</span>
             <span class="text-cyan-100 break-words">${escapeHTML(event.title || 'Untitled event')}</span>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <span class="text-[10px] px-1.5 py-0.5 bg-cyan-950 text-cyan-300 border border-cyan-500/30">${escapeHTML(event.status || 'LOCAL')}</span>
+            <span class="text-[10px] px-1.5 py-0.5 bg-cyan-950 text-cyan-300 border border-cyan-500/30">${escapeHTML(event.date ? (event.status || 'SCHEDULED') : 'NEEDS DATE')}</span>
             <button type="button" data-del-cal="${escapeHTML(Number(event.id) || 0)}" class="text-rose-400 hover:text-rose-300 px-1">DELETE</button>
           </div>
         </div>`).join('') : '<p class="text-slate-500 text-[11px]">No calendar items saved.</p>';
@@ -1120,14 +1132,20 @@
     });
 
     // Form Submissions inside Connected App Hub
+    const calendarDateInput = document.getElementById('cal-date-input');
+    if (calendarDateInput && !calendarDateInput.value) {
+      calendarDateInput.value = window.JarvisDailyBriefing.localDateKey(new Date());
+    }
     document.getElementById('add-cal-form').addEventListener('submit', (e) => {
       e.preventDefault();
+      const date = calendarDateInput.value;
       const time = document.getElementById('cal-time-input').value.trim();
       const title = document.getElementById('cal-title-input').value.trim();
-      if (time && title) {
-        state.connectedApps.calendar.unshift({ id: Date.now(), time, title, status: 'SCHEDULED' });
+      if (date && time && title) {
+        state.connectedApps.calendar.unshift({ id: Date.now(), date, time, title, status: 'SCHEDULED' });
         document.getElementById('cal-time-input').value = '';
         document.getElementById('cal-title-input').value = '';
+        calendarDateInput.value = window.JarvisDailyBriefing.localDateKey(new Date());
         playHudSound('confirm');
         saveAppsState();
         showToast('Calendar Event Logged');
@@ -1730,6 +1748,7 @@
       const wind = document.getElementById('env-wind');
       const humidity = document.getElementById('env-humidity');
       const condition = document.getElementById('env-condition');
+      const miniTempBadge = document.getElementById('mini-temp-badge');
       const hasCoordinates = typeof lat === 'number' && Number.isFinite(lat) && typeof lon === 'number' && Number.isFinite(lon);
       const setForecast = (index, label, temperature, summary) => {
         const labelEl = document.getElementById('env-forecast-day-' + index + '-label');
@@ -1744,6 +1763,7 @@
         if (wind) wind.textContent = 'NOT SET';
         if (humidity) humidity.textContent = 'NOT SET';
         if (condition) condition.textContent = 'NOT SET';
+        if (miniTempBadge) miniTempBadge.textContent = 'NOT SET';
         setForecast(1, 'NEXT DAY', 'NOT SET', 'NOT SET');
         setForecast(2, 'DAY AFTER', 'NOT SET', 'NOT SET');
         return 'Weather is not loaded. Choose a city or request location access.';
@@ -1779,6 +1799,7 @@
         if (wind) wind.textContent = windText;
         if (humidity) humidity.textContent = humidityText;
         if (condition) condition.textContent = conditionText;
+        if (miniTempBadge) miniTempBadge.textContent = tempText;
         const daily = data?.daily;
         for (let day = 1; day <= 2; day += 1) {
           const dateValue = daily?.time?.[day];
@@ -1801,10 +1822,30 @@
         if (wind) wind.textContent = 'UNAVAILABLE';
         if (humidity) humidity.textContent = 'UNAVAILABLE';
         if (condition) condition.textContent = 'UNAVAILABLE';
+        if (miniTempBadge) miniTempBadge.textContent = 'UNAVAILABLE';
         setForecast(1, 'NEXT DAY', 'UNAVAILABLE', 'UNAVAILABLE');
         setForecast(2, 'DAY AFTER', 'UNAVAILABLE', 'UNAVAILABLE');
         return 'Weather data is unavailable for ' + city + '. ' + (error?.message || 'Check your connection.');
       }
+    }
+
+    async function runDailyBriefing() {
+      let weatherSummary = 'Weather is not loaded. Set a location to include local conditions.';
+      if (state.location && typeof state.location.lat === 'number' && Number.isFinite(state.location.lat)
+          && typeof state.location.lon === 'number' && Number.isFinite(state.location.lon)) {
+        weatherSummary = await fetchLiveWeather();
+      }
+
+      const briefing = window.JarvisDailyBriefing.buildDailyBriefing({
+        now: new Date(),
+        city: state.location?.city || '',
+        weather: weatherSummary,
+        tasks: state.connectedApps.tasks,
+        calendar: state.connectedApps.calendar
+      });
+      appendMessage('J.A.R.V.I.S.', briefing, { source: 'LOCAL DAILY BRIEFING' });
+      speakText(briefing.replace(/\n/g, '. '));
+      return briefing;
     }
 
     // =========================================================================
@@ -2012,7 +2053,7 @@
           iotState.lightsOn = true;
           updateIotUi();
         }
-        const reply = `Smart Environment Matrix updated: Studio lights are ${iotState.lightsOn ? 'ON' : 'OFF'}, climate set to ${iotState.acTemp} degrees Celsius, and perimeter doors are ${iotState.doorsLocked ? 'locked' : 'unlocked'}.`;
+        const reply = `Local Smart Environment simulator updated: lights are ${iotState.lightsOn ? 'ON' : 'OFF'}, climate preview is ${iotState.acTemp} degrees Celsius, and door state preview is ${iotState.doorsLocked ? 'locked' : 'unlocked'}. No physical devices are connected.`;
         appendMessage('J.A.R.V.I.S.', reply, { source: 'SMART ENVIRONMENT' });
         speakText(reply);
         return;
@@ -2118,8 +2159,16 @@
         return;
       }
 
-      // 2. Check Built-in Tactical Protocols
-      if (lower.includes('morning brief') || lower.includes('protocol morning')) {
+      // Local-first daily briefing combines dated schedule items, saved directives, and optional weather.
+      if (lower.includes('morning brief') || lower.includes('daily briefing') || lower.includes('brief my day')
+          || lower.includes('plan my day') || lower.includes("today's schedule") || lower.includes('todays schedule')) {
+        state.isProcessing = false;
+        await runDailyBriefing();
+        return;
+      }
+
+      // 2. Check the remaining built-in visual protocols.
+      if (lower.includes('protocol morning')) {
         state.isProcessing = false;
         executeProtocol('morning');
         return;
@@ -2389,6 +2438,7 @@
     document.getElementById('quick-cal-btn').addEventListener('click', () => openHubModal('calendar'));
     document.getElementById('quick-mail-btn').addEventListener('click', () => openHubModal('mail'));
     document.getElementById('quick-task-btn').addEventListener('click', () => openHubModal('tasks'));
+    document.getElementById('quick-briefing-btn')?.addEventListener('click', () => runDailyBriefing());
     document.getElementById('quick-notes-btn').addEventListener('click', () => openHubModal('notes'));
     document.getElementById('quick-diag-btn').addEventListener('click', () => processCommand('Run full system diagnostic'));
     document.getElementById('quick-world-btn').addEventListener('click', () => processCommand('Search Artificial Intelligence'));
@@ -2741,15 +2791,7 @@
 
       if (protoName === 'morning') {
         applyHudTheme(0); // Mark VII Cyan
-        const weatherText = await fetchLiveWeather();
-        const calCount = state.connectedApps.calendar.length;
-        const nextEv = state.connectedApps.calendar[0] ? `${state.connectedApps.calendar[0].time} (${state.connectedApps.calendar[0].title})` : 'No immediate events';
-        const pendingTasks = state.connectedApps.tasks.filter(t => !t.done).map(t => t.text).join(', ') || 'All directives completed';
-        const unreadCount = state.connectedApps.emails.length;
-
-        const briefing = `PROTOCOL MORNING BRIEFING EXECUTED: Good day, Commander. ${weatherText} You have ${calCount} scheduled events today, starting with ${nextEv}. Comms Hub holds ${unreadCount} priority transmissions, and your active directive queue is: ${pendingTasks}.`;
-        appendMessage('J.A.R.V.I.S.', briefing, { source: 'PROTOCOL // MORNING BRIEF' });
-        speakText(briefing);
+        await runDailyBriefing();
       } else if (protoName === 'houseparty') {
         applyHudTheme(2); // Stealth Gold
         reactorSurge = 4.2;
@@ -3042,25 +3084,28 @@
 
         const capacitor = window.Capacitor;
         const nativeGeolocation = capacitor?.Plugins?.Geolocation;
-        if (!(capacitor?.isNativePlatform?.() && nativeGeolocation) && !navigator.geolocation) {
-          if (status) status.textContent = 'Location not set. Tap REQUEST GPS or search for a city.';
-          if (footerLocation) footerLocation.textContent = 'Location not set';
-          if (footerLocationMeta) footerLocationMeta.textContent = 'Tap REQUEST GPS to enable location';
+        const hasNativeGeolocation = Boolean(capacitor?.isNativePlatform?.() && nativeGeolocation);
+        if (!hasNativeGeolocation && !navigator.geolocation) {
+          if (status) status.textContent = 'Location services are unavailable. Search for a city instead.';
+          if (footerLocation) footerLocation.textContent = 'Location services unavailable';
+          if (footerLocationMeta) footerLocationMeta.textContent = 'Search for a city or try again on a supported device';
           return false;
         }
-        try {
-          const permission = await nativeGeolocation.checkPermissions();
-          if (permission?.location !== 'granted' && permission?.coarseLocation !== 'granted') {
-            if (status) status.textContent = 'Location permission is not enabled. Tap REQUEST GPS to grant access.';
-            if (footerLocation) footerLocation.textContent = 'Location permission not enabled';
-            if (footerLocationMeta) footerLocationMeta.textContent = 'Tap REQUEST GPS to grant access';
+        if (hasNativeGeolocation) {
+          try {
+            const permission = await nativeGeolocation.checkPermissions();
+            if (permission?.location !== 'granted' && permission?.coarseLocation !== 'granted') {
+              if (status) status.textContent = 'Location permission is not enabled. Tap REQUEST GPS to grant access.';
+              if (footerLocation) footerLocation.textContent = 'Location permission not enabled';
+              if (footerLocationMeta) footerLocationMeta.textContent = 'Tap REQUEST GPS to grant access';
+              return false;
+            }
+          } catch (error) {
+            if (status) status.textContent = 'Could not check Android location permission. Tap REQUEST GPS to retry.';
+            if (footerLocation) footerLocation.textContent = 'Location status unavailable';
+            if (footerLocationMeta) footerLocationMeta.textContent = 'Tap REQUEST GPS to retry';
             return false;
           }
-        } catch (error) {
-          if (status) status.textContent = 'Could not check Android location permission. Tap REQUEST GPS to retry.';
-          if (footerLocation) footerLocation.textContent = 'Location status unavailable';
-          if (footerLocationMeta) footerLocationMeta.textContent = 'Tap REQUEST GPS to retry';
-          return false;
         }
       }
 
@@ -3073,7 +3118,7 @@
         try { localStorage.setItem('jarvis_gps_consent_v1', 'true'); } catch (error) {}
       }
 
-      if (status) status.textContent = 'Checking Android location permission and waiting for a GPS fix...';
+      if (status) status.textContent = 'Checking device location permission and waiting for a location fix...';
       if (footerLocation) footerLocation.textContent = 'Getting device location...';
       if (footerLocationMeta) footerLocationMeta.textContent = 'Waiting for a fresh location fix';
       try {
