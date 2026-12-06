@@ -101,6 +101,14 @@ test('static telemetry never starts from invented CPU, RAM, ping or temperature 
   assert.doesNotMatch(html, /Global Defense Satellite Sync \(15:00\)/);
 });
 
+test('phone control is accurately labelled as a device Phone app handoff', () => {
+  assert.match(html, /DEVICE PHONE APP HANDOFF/);
+  assert.match(html, /OPEN PHONE APP/);
+  assert.match(html, /does not host or record calls/);
+  assert.match(app, /Phone app is being opened/);
+  assert.match(app, /realTelLink\.click\(\)/);
+});
+
 test('power control is labelled as a JARVIS interface action, not phone shutdown', () => {
   assert.match(html, /id="power-off-btn"[^>]*title="Hide the J\.A\.R\.V\.I\.S\. interface; does not power off the phone"/);
   assert.match(app, /does not power off the phone, stop Android services/);
