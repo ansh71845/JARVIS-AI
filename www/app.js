@@ -4478,7 +4478,7 @@
     // Show the home-screen banner after consent is ready; no dedicated ads screen is used.
     void syncJarvisAdPlacement('home');
 
-    // --- SATELLITE PHONE DIALER & LIVE AI CALLING SYSTEM ---
+    // --- LOCAL PHONE DIALER UI & DEVICE PHONE APP HANDOFF ---
     const phoneInput = document.getElementById('phone-number-display');
     const callerNameEl = document.getElementById('active-caller-name');
     const callTimerEl = document.getElementById('active-call-timer');
@@ -4520,8 +4520,8 @@
       if (realTelLink) {
         realTelLink.href = `tel:${dialNumber}`;
         if (callerNameEl) callerNameEl.textContent = ` OPENING DIALER: ${name.toUpperCase()}`;
-        if (callBadgeEl) callBadgeEl.textContent = 'HANDOFF REQUESTED';
-        if (callTranscriptEl) callTranscriptEl.textContent = `Handing ${dialNumber} to your device Phone app. Review the number and confirm the call there.`;
+        if (callBadgeEl) callBadgeEl.textContent = 'PHONE APP OPEN REQUESTED';
+        if (callTranscriptEl) callTranscriptEl.textContent = `The device Phone app is being opened with ${dialNumber}. Review the number and confirm the call there. J.A.R.V.I.S. does not host or record calls.`;
         try {
           realTelLink.click();
           showToast('Opening device phone dialer');
