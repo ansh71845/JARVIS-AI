@@ -68,7 +68,7 @@ test('automatic GPS refresh requires prior in-app consent', () => {
 });
 
 test('browser GPS fallback does not call the Capacitor permission API', () => {
-  const browserStart = locationRuntime.indexOf('if (!nativeGeolocation)');
+  const browserStart = locationRuntime.indexOf('if (!isNative)');
   const browserEnd = locationRuntime.indexOf('return getBrowserPosition', browserStart);
   const permissionCheck = locationRuntime.indexOf('nativeGeolocation.checkPermissions()');
   assert.ok(browserStart >= 0 && browserEnd > browserStart);
