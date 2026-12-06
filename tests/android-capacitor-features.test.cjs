@@ -101,6 +101,11 @@ test('static telemetry never starts from invented CPU, RAM, ping or temperature 
   assert.doesNotMatch(html, /Global Defense Satellite Sync \(15:00\)/);
 });
 
+test('power control is labelled as a JARVIS interface action, not phone shutdown', () => {
+  assert.match(html, /id="power-off-btn"[^>]*title="Hide the J\.A\.R\.V\.I\.S\. interface; does not power off the phone"/);
+  assert.match(app, /does not power off the phone, stop Android services/);
+});
+
 test('system diagnostics check local capabilities without prompting for permissions', () => {
   const start = app.indexOf('async function runLocalDiagnostics');
   const end = app.indexOf('// STEP 8: MULTI-API', start);
