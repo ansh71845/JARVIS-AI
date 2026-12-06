@@ -3139,32 +3139,10 @@
     try { localStorage.removeItem('jarvis_saved_location'); } catch (e) {}
 
     async function getJarvisDevicePosition(requestPermission = false) {
-      const capacitor = window.Capacitor;
-      const nativeGeolocation = capacitor?.Plugins?.Geolocation;
-      if (capacitor?.isNativePlatform?.() && nativeGeolocation) {
-        let permission = await nativeGeolocation.checkPermissions();
-        if (permission?.location !== 'granted' && permission?.coarseLocation !== 'granted' && requestPermission) {
-          permission = await nativeGeolocation.requestPermissions();
-        }
-        if (permission?.location !== 'granted' && permission?.coarseLocation !== 'granted') {
-          throw new Error('Location permission is not granted. Enable Location access for JARVIS in Android Settings.');
-        }
-        return nativeGeolocation.getCurrentPosition({
-          enableHighAccuracy: true,
-          timeout: 20000,
-          maximumAge: 60000
-        });
-      }
-
-      if (!navigator.geolocation) {
-        throw new Error('Location services are unavailable in this browser. Search for a city instead.');
-      }
-      return new Promise((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, reject, {
-          enableHighAccuracy: true,
-          timeout: 20000,
-          maximumAge: 60000
-        });
+      return window.JarvisLocationRuntime.getCurrentPosition({
+        capacitor: window.Capacitor,
+        navigatorLike: navigator,
+        requestPermission
       });
     }
 
