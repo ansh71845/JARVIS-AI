@@ -1545,14 +1545,14 @@ return `Total Repulsor Thrust: ${thrust} kN | Location: ${state.location.city}`;
         </div>
       </div>
 
-      <!-- TAB 10: TACTICAL PHONE DIALER & LIVE AI VOICE CALLING SYSTEM -->
+      <!-- TAB 10: LOCAL PHONE DIALER & DEVICE APP HANDOFF -->
       <div id="hub-panel-phone" class="hub-panel hidden flex-1 overflow-y-auto space-y-3 font-mono-hud text-xs">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
           <!-- Left: 12-Key DTMF Tactical Dialer -->
           <div class="md:col-span-6 bg-black/85 border border-cyan-500/40 p-3 space-y-2.5">
             <div class="flex items-center justify-between border-b border-cyan-500/20 pb-1">
-              <span class="font-display-hud text-cyan-300"> S.H.I.E.L.D. SATELLITE PHONE DIALER</span>
-              <span id="call-status-badge" class="px-2 py-0.2 bg-emerald-950 border border-emerald-400 text-emerald-300 text-[10px]">LINE READY</span>
+              <span class="font-display-hud text-cyan-300"> DEVICE PHONE APP HANDOFF</span>
+              <span id="call-status-badge" class="px-2 py-0.2 bg-emerald-950 border border-emerald-400 text-emerald-300 text-[10px]">READY TO HANDOFF</span>
             </div>
             <input type="text" id="phone-number-display" placeholder="Enter number or select speed-dial..." class="w-full px-3 py-2 bg-slate-950 border border-cyan-400/50 text-center text-base text-cyan-200 focus:outline-none">
             <div class="grid grid-cols-3 gap-1.5 font-display-hud text-sm font-bold">
@@ -1570,7 +1570,7 @@ return `Total Repulsor Thrust: ${thrust} kN | Location: ${state.location.city}`;
               <button type="button" data-digit="#" class="dial-key py-2 bg-slate-900 hover:bg-cyan-950 border border-cyan-500/30 text-amber-400">#</button>
             </div>
             <div class="grid grid-cols-3 gap-2 pt-1">
-              <button type="button" id="start-call-btn" class="col-span-2 py-2 bg-emerald-500 hover:bg-emerald-400 text-black font-display-hud font-bold text-xs"> INITIATE CALL</button>
+              <button type="button" id="start-call-btn" class="col-span-2 py-2 bg-emerald-500 hover:bg-emerald-400 text-black font-display-hud font-bold text-xs"> OPEN PHONE APP</button>
               <button type="button" id="end-call-btn" class="py-2 bg-rose-600 hover:bg-rose-500 text-white font-display-hud font-bold text-xs"> CLOSE PANEL</button>
             </div>
           </div>
@@ -1583,7 +1583,7 @@ return `Total Repulsor Thrust: ${thrust} kN | Location: ${state.location.city}`;
                 <span id="active-call-timer" class="text-cyan-300 font-bold">00:00</span>
               </div>
               <p id="active-call-transcript" class="text-slate-300 text-[11px] leading-relaxed">
-                Dial any phone number on the keypad, add your own contacts below, or say <strong class="text-cyan-300">"Call [Number/Name]"</strong> in the top search bar!
+                Choose a number or saved contact. J.A.R.V.I.S. opens your device Phone app with the number filled in; review and confirm the call there. J.A.R.V.I.S. does not host or record calls.
               </p>
               <div class="pt-1 border-t border-cyan-500/20 flex justify-between text-[10px]">
                 <span class="text-slate-400">PHONE APP HANDOFF</span>
