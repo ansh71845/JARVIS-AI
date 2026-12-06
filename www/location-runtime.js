@@ -36,8 +36,11 @@
     );
     const nativeGeolocation = isNative ? capacitor?.Plugins?.Geolocation : null;
 
-    if (!nativeGeolocation) {
+    if (!isNative) {
       return getBrowserPosition(navigatorLike?.geolocation);
+    }
+    if (!nativeGeolocation) {
+      throw new Error('The Android location plugin is not registered. Rebuild JARVIS with the current Capacitor location plugin.');
     }
 
     if (typeof nativeGeolocation.checkPermissions !== 'function' ||
