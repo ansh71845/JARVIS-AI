@@ -1910,12 +1910,15 @@
       let storageStatus = 'unavailable';
       try {
         const probeKey = '__jarvis_diagnostic_probe__';
+        const previousValue = localStorage.getItem(probeKey);
         localStorage.setItem(probeKey, '1');
-        localStorage.removeItem(probeKey);
+        if (previousValue === null) localStorage.removeItem(probeKey);
+        else localStorage.setItem(probeKey, previousValue);
         storageStatus = 'writable';
       } catch (_) {}
       checks.push('Local workspace storage: ' + storageStatus);
-      checks.push('Saved workspace: ' + (state.connectedApps.tasks.length + state.connectedApps.calendar.length + state.connectedApps.notes.length) + ' task, calendar or note item(s) checked');
+      const noteCount = typeof state.connectedApps.notes === 'string' && state.connectedApps.notes.trim() ? 1 : 0;
+      checks.push('Saved workspace: ' + (state.connectedApps.tasks.length + state.connectedApps.calendar.length + noteCount) + ' task, calendar or note item(s) checked');
       checks.push('Gemini account: ' + (supabaseAccessToken ? 'session token held in app memory' : 'sign-in required'));
       checks.push('Gemini API: ' + (GEMINI_API_ENDPOINT ? 'endpoint configured; backend reachability not tested' : 'not configured in this runtime'));
       checks.push('CPU, RAM and physical device power telemetry: not exposed by this browser interface');
