@@ -2918,7 +2918,7 @@
         geminiSessionTurns = [];
         state.lastQueryContext = '';
         if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: SESSION CLEARED';
-        const msg = "S.H.I.E.L.D. LOCKDOWN PROTOCOL ENGAGED: Perimeter firewalls sealed, public IP address not collected, ephemeral AI conversation context cleared, and Mark XLIV Hulkbuster defensive optics online.";
+        const msg = "LOCAL PRIVACY MODE ENABLED: the HUD privacy display is active and in-memory Gemini conversation context has been cleared. This does not create a network firewall, change Android security settings, or control external services.";
         appendMessage('J.A.R.V.I.S.', msg, { source: 'PROTOCOL // LOCKDOWN' });
         speakText(msg);
       }
@@ -4429,7 +4429,7 @@
       powerOverlay.classList.remove('hidden');
       powerOverlay.classList.add('flex');
       powerTitle.textContent = "MARK VII SYSTEM POWERED DOWN";
-      powerSub.textContent = "Arc Reactor placed in low-power standby. All telemetry canvases, voice transceivers, and satellite links are hibernating.";
+      powerSub.textContent = "The J.A.R.V.I.S. interface is hidden. This does not power off the phone, stop Android services, or disconnect external devices.";
       powerSpinner.classList.add('hidden');
       bootWrap.classList.add('hidden');
       powerOnBtn.classList.remove('hidden');
@@ -4439,7 +4439,7 @@
 
     function powerOnJarvisOs() {
       powerTitle.textContent = "BOOTING J.A.R.V.I.S. S.H.I.E.L.D. OS...";
-      powerSub.textContent = "Igniting Arc Reactor core, calibrating 8 real-time CAD telemetry canvases, and locking satellite voice link...";
+      powerSub.textContent = "Loading the local J.A.R.V.I.S. interface. Hardware telemetry and satellite links are not connected.";
       powerSpinner.classList.remove('hidden');
       bootWrap.classList.remove('hidden');
       powerOnBtn.classList.add('hidden');
@@ -4454,7 +4454,7 @@
         bootBar.style.width = '0%';
         reactorSurge = 3.5;
         turbineBoost = 3.5;
-        speakText("Welcome back, Commander. All Mark VII tactical systems, voice synthesis, and satellite links are online.");
+        speakText("J.A.R.V.I.S. interface is ready. Hardware telemetry and satellite links are not connected.");
         syncJarvisAdPlacement('home');
         showToast("J.A.R.V.I.S. OS Online");
       }, 1300);
