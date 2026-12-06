@@ -9,6 +9,7 @@ const app = fs.readFileSync(path.join(root, 'www/app.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'www/index.html'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const manifest = fs.readFileSync(path.join(root, 'android-template/AndroidManifest.xml'), 'utf8');
+const locationRuntime = fs.readFileSync(path.join(root, 'www/location-runtime.js'), 'utf8');
 
 test('Android build includes a Capacitor 6-compatible native speech recognizer', () => {
   assert.equal(pkg.dependencies['@capacitor-community/speech-recognition'], '6.0.0');
@@ -34,10 +35,10 @@ test('microphone errors never ask for notification permission or execute a sampl
 });
 
 test('native location checks and requests location permissions before getting a fix', () => {
-  assert.match(app, /Plugins\?\.Geolocation/);
-  assert.match(app, /nativeGeolocation\.checkPermissions\(\)/);
-  assert.match(app, /nativeGeolocation\.requestPermissions\(\)/);
-  assert.match(app, /nativeGeolocation\.getCurrentPosition\(/);
+  assert.match(app, /JarvisLocationRuntime\.getCurrentPosition/);
+  assert.match(locationRuntime, /nativeGeolocation\.checkPermissions\(\)/);
+  assert.match(locationRuntime, /nativeGeolocation\.requestPermissions\(\)/);
+  assert.match(locationRuntime, /nativeGeolocation\.getCurrentPosition\(/);
   assert.match(manifest, /android\.permission\.ACCESS_COARSE_LOCATION/);
   assert.match(manifest, /android\.permission\.ACCESS_FINE_LOCATION/);
 });
@@ -66,15 +67,13 @@ test('automatic GPS refresh requires prior in-app consent', () => {
 });
 
 test('browser GPS fallback does not call the Capacitor permission API', () => {
-  const start = app.indexOf('async function autoDetectVisitorLocation');
-  const end = app.indexOf('// Search Any City Worldwide', start);
-  assert.ok(start >= 0 && end > start);
-  const locationCode = app.slice(start, end);
-  assert.match(locationCode, /const hasNativeGeolocation = Boolean/);
-  const permissionCall = locationCode.indexOf('nativeGeolocation.checkPermissions()');
-  const nativeGuard = locationCode.lastIndexOf('if (hasNativeGeolocation)', permissionCall);
-  assert.ok(permissionCall > 0 && nativeGuard >= 0 && nativeGuard < permissionCall);
-  assert.match(locationCode, /navigator\.geolocation/);
+  const browserStart = locationRuntime.indexOf('if (!nativeGeolocation)');
+  const browserEnd = locationRuntime.indexOf('return getBrowserPosition', browserStart);
+  const permissionCheck = locationRuntime.indexOf('nativeGeolocation.checkPermissions()');
+  assert.ok(browserStart >= 0 && browserEnd > browserStart);
+  assert.ok(permissionCheck > browserEnd);
+  assert.match(locationRuntime, /navigatorLike\?\.geolocation/);
+  assert.match(locationRuntime, /geolocation\.getCurrentPosition/);
 });
 
 test('daily briefing helper loads before the main app and its shortcut is wired', () => {
