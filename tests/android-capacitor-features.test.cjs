@@ -101,6 +101,32 @@ test('static telemetry never starts from invented CPU, RAM, ping or temperature 
   assert.doesNotMatch(html, /Global Defense Satellite Sync \(15:00\)/);
 });
 
+test('system diagnostics check local capabilities without prompting for permissions', () => {
+  const start = app.indexOf('async function runLocalDiagnostics');
+  const end = app.indexOf('// STEP 8: MULTI-API', start);
+  assert.ok(start >= 0 && end > start);
+  const diagnostics = app.slice(start, end);
+  assert.match(diagnostics, /navigator\.onLine/);
+  assert.match(diagnostics, /speech\.available\(\)/);
+  assert.match(diagnostics, /speech\.checkPermissions\(\)/);
+  assert.match(diagnostics, /geolocation\.checkPermissions\(\)/);
+  assert.match(diagnostics, /Notification\.permission/);
+  assert.match(diagnostics, /localStorage\.setItem/);
+  assert.doesNotMatch(diagnostics, /requestPermissions|getUserMedia|fetch\(/);
+});
+
+test('voice-created calendar events require a valid future date and time', () => {
+  const start = app.indexOf("// 7. Add Event / Add Task");
+  const end = app.indexOf("if (lower.startsWith('add task')", start);
+  assert.ok(start >= 0 && end > start);
+  const route = app.slice(start, end);
+  assert.match(route, /on\\s\+\(\\d\{4\}-/);
+  assert.match(route, /at\\s\+\(\[01\]/);
+  assert.match(route, /eventDateTime/);
+  assert.match(route, /<= Date\.now\(\)/);
+  assert.doesNotMatch(route, /"18:00"/);
+});
+
 test('static HTML buttons and forms have JavaScript wiring references', () => {
   const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
   const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
