@@ -120,10 +120,10 @@ test('voice-created calendar events require a valid future date and time', () =>
   const end = app.indexOf("if (lower.startsWith('add task')", start);
   assert.ok(start >= 0 && end > start);
   const route = app.slice(start, end);
-  assert.match(route, /on\\s\+\(\\d\{4\}-/);
-  assert.match(route, /at\\s\+\(\[01\]/);
+  assert.match(route, /dateTime = body\.match/);
   assert.match(route, /eventDateTime/);
-  assert.match(route, /<= Date\.now\(\)/);
+  assert.match(route, /getTime\(\) <= Date\.now\(\)/);
+  assert.match(route, /Nothing was saved/);
   assert.doesNotMatch(route, /"18:00"/);
 });
 
