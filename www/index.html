@@ -609,13 +609,17 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
               <span class="text-cyan-200 font-semibold">Directives</span>
               <button id="quick-task-btn" class="text-[9px] text-amber-400 hover:text-cyan-300">Manage</button>
             </div>
+            <button type="button" id="quick-briefing-btn" class="w-full stark-launcher px-2 py-1 text-left flex items-center justify-between">
+              <span class="text-emerald-300 font-semibold">▸ DAILY BRIEFING</span>
+              <span class="text-[9px] text-cyan-300">LOCAL</span>
+            </button>
             <button id="quick-world-btn" class="w-full stark-launcher px-2 py-1 text-left flex items-center justify-between">
               <span class="text-cyan-200 font-semibold">▸ WORLD KNOWLEDGE STREAM</span>
               <span class="text-[9px] text-emerald-400">LIVE API</span>
             </button>
             <button id="quick-weather-btn" class="w-full stark-launcher px-2 py-1 text-left flex items-center justify-between">
               <span class="text-cyan-200 font-semibold">▸ ATMOSPHERIC SENSORS</span>
-              <span id="mini-temp-badge" class="text-[9px] text-cyan-400">30°C</span>
+              <span id="mini-temp-badge" class="text-[9px] text-cyan-400">NOT SET</span>
             </button>
             <button id="quick-notes-btn" class="w-full stark-launcher px-2 py-1 text-left flex items-center justify-between">
               <span class="text-cyan-200 font-semibold">Lab Notes</span>
@@ -651,7 +655,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
             </button>
             <button id="quick-diag-btn" class="w-full stark-launcher px-2 py-1 text-left flex items-center justify-between">
               <span class="text-cyan-200 font-semibold">▸ MARK VII DIAGNOSTICS</span>
-              <span class="text-[9px] text-emerald-400">100%</span>
+              <span class="text-[9px] text-emerald-400">CHECK</span>
             </button>
           </div>
 
@@ -659,7 +663,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
           <div class="col-span-7 flex flex-col items-center">
             <canvas id="turbineCanvas" width="210" height="165" class="w-full h-auto cursor-pointer" title="Click to Boost Turbine RPM"></canvas>
             <div id="next-event" class="text-[9px] font-mono-hud text-cyan-300/90 truncate w-full text-center mt-0.5">
-              Next: Global Defense Satellite Sync (15:00)
+              No upcoming events saved.
             </div>
           </div>
         </div>
@@ -727,7 +731,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
             <div class="flex items-center space-x-2 font-mono-hud text-[10px]">
               <button type="button" data-hub="appbridge" class="open-hub-tab px-2 py-0.5 bg-amber-500/20 border border-amber-400 text-amber-300 hover:bg-amber-400 hover:text-black font-bold transition"> OPEN APP CONNECTORS</button>
               <span id="waveform-mode" class="px-2 py-0.5 bg-cyan-950 border border-cyan-500/40 text-cyan-300">STANDBY</span>
-              <span class="text-amber-400">PING: <strong id="ping-metric">12 ms</strong></span>
+              <span class="text-amber-400">PING: <strong id="ping-metric">NOT MEASURED</strong></span>
             </div>
           </div>
 
@@ -994,16 +998,16 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
           <!-- CPU / RAM / SWAP -->
           <div class="space-y-1">
             <div>
-              <div class="flex justify-between"><span>CPU Usage</span><span id="cpu-metric" class="text-cyan-300">31%</span></div>
-              <div class="w-full bg-slate-900 h-1 border border-cyan-500/30"><div id="cpu-bar" class="bg-cyan-400 h-full w-[31%]"></div></div>
+              <div class="flex justify-between"><span>CPU Usage</span><span id="cpu-metric" class="text-cyan-300">NOT EXPOSED</span></div>
+              <div class="w-full bg-slate-900 h-1 border border-cyan-500/30"><div id="cpu-bar" class="bg-cyan-400 h-full w-0"></div></div>
             </div>
             <div>
-              <div class="flex justify-between"><span>RAM Usage</span><span id="ram-metric" class="text-amber-400">63%</span></div>
-              <div class="w-full bg-slate-900 h-1 border border-amber-500/30"><div id="ram-bar" class="bg-amber-400 h-full w-[63%]"></div></div>
+              <div class="flex justify-between"><span>RAM Usage</span><span id="ram-metric" class="text-amber-400">NOT EXPOSED</span></div>
+              <div class="w-full bg-slate-900 h-1 border border-amber-500/30"><div id="ram-bar" class="bg-amber-400 h-full w-0"></div></div>
             </div>
             <div>
-              <div class="flex justify-between"><span>SWAP Usage</span><span class="text-cyan-300">61%</span></div>
-              <div class="w-full bg-slate-900 h-1 border border-cyan-500/30"><div class="bg-cyan-500 h-full w-[61%]"></div></div>
+              <div class="flex justify-between"><span>SWAP Usage</span><span class="text-cyan-300">NOT EXPOSED</span></div>
+              <div class="w-full bg-slate-900 h-1 border border-cyan-500/30"><div class="bg-cyan-500 h-full w-0"></div></div>
             </div>
           </div>
 
@@ -1027,7 +1031,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
         <div class="laser-scanner"></div>
         <div class="w-full flex items-center justify-between border-b border-cyan-500/20 pb-1 mb-1 font-mono-hud text-[10px]">
           <span class="font-display-hud text-[10px] text-cyan-400">EXOSKELETON CAD // 3-VIEW</span>
-          <span class="text-emerald-400">STRUCTURAL: 100%</span>
+          <span class="text-emerald-400">CAD VIEW</span>
         </div>
 
         <canvas id="armorBlueprintsCanvas" width="320" height="145" class="w-full h-auto"></canvas>
@@ -1046,7 +1050,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
         <div class="grid grid-cols-12 gap-1 items-center my-auto">
           <!-- 54°C Surat Geodesic Wireframe Globe -->
           <div class="col-span-5 flex flex-col items-center">
-            <div class="self-start px-1.5 py-0.2 border border-cyan-400/60 text-[10px] font-mono-hud text-cyan-200 mb-0.5">54°C CORE</div>
+            <div class="self-start px-1.5 py-0.2 border border-cyan-400/60 text-[10px] font-mono-hud text-cyan-200 mb-0.5">CORE MODEL</div>
             <canvas id="globeCanvas" width="135" height="135" class="w-full max-w-[130px] h-auto"></canvas>
             <div id="globe-loc-label" class="text-[9px] font-mono-hud text-amber-400 mt-0.5">GLOBAL // TELEMETRY</div>
           </div>
@@ -1111,10 +1115,18 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
 
       <!-- TAB 1: CALENDAR WORKSPACE -->
       <div id="hub-panel-calendar" class="hub-panel flex-1 overflow-y-auto space-y-3">
+        <p class="text-[10px] text-slate-400">Personal schedule stored locally on this device. It is not synced to Google Calendar or sent to an external calendar service.</p>
         <form id="add-cal-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-black/60 p-2.5 border border-cyan-500/25 font-mono-hud text-xs">
-          <input type="text" id="cal-time-input" placeholder="Time (e.g. 16:30)" required class="sm:col-span-3 px-2.5 py-1.5 bg-slate-950 border border-cyan-500/40 text-cyan-200 focus:outline-none">
-          <input type="text" id="cal-title-input" placeholder="New Calendar Event Title..." required class="sm:col-span-6 px-2.5 py-1.5 bg-slate-950 border border-cyan-500/40 text-cyan-200 focus:outline-none">
-          <button type="submit" class="sm:col-span-3 px-3 py-1.5 bg-cyan-500 hover:bg-amber-400 text-black font-display-hud font-bold">+ ADD EVENT</button>
+          <label class="sm:col-span-3 flex flex-col gap-1 text-[10px] text-slate-400">DATE
+            <input type="date" id="cal-date-input" required class="w-full px-2.5 py-1.5 bg-slate-950 border border-cyan-500/40 text-cyan-200 focus:outline-none">
+          </label>
+          <label class="sm:col-span-2 flex flex-col gap-1 text-[10px] text-slate-400">TIME
+            <input type="time" id="cal-time-input" required class="w-full px-2.5 py-1.5 bg-slate-950 border border-cyan-500/40 text-cyan-200 focus:outline-none">
+          </label>
+          <label class="sm:col-span-5 flex flex-col gap-1 text-[10px] text-slate-400">EVENT
+            <input type="text" id="cal-title-input" maxlength="120" placeholder="Event or reminder..." required class="w-full px-2.5 py-1.5 bg-slate-950 border border-cyan-500/40 text-cyan-200 focus:outline-none">
+          </label>
+          <button type="submit" class="sm:col-span-2 px-3 py-1.5 bg-cyan-500 hover:bg-amber-400 text-black font-display-hud font-bold self-end">+ ADD</button>
         </form>
         <div id="hub-cal-list" class="space-y-1.5 font-mono-hud text-xs"></div>
       </div>
@@ -1158,7 +1170,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <button id="modal-proto-morning" class="p-2.5 bg-slate-950 border border-emerald-500/40 hover:border-emerald-400 text-left space-y-1 transition">
               <div class="text-emerald-400 font-bold"> MORNING BRIEFING</div>
-              <div class="text-[10px] text-slate-400">Syncs Surat Weather + Calendar Schedule + Pending Tasks &amp; reads executive summary aloud.</div>
+              <div class="text-[10px] text-slate-400">Reads dated local events, open tasks, and weather only when a location is configured. No schedule data is uploaded.</div>
             </button>
             <button id="modal-proto-houseparty" class="p-2.5 bg-slate-950 border border-amber-500/40 hover:border-amber-400 text-left space-y-1 transition">
               <div class="text-amber-400 font-bold"> HOUSE PARTY PROTOCOL</div>
@@ -2200,6 +2212,7 @@ You are J.A.R.V.I.S. (Just A Rather Very Intelligent System), an autonomous tact
 
     <script src="./network-diagnostics.js" defer></script>
     <script src="./ad-config.js" defer></script>
+    <script src="./daily-briefing.js" defer></script>
     <script src="./app.js" defer></script>
 </body>
 </html>
