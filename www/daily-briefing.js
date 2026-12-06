@@ -136,7 +136,7 @@
       lines.push(undatedCount + ' saved calendar item(s) do not have a valid date and 24-hour time, so they are excluded from the upcoming schedule.');
     }
 
-    lines.push('Privacy: task and calendar entries remain on this device; no task or calendar details are uploaded. Weather is requested from Open-Meteo only when a location is configured.');
+    lines.push('Privacy: task and calendar entries remain on this device and are not uploaded. Weather is requested from Open-Meteo only when a location is configured.');
     return lines.join('\n');
   }
 
