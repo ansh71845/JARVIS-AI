@@ -91,6 +91,7 @@ jobs:
           node scripts/configure-admob.cjs
       - name: Validate JavaScript assets and HTML IDs
         run: |
+          node --check www/daily-briefing.js
           node --check www/app.js
           node --check www/network-diagnostics.js
           node --check api/gemini.mjs
