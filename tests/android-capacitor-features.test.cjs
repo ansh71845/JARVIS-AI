@@ -36,6 +36,7 @@ test('microphone errors never ask for notification permission or execute a sampl
 
 test('native location checks and requests location permissions before getting a fix', () => {
   assert.match(app, /JarvisLocationRuntime\.getCurrentPosition/);
+  assert.match(html, /location-runtime\.js/);
   assert.match(locationRuntime, /nativeGeolocation\.checkPermissions\(\)/);
   assert.match(locationRuntime, /nativeGeolocation\.requestPermissions\(\)/);
   assert.match(locationRuntime, /nativeGeolocation\.getCurrentPosition\(/);
