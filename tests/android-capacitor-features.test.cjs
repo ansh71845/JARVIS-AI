@@ -65,18 +65,54 @@ test('automatic GPS refresh requires prior in-app consent', () => {
   assert.match(app, /Location consent needed/);
 });
 
+test('browser GPS fallback does not call the Capacitor permission API', () => {
+  const start = app.indexOf('async function autoDetectVisitorLocation');
+  const end = app.indexOf('// Search Any City Worldwide', start);
+  assert.ok(start >= 0 && end > start);
+  const locationCode = app.slice(start, end);
+  assert.match(locationCode, /const hasNativeGeolocation = Boolean/);
+  const permissionCall = locationCode.indexOf('nativeGeolocation.checkPermissions()');
+  const nativeGuard = locationCode.lastIndexOf('if (hasNativeGeolocation)', permissionCall);
+  assert.ok(permissionCall > 0 && nativeGuard >= 0 && nativeGuard < permissionCall);
+  assert.match(locationCode, /navigator\.geolocation/);
+});
+
+test('daily briefing helper loads before the main app and its shortcut is wired', () => {
+  const helperScript = html.indexOf('daily-briefing.js');
+  const appScript = html.indexOf('./app.js');
+  assert.ok(helperScript >= 0 && appScript > helperScript);
+  assert.match(html, /id="quick-briefing-btn"/);
+  assert.match(app, /quick-briefing-btn/);
+  assert.match(app, /JarvisDailyBriefing\.buildDailyBriefing/);
+});
+
+test('calendar entries require an explicit local date and time', () => {
+  assert.match(html, /type="date" id="cal-date-input" required/);
+  assert.match(html, /type="time" id="cal-time-input" required/);
+  assert.match(app, /date, time, title, status: 'SCHEDULED'/);
+  assert.match(app, /getUpcomingEvents\(calendar, new Date\(\), 30\)/);
+});
+
+test('static telemetry never starts from invented CPU, RAM, ping or temperature readings', () => {
+  assert.match(html, /id="cpu-metric"[^>]*>NOT EXPOSED</);
+  assert.match(html, /id="ram-metric"[^>]*>NOT EXPOSED</);
+  assert.match(html, /id="ping-metric">NOT MEASURED</);
+  assert.match(html, /id="mini-temp-badge"[^>]*>NOT SET</);
+  assert.doesNotMatch(html, /Global Defense Satellite Sync \(15:00\)/);
+});
+
 test('static HTML buttons and forms have JavaScript wiring references', () => {
-  const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]);
+  const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
   const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
   assert.deepEqual(duplicates, []);
 
   const buttons = [...html.matchAll(/<button\\b[^>]*>/gi)].map(match => match[0]);
-  const buttonIds = buttons.map(button => (button.match(/\\bid=["']([^"']+)["']/i) || [])[1]).filter(Boolean);
+  const buttonIds = buttons.map(button => (button.match(/\bid=["']([^"']+)["']/i) || [])[1]).filter(Boolean);
   const unreferencedButtons = buttonIds.filter(id => !app.includes(id));
   assert.deepEqual(unreferencedButtons, []);
 
   const forms = [...html.matchAll(/<form\\b[^>]*>/gi)].map(match => match[0]);
-  const formIds = forms.map(form => (form.match(/\\bid=["']([^"']+)["']/i) || [])[1]).filter(Boolean);
+  const formIds = forms.map(form => (form.match(/\bid=["']([^"']+)["']/i) || [])[1]).filter(Boolean);
   const unreferencedForms = formIds.filter(id => !app.includes(id));
   assert.deepEqual(unreferencedForms, []);
 });
