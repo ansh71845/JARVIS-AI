@@ -991,7 +991,7 @@
     });
     jarvisRingCanvas.addEventListener('click', () => {
       playHudSound('confirm');
-      processCommand('Run full system diagnostic');
+      void runLocalDiagnostics();
     });
     radarCanvas.addEventListener('click', () => {
       openHubModal('calendar');
@@ -1848,6 +1848,85 @@
       return briefing;
     }
 
+    async function runLocalDiagnostics() {
+      const checks = [];
+      const capacitor = window.Capacitor;
+      const isNative = Boolean(capacitor?.isNativePlatform?.());
+      const plugins = capacitor?.Plugins || {};
+      const speech = plugins.SpeechRecognition;
+      const geolocation = plugins.Geolocation;
+
+      checks.push('Runtime: ' + (isNative ? 'Capacitor native app' : 'Browser / PWA'));
+      checks.push('Network: ' + (navigator.onLine === false ? 'offline' : 'online or status not guaranteed'));
+      checks.push('Secure context: ' + (window.isSecureContext ? 'yes' : 'no'));
+
+      if (speech) {
+        try {
+          const available = await speech.available();
+          const permission = await speech.checkPermissions();
+          checks.push('Speech service: ' + (available?.available ? 'available' : 'not available'));
+          checks.push('Microphone permission: ' + String(permission?.speechRecognition || 'not reported'));
+        } catch (error) {
+          checks.push('Native speech: check failed (' + String(error?.message || 'unknown error') + ')');
+        }
+      } else {
+        const browserSpeech = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+        checks.push('Speech service: ' + (browserSpeech ? 'browser speech API detected' : 'not detected in this runtime'));
+        try {
+          const permission = navigator.permissions?.query
+            ? await navigator.permissions.query({ name: 'microphone' })
+            : null;
+          checks.push('Microphone permission: ' + (permission?.state || 'not exposed by browser'));
+        } catch (_) {
+          checks.push('Microphone permission: not exposed by browser');
+        }
+      }
+
+      if (geolocation && isNative) {
+        try {
+          const permission = await geolocation.checkPermissions();
+          checks.push('Location permission: ' + String(permission?.location || permission?.coarseLocation || 'not reported'));
+        } catch (error) {
+          checks.push('Location permission: check failed (' + String(error?.message || 'unknown error') + ')');
+        }
+      } else if (navigator.geolocation) {
+        try {
+          const permission = navigator.permissions?.query
+            ? await navigator.permissions.query({ name: 'geolocation' })
+            : null;
+          checks.push('Location service: available; permission ' + (permission?.state || 'state not exposed'));
+        } catch (_) {
+          checks.push('Location service: available; permission state not exposed');
+        }
+      } else {
+        checks.push('Location service: not available in this runtime');
+      }
+
+      const notificationPermission = typeof Notification !== 'undefined'
+        ? Notification.permission
+        : 'not available';
+      checks.push('Notifications permission: ' + notificationPermission + ' (separate from microphone access)');
+
+      let storageStatus = 'unavailable';
+      try {
+        const probeKey = '__jarvis_diagnostic_probe__';
+        localStorage.setItem(probeKey, '1');
+        localStorage.removeItem(probeKey);
+        storageStatus = 'writable';
+      } catch (_) {}
+      checks.push('Local workspace storage: ' + storageStatus);
+      checks.push('Saved workspace: ' + (state.connectedApps.tasks.length + state.connectedApps.calendar.length + state.connectedApps.notes.length) + ' task, calendar or note item(s) checked');
+      checks.push('Gemini account: ' + (supabaseAccessToken ? 'session token held in app memory' : 'sign-in required'));
+      checks.push('Gemini API: ' + (GEMINI_API_ENDPOINT ? 'endpoint configured; backend reachability not tested' : 'not configured in this runtime'));
+      checks.push('CPU, RAM and physical device power telemetry: not exposed by this browser interface');
+
+      const report = 'LOCAL SYSTEM DIAGNOSTICS\n' + checks.map((item, index) => (index + 1) + '. ' + item).join('\n');
+      appendMessage('J.A.R.V.I.S.', report, { source: 'LOCAL DIAGNOSTICS' });
+      showToast('Local capability checks completed. No permissions were requested.');
+      speakText('Local checks completed. ' + checks.slice(0, 5).join('. '));
+      return checks;
+    }
+
     // =========================================================================
     // STEP 8: MULTI-API EXACT INTELLIGENCE & QUESTION-ANSWERING PIPELINE
     // =========================================================================
@@ -2353,10 +2432,32 @@
       if (lower.startsWith('add event')) {
         state.isProcessing = false;
         const body = q.replace(/^add event:?\s*/i, '').trim();
-        state.connectedApps.calendar.unshift({ id: Date.now(), time: "18:00", title: body || "Tactical Briefing", status: "SCHEDULED" });
+        const dateTime = body.match(/\bon\s+(\d{4}-\d{2}-\d{2})\s+at\s+([01]\d|2[0-3]):([0-5]\d)\b/i);
+        if (!dateTime) {
+          openHubModal('calendar');
+          const resp = 'Open the local Calendar editor and choose a date and time. Voice commands must include: Add event [title] on YYYY-MM-DD at HH:MM.';
+          appendMessage('J.A.R.V.I.S.', resp, { source: 'CALENDAR // DATE REQUIRED' });
+          speakText(resp);
+          return;
+        }
+        const title = (body.slice(0, dateTime.index) + ' ' + body.slice(dateTime.index + dateTime[0].length))
+          .replace(/[,:-]+/g, ' ')
+          .trim();
+        const date = dateTime[1];
+        const time = dateTime[2] + ':' + dateTime[3];
+        const eventWhen = window.JarvisDailyBriefing.eventDateTime({ date, time });
+        if (!title || !eventWhen || eventWhen.getTime() <= Date.now()) {
+          const resp = !title
+            ? 'I need an event title before I can save it.'
+            : 'That date or time is invalid or already in the past. Nothing was saved.';
+          appendMessage('J.A.R.V.I.S.', resp, { source: 'CALENDAR // CHECK REQUIRED' });
+          speakText(resp);
+          return;
+        }
+        state.connectedApps.calendar.unshift({ id: Date.now(), date, time, title, status: 'SCHEDULED' });
         saveAppsState();
-        const resp = `Event "${body}" logged to your persistent Calendar Bridge.`;
-        appendMessage('J.A.R.V.I.S.', resp, { source: 'CALENDAR BRIDGE' });
+        const resp = 'Saved "' + title + '" for ' + date + ' at ' + time + ' in your local calendar.';
+        appendMessage('J.A.R.V.I.S.', resp, { source: 'LOCAL CALENDAR' });
         speakText(resp);
         return;
       }
@@ -2376,25 +2477,34 @@
       // 8. Schedule / Emails / Diagnostics / Weather
       if (lower.includes('schedule') || lower.includes('calendar')) {
         state.isProcessing = false;
-        const summary = state.connectedApps.calendar.map(e => `${e.time} (${e.title})`).join(' • ');
-        const resp = `Calendar Bridge holds ${state.connectedApps.calendar.length} events: ${escapeHTML(summary)}.`;
-        appendMessage('J.A.R.V.I.S.', resp, { source: 'CALENDAR BRIDGE' });
-        speakText(resp);
+        const upcoming = window.JarvisDailyBriefing.getUpcomingEvents(state.connectedApps.calendar, new Date(), 30);
+        const lines = upcoming.slice(0, 8).map(item => {
+          const dateLabel = item.when.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+          const timeLabel = item.when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+          return dateLabel + ' ' + timeLabel + ' · ' + String(item.event.title || 'Untitled event');
+        });
+        const undated = state.connectedApps.calendar.filter(event => !window.JarvisDailyBriefing.eventDateTime(event)).length;
+        const resp = lines.length
+          ? 'Upcoming local calendar items:\n' + lines.join('\n') + (undated ? '\n' + undated + ' saved item(s) need a date and time.' : '')
+          : 'No upcoming dated calendar items in the next 30 days.' + (undated ? ' ' + undated + ' saved item(s) need a date and time.' : '');
+        appendMessage('J.A.R.V.I.S.', resp, { source: 'LOCAL CALENDAR' });
+        speakText(resp.replace(/\n/g, '. '));
         return;
       }
       if (lower.includes('mail') || lower.includes('email') || lower.includes('inbox')) {
         state.isProcessing = false;
-        const summary = state.connectedApps.emails.map(m => `${m.from}: "${m.subject}"`).join(' | ');
-        const resp = `Comms Hub holds ${state.connectedApps.emails.length} messages: ${escapeHTML(summary)}.`;
-        appendMessage('J.A.R.V.I.S.', resp, { source: 'COMMS HUB' });
+        const notes = state.connectedApps.emails;
+        const summary = notes.slice(0, 6).map(note => String(note.from || 'Recipient not set') + ': "' + String(note.subject || 'Untitled draft') + '"').join(' | ');
+        const resp = notes.length
+          ? 'Local message notes contain ' + notes.length + ' draft(s): ' + summary + '. No live email inbox is connected and nothing was sent.'
+          : 'No local message notes are saved. No live email inbox is connected.';
+        appendMessage('J.A.R.V.I.S.', resp, { source: 'LOCAL MESSAGE NOTES' });
         speakText(resp);
         return;
       }
       if (lower.includes('diagnostic') || lower.includes('system status')) {
         state.isProcessing = false;
-        const resp = "Local interface diagnostics completed. Hardware performance and external service availability are not measured by this browser view.";
-        appendMessage('J.A.R.V.I.S.', resp, { source: 'MARK VIII CAD' });
-        speakText(resp);
+        await runLocalDiagnostics();
         return;
       }
       if (lower.includes('weather') || lower.includes('temperature')) {
@@ -2440,7 +2550,7 @@
     document.getElementById('quick-task-btn').addEventListener('click', () => openHubModal('tasks'));
     document.getElementById('quick-briefing-btn')?.addEventListener('click', () => runDailyBriefing());
     document.getElementById('quick-notes-btn').addEventListener('click', () => openHubModal('notes'));
-    document.getElementById('quick-diag-btn').addEventListener('click', () => processCommand('Run full system diagnostic'));
+    document.getElementById('quick-diag-btn').addEventListener('click', () => { void runLocalDiagnostics(); });
     document.getElementById('quick-world-btn').addEventListener('click', () => processCommand('Search Artificial Intelligence'));
     document.getElementById('quick-weather-btn').addEventListener('click', () => processCommand('Live weather telemetry'));
 
