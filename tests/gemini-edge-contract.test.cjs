@@ -43,7 +43,8 @@ test('Supabase account sessions refresh access tokens without persisting credent
   assert.ok(app.includes('token?grant_type=refresh_token'));
   assert.match(app, /refreshSupabaseAccessToken/);
   assert.match(app, /refresh_token/);
-  assert.doesNotMatch(app, /localStorage\\.(setItem|getItem)\\([^)]*auth/i);
+  assert.ok(!app.includes("localStorage.setItem('jarvis_supabase_auth"));
+  assert.ok(!app.includes("localStorage.getItem('jarvis_supabase_auth"));
 });
 
 test('daily quota SQL uses the INSERT target alias in RETURNING and keeps RPC access authenticated-only', () => {
