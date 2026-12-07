@@ -93,15 +93,11 @@
       renderConnectedLists();
     }
 
-    const GEMINI_NATIVE_API_BASE = 'https://jarvis-ai-five-nu.vercel.app';
-    const GEMINI_API_ENDPOINT = (() => {
-      const origin = window.location.origin;
-      if (origin === 'https://localhost' || origin === 'http://localhost' || origin === 'capacitor://localhost') return GEMINI_NATIVE_API_BASE + '/api/gemini';
-      if (origin.startsWith('https://') || origin.startsWith('http://')) return origin.replace(/\/$/, '') + '/api/gemini';
-      return '';
-    })();
     const SUPABASE_URL = 'https://hweqbajbyavvtlrllatv.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_NPsdeoxVna1ynLhfAZHhFQ_HfqZyceq';
+    const GEMINI_API_ENDPOINT = window.location.protocol === 'file:'
+      ? ''
+      : SUPABASE_URL + '/functions/v1/jarvis-gemini';
     let supabaseAccessToken = '';
     let geminiSessionTurns = [];
     const GEMINI_HISTORY_LIMIT = 8;
@@ -1670,12 +1666,12 @@
           if (geminiServerStatus) geminiServerStatus.textContent = 'Server bridge online. Model: ' + (data.model || 'configured') + '. Conversation context remains in this page session.';
         } else {
           if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: SECRET REQUIRED';
-          if (geminiServerStatus) geminiServerStatus.textContent = 'Server is reachable, but GEMINI_API_KEY is not configured as a Vercel Secret. Add it in Project Settings → Environment Variables, then redeploy.';
+          if (geminiServerStatus) geminiServerStatus.textContent = 'Server is reachable, but GEMINI_API_KEY is not configured as a Supabase Edge Function secret. Add it in Supabase Dashboard → Edge Functions → Secrets, then retry.';
         }
       } catch (error) {
         const status = Number(error?.status || 0);
         const finalUrl = String(error?.finalUrl || '');
-        const isVercelAuth = status === 401 || status === 403 || Boolean(error?.isProtectedRedirect)
+        const isVercelAuth = Boolean(error?.isProtectedRedirect)
           || /vercel\.com\/login|vercel\.app\/.*login/i.test(finalUrl);
         if (isVercelAuth) {
           if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: DEPLOYMENT ACCESS BLOCKED';
@@ -1685,6 +1681,12 @@
           if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: API ROUTE NOT DEPLOYED';
           if (geminiServerStatus) geminiServerStatus.textContent =
             'The configured Production domain returned HTTP 404 for /api/gemini. The Gemini server function currently exists on the audit Preview, not on Production. Keep this build in testing until the backend is safely promoted.';
+        } else if (status === 401) {
+          if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: SIGN-IN REQUIRED';
+          if (geminiServerStatus) geminiServerStatus.textContent = 'The server did not accept the current account session. Sign in again, then retry.';
+        } else if (status === 403) {
+          if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: ORIGIN NOT ALLOWED';
+          if (geminiServerStatus) geminiServerStatus.textContent = 'This app origin is not permitted to use the Gemini service. Check the Edge Function origin allowlist.';
         } else if (status > 0) {
           if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: SERVER ERROR';
           if (geminiServerStatus) geminiServerStatus.textContent =
@@ -2023,9 +2025,11 @@
           const detail = data?.error?.message || (
             res.status === 404
               ? 'The configured Production domain does not have the /api/gemini route yet.'
-              : (res.status === 401 || res.status === 403
-                ? 'Vercel deployment protection blocked this Android request. The app cannot use a protected Preview session.'
-                : 'The Gemini server request failed.')
+              : (res.status === 401
+                ? 'Your J.A.R.V.I.S. sign-in session is invalid or expired. Sign in again.'
+                : (res.status === 403
+                  ? 'This app origin is not allowed to use the Gemini service.'
+                  : 'The Gemini server request failed.'))
           );
           const wait = Number(data?.error?.retryAfterSeconds || 0);
           const requestId = data?.error?.requestId || '';
