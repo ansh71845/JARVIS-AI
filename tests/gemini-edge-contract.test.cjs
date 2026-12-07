@@ -11,6 +11,7 @@ const deleteAccount = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'fu
 
 test('all hosted and native clients use the Supabase Gemini Edge Function', () => {
   assert.match(app, /functions\/v1\/jarvis-gemini/);
+  assert.match(app, /apikey: SUPABASE_PUBLISHABLE_KEY/);
   assert.doesNotMatch(app, /GEMINI_NATIVE_API_BASE/);
   assert.doesNotMatch(app, /origin\.replace\([^)]*\)\s*\+\s*'\/api\/gemini'/);
 });
