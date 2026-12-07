@@ -40,17 +40,17 @@ test('Gemini requests validate a Bearer session and consume quota derived by aut
 });
 
 test('Supabase account sessions refresh access tokens without persisting credentials', () => {
-  assert.match(app, /token\\?grant_type=refresh_token/);
+  assert.ok(app.includes('token?grant_type=refresh_token'));
   assert.match(app, /refreshSupabaseAccessToken/);
   assert.match(app, /refresh_token/);
-  assert.doesNotMatch(app, /localStorage\\.(?:setItem|getItem)\\([^)]*auth/i);
+  assert.doesNotMatch(app, /localStorage\\.(setItem|getItem)\\([^)]*auth/i);
 });
 
 test('daily quota SQL uses the INSERT target alias in RETURNING and keeps RPC access authenticated-only', () => {
-  assert.match(quotaMigration, /RETURNING usage\\.request_count INTO v_count/);
-  assert.doesNotMatch(quotaMigration, /RETURNING private\\.jarvis_daily_usage\\.request_count/);
-  assert.match(quotaMigration, /REVOKE ALL ON FUNCTION public\\.consume_jarvis_daily_quota\\(\\) FROM PUBLIC, anon/);
-  assert.match(quotaMigration, /GRANT EXECUTE ON FUNCTION public\\.consume_jarvis_daily_quota\\(\\) TO authenticated/);
+  assert.ok(quotaMigration.includes('RETURNING usage.request_count INTO v_count;'));
+  assert.ok(!quotaMigration.includes('RETURNING private.jarvis_daily_usage.request_count'));
+  assert.ok(quotaMigration.includes('REVOKE ALL ON FUNCTION public.consume_jarvis_daily_quota() FROM PUBLIC, anon;'));
+  assert.ok(quotaMigration.includes('GRANT EXECUTE ON FUNCTION public.consume_jarvis_daily_quota() TO authenticated;'));
 });
 
 test('Gemini bridge has explicit CORS, request-size, prompt, history and timeout bounds', () => {
