@@ -2,7 +2,7 @@ name: Build J.A.R.V.I.S. Android APK
 
 on:
   push:
-    branches: [main, audit/jarvis-mark-vii-hardening]
+    branches: [main, audit/jarvis-mark-vii-hardening, fix/embarko-supabase-gemini-edge]
   pull_request:
     branches: [main]
   workflow_dispatch:
