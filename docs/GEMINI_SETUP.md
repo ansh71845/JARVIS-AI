@@ -27,6 +27,8 @@ Do not paste the key into J.A.R.V.I.S., GitHub, a browser console, a screenshot,
 - The function bounds prompt/history size, request size, provider timeouts, and retries.
 - Provider credentials and raw upstream error bodies are never returned to the client.
 
+The daily quota RPC is versioned in `supabase/migrations`. Its database function must use the INSERT target alias in its `RETURNING` clause. The Edge Function logs a request ID and sanitized quota HTTP/database error code if the preflight check fails; it never sends a Gemini request when quota verification fails.
+
 ## Supported origins
 
 The function permits the Embarko app, the configured Vercel app domains, and the Capacitor localhost origins. Other browser origins are rejected. The Edge Function gateway JWT check is disabled only because the function explicitly validates the Bearer token itself; do not remove that validation.
