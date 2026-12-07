@@ -39,6 +39,13 @@ test('Gemini requests validate a Bearer session and consume quota derived by aut
   assert.match(edge, /gemini_preflight_failure/);
 });
 
+test('Supabase account sessions refresh access tokens without persisting credentials', () => {
+  assert.match(app, /token\\?grant_type=refresh_token/);
+  assert.match(app, /refreshSupabaseAccessToken/);
+  assert.match(app, /refresh_token/);
+  assert.doesNotMatch(app, /localStorage\\.(?:setItem|getItem)\\([^)]*auth/i);
+});
+
 test('daily quota SQL uses the INSERT target alias in RETURNING and keeps RPC access authenticated-only', () => {
   assert.match(quotaMigration, /RETURNING usage\\.request_count INTO v_count/);
   assert.doesNotMatch(quotaMigration, /RETURNING private\\.jarvis_daily_usage\\.request_count/);
