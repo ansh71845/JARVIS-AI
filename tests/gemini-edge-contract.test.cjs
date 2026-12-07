@@ -1,0 +1,50 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const app = fs.readFileSync(path.join(__dirname, '..', 'www', 'app.js'), 'utf8');
+const edge = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'functions', 'jarvis-gemini', 'index.ts'), 'utf8');
+const deleteAccount = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'functions', 'jarvis-delete-account', 'index.ts'), 'utf8');
+
+test('all hosted and native clients use the Supabase Gemini Edge Function', () => {
+  assert.match(app, /functions\/v1\/jarvis-gemini/);
+  assert.doesNotMatch(app, /GEMINI_NATIVE_API_BASE/);
+  assert.doesNotMatch(app, /origin\.replace\([^)]*\)\s*\+\s*'\/api\/gemini'/);
+});
+
+test('Embarko and Capacitor origins are explicitly allowed by both server functions', () => {
+  assert.match(edge, /https:\/\/jarvis-ai\.embarko\.app/);
+  assert.match(deleteAccount, /https:\/\/jarvis-ai\.embarko\.app/);
+  assert.match(edge, /capacitor:\/\/localhost/);
+  assert.match(deleteAccount, /capacitor:\/\/localhost/);
+});
+
+test('Gemini key is read only from server-side Edge Function secrets', () => {
+  assert.match(edge, /Deno\.env\.get\('GEMINI_API_KEY'\)/);
+  assert.doesNotMatch(app, /GEMINI_API_KEY\s*=/);
+  assert.doesNotMatch(app, /AIza[0-9A-Za-z_-]{20,}/);
+});
+
+test('Gemini requests validate a Bearer session and consume quota derived by auth.uid()', () => {
+  assert.match(edge, /Bearer \(\[A-Za-z0-9\._~-\]\{20,8192\}\)/);
+  assert.match(edge, /\/auth\/v1\/user/);
+  assert.match(edge, /\/rest\/v1\/rpc\/consume_jarvis_daily_quota/);
+  assert.match(edge, /DAILY_LIMIT_REACHED/);
+});
+
+test('Gemini bridge has explicit CORS, request-size, prompt, history and timeout bounds', () => {
+  assert.match(edge, /ORIGIN_NOT_ALLOWED/);
+  assert.match(edge, /20000/);
+  assert.match(edge, /prompt\.length > 4000/);
+  assert.match(edge, /history\.length > 8/);
+  assert.match(edge, /TOTAL_UPSTREAM_BUDGET_MS/);
+  assert.match(edge, /AbortSignal\.timeout/);
+});
+
+test('status message directs the user to Supabase secrets, not Vercel Preview', () => {
+  assert.match(app, /Supabase Edge Function secret/);
+  assert.doesNotMatch(app, /Add it in Project Settings → Environment Variables/);
+});
