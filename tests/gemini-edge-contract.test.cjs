@@ -8,7 +8,7 @@ const path = require('node:path');
 const app = fs.readFileSync(path.join(__dirname, '..', 'www', 'app.js'), 'utf8');
 const edge = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'functions', 'jarvis-gemini', 'index.ts'), 'utf8');
 const deleteAccount = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'functions', 'jarvis-delete-account', 'index.ts'), 'utf8');
-const quotaMigration = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261207000000_fix_jarvis_quota_returning_alias.sql'), 'utf8');
+const quotaMigration = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261207100000_fix_jarvis_quota_returning_alias.sql'), 'utf8');
 
 test('all hosted and native clients use the Supabase Gemini Edge Function', () => {
   assert.match(app, /functions\/v1\/jarvis-gemini/);
