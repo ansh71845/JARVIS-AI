@@ -1,6 +1,6 @@
 // J.A.R.V.I.S. Mark VII PWA service worker
 // Network-first for fresh application content, with a bounded offline fallback.
-const CACHE_NAME = 'jarvis-mark7-os-v8';
+const CACHE_NAME = 'jarvis-mark7-os-v9';
 const APP_SHELL = ['./', './index.html', './app.js', './network-diagnostics.js', './ad-config.js', './daily-briefing.js', './location-runtime.js', './manifest.json', './favicon.png', './icon-512.png', './privacy.html', './terms.html', './404.html'];
 
 self.addEventListener('install', event => {
