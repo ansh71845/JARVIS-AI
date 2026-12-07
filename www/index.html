@@ -2175,7 +2175,7 @@ You are J.A.R.V.I.S., a practical personal AI assistant. Help with research, exp
       </div>
       <div class="space-y-2 text-xs text-slate-300 leading-relaxed">
         <p class="text-amber-300 font-mono-hud text-[11px]">SERVER-SIDE CREDENTIAL MODE</p>
-        <p>The Gemini key is stored by Vercel as a server-side environment Secret. It is not entered into this page, sent by the browser, saved in local storage, or included in the app bundle.</p>
+        <p>The Gemini key is stored only as a Supabase Edge Function Secret. It is not entered into this page, sent by the browser, saved in local storage, or included in the app bundle.</p>
         <p>Questions and up to four recent conversation turns are sent to the J.A.R.V.I.S. server function and then to Google Gemini. Workspace files, CVs, notes, contacts, and attachments are never added automatically.</p>
       </div>
       <section class="space-y-2 border border-cyan-500/25 bg-black/50 p-3" aria-labelledby="jarvis-account-heading">
@@ -2183,7 +2183,7 @@ You are J.A.R.V.I.S., a practical personal AI assistant. Help with research, exp
           <h4 id="jarvis-account-heading" class="font-display-hud text-[11px] text-amber-300">JARVIS AI ACCOUNT</h4>
           <span id="jarvis-account-state" class="font-mono-hud text-[9px] text-slate-400">NOT SIGNED IN</span>
         </div>
-        <p class="text-[10px] text-slate-400">Sign in to use Gemini. Your session token stays in memory for this app session and is not saved to local storage.</p>
+        <p class="text-[10px] text-slate-400">Sign in to use Gemini. Your access and refresh tokens stay in memory for this app session. The access token refreshes automatically while the app remains open; neither token is saved to local storage.</p>
         <label for="jarvis-auth-email" class="block text-[10px] text-slate-300">Email</label>
         <input id="jarvis-auth-email" type="email" autocomplete="email" maxlength="254" class="w-full bg-slate-950 border border-cyan-500/35 px-2 py-2 text-xs text-white" placeholder="you@example.com">
         <label for="jarvis-auth-password" class="block text-[10px] text-slate-300">Password</label>
