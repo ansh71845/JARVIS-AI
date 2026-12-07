@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - audit/jarvis-mark-vii-hardening
+      - fix/embarko-supabase-gemini-edge
   pull_request:
     branches:
       - main
