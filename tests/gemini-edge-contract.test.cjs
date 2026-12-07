@@ -35,6 +35,8 @@ test('Gemini requests validate a Bearer session and consume quota derived by aut
   assert.match(edge, /\/auth\/v1\/user/);
   assert.match(edge, /\/rest\/v1\/rpc\/consume_jarvis_daily_quota/);
   assert.match(edge, /DAILY_LIMIT_REACHED/);
+  assert.match(edge, /quotaHttpStatus/);
+  assert.match(edge, /gemini_preflight_failure/);
 });
 
 test('daily quota SQL uses the INSERT target alias in RETURNING and keeps RPC access authenticated-only', () => {
