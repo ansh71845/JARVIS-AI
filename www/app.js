@@ -1643,6 +1643,7 @@
       try {
         const response = await fetch(GEMINI_API_ENDPOINT, {
           method: 'GET',
+          headers: { apikey: SUPABASE_PUBLISHABLE_KEY },
           cache: 'no-store',
           credentials: 'same-origin',
           redirect: 'follow'
@@ -2018,7 +2019,7 @@
       try {
         if (!supabaseAccessToken) return { text: 'Sign in to your J.A.R.V.I.S. AI account in the Gemini Server Bridge panel before using Gemini.', source: 'GEMINI SERVER // SIGN-IN REQUIRED', url: null };
         const history = geminiSessionTurns.slice(-GEMINI_HISTORY_LIMIT).map(turn => ({ role: turn.role, text: turn.text }));
-        const res = await fetch(GEMINI_API_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + supabaseAccessToken }, credentials: 'same-origin', cache: 'no-store', signal: controller.signal, body: JSON.stringify({ prompt: q, history }) });
+        const res = await fetch(GEMINI_API_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + supabaseAccessToken }, credentials: 'same-origin', cache: 'no-store', signal: controller.signal, body: JSON.stringify({ prompt: q, history }) });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           const code = data?.error?.code || 'GEMINI_SERVER_ERROR';
