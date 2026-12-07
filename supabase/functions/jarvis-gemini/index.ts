@@ -110,7 +110,21 @@ async function authenticateAndConsumeQuota(token, supabaseUrl, apiKey) {
     signal: AbortSignal.timeout(7000)
   }).catch(() => null);
 
-  if (!quotaResponse || !quotaResponse.ok) return { error: 'QUOTA_SERVICE_UNAVAILABLE', status: 503 };
+  if (!quotaResponse) {
+    return { error: 'QUOTA_SERVICE_UNAVAILABLE', status: 503, quotaHttpStatus: 0, quotaDatabaseCode: '' };
+  }
+  if (!quotaResponse.ok) {
+    const failure = await quotaResponse.json().catch(() => null);
+    const databaseCode = typeof failure?.code === 'string' && /^[A-Z0-9]{5}$/.test(failure.code)
+      ? failure.code
+      : '';
+    return {
+      error: 'QUOTA_SERVICE_UNAVAILABLE',
+      status: 503,
+      quotaHttpStatus: quotaResponse.status,
+      quotaDatabaseCode: databaseCode
+    };
+  }
   const rows = await quotaResponse.json().catch(() => null);
   const quota = Array.isArray(rows) ? rows[0] : null;
   if (!quota || typeof quota.allowed !== 'boolean') return { error: 'INVALID_QUOTA_RESPONSE', status: 503 };
@@ -345,6 +359,20 @@ Deno.serve(async (req: Request) => {
     auth = { error: 'AUTH_SERVICE_UNAVAILABLE', status: 503 };
   }
   if (auth.error) {
+    const quotaFailure = auth.error === 'QUOTA_SERVICE_UNAVAILABLE' || auth.error === 'INVALID_QUOTA_RESPONSE';
+    const preflightDiagnostics = quotaFailure ? {
+      stage: 'quota_rpc',
+      httpStatus: Number(auth.quotaHttpStatus) || 0,
+      databaseCode: String(auth.quotaDatabaseCode || '')
+    } : undefined;
+    console.error(JSON.stringify({
+      event: 'gemini_preflight_failure',
+      requestId,
+      stage: quotaFailure ? 'quota_rpc' : 'authentication',
+      code: auth.error,
+      httpStatus: Number(auth.quotaHttpStatus) || 0,
+      databaseCode: String(auth.quotaDatabaseCode || '')
+    }));
     const messages: Record<string, string> = {
       AUTH_REQUIRED: 'Sign in to use J.A.R.V.I.S. AI.',
       INVALID_OR_EXPIRED_SESSION: 'Your session is invalid or expired. Sign in again.',
@@ -356,7 +384,9 @@ Deno.serve(async (req: Request) => {
     };
     return fail(auth.status, auth.error, messages[auth.error] || 'Authentication failed.', requestId, headers,
       auth.error === 'DAILY_LIMIT_REACHED' ? 86400 : 0,
-      auth.error === 'DAILY_LIMIT_REACHED' ? { requestsUsed: auth.requestsUsed, requestsRemaining: 0 } : undefined);
+      auth.error === 'DAILY_LIMIT_REACHED'
+        ? { requestsUsed: auth.requestsUsed, requestsRemaining: 0 }
+        : preflightDiagnostics);
   }
 
   const result = await callGoogle(key, checked.contents);
