@@ -8,6 +8,7 @@ const path = require('node:path');
 const app = fs.readFileSync(path.join(__dirname, '..', 'www', 'app.js'), 'utf8');
 const edge = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'functions', 'jarvis-gemini', 'index.ts'), 'utf8');
 const deleteAccount = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'functions', 'jarvis-delete-account', 'index.ts'), 'utf8');
+const quotaMigration = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261207000000_fix_jarvis_quota_returning_alias.sql'), 'utf8');
 
 test('all hosted and native clients use the Supabase Gemini Edge Function', () => {
   assert.match(app, /functions\/v1\/jarvis-gemini/);
@@ -34,6 +35,13 @@ test('Gemini requests validate a Bearer session and consume quota derived by aut
   assert.match(edge, /\/auth\/v1\/user/);
   assert.match(edge, /\/rest\/v1\/rpc\/consume_jarvis_daily_quota/);
   assert.match(edge, /DAILY_LIMIT_REACHED/);
+});
+
+test('daily quota SQL uses the INSERT target alias in RETURNING and keeps RPC access authenticated-only', () => {
+  assert.match(quotaMigration, /RETURNING usage\\.request_count INTO v_count/);
+  assert.doesNotMatch(quotaMigration, /RETURNING private\\.jarvis_daily_usage\\.request_count/);
+  assert.match(quotaMigration, /REVOKE ALL ON FUNCTION public\\.consume_jarvis_daily_quota\\(\\) FROM PUBLIC, anon/);
+  assert.match(quotaMigration, /GRANT EXECUTE ON FUNCTION public\\.consume_jarvis_daily_quota\\(\\) TO authenticated/);
 });
 
 test('Gemini bridge has explicit CORS, request-size, prompt, history and timeout bounds', () => {
