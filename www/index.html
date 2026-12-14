@@ -2215,5 +2215,16 @@ You are J.A.R.V.I.S., a practical personal AI assistant. Help with research, exp
     <script src="./daily-briefing.js" defer></script>
     <script src="./location-runtime.js" defer></script>
     <script src="./app.js" defer></script>
+    <script>
+      (() => {
+        if (!('serviceWorker' in navigator)) return;
+        const isSecure = window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        if (!isSecure) return;
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { scope: './' })
+            .catch(error => console.warn('J.A.R.V.I.S. service worker registration failed:', error));
+        }, { once: true });
+      })();
+    </script>
 </body>
 </html>
