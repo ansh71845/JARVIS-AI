@@ -1,0 +1,113 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.resolve(__dirname, '..');
+const www = path.join(root, 'www');
+const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
+
+function pngDimensions(relative) {
+  const bytes = fs.readFileSync(path.join(root, relative));
+  assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', relative + ' must be a PNG');
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+test('PWA manifest has valid identity, install metadata, and fetchable icon variants', () => {
+  const manifest = JSON.parse(read('www/manifest.json'));
+  assert.ok(manifest.name);
+  assert.ok(manifest.short_name);
+  assert.ok(manifest.description);
+  assert.ok(manifest.start_url);
+  assert.ok(manifest.scope);
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.lang, 'en');
+  assert.equal(manifest.dir, 'ltr');
+  assert.ok(Array.isArray(manifest.categories) && manifest.categories.length > 0);
+
+  const anyIcons = manifest.icons.filter(icon => (icon.purpose || 'any').split(/\s+/).includes('any'));
+  const maskableIcons = manifest.icons.filter(icon => (icon.purpose || '').split(/\s+/).includes('maskable'));
+  assert.ok(anyIcons.some(icon => icon.sizes.split(/\s+/).includes('192x192')), '192px any-purpose PNG is required');
+  assert.ok(anyIcons.some(icon => icon.sizes.split(/\s+/).includes('512x512')), '512px any-purpose PNG is recommended');
+  assert.ok(maskableIcons.some(icon => icon.sizes.split(/\s+/).includes('512x512')), '512px maskable icon is required for a maskable presentation');
+
+  for (const icon of manifest.icons) {
+    assert.equal(icon.type, 'image/png');
+    assert.ok(icon.src.startsWith('./'), 'icons must remain same-origin relative paths');
+    const file = path.join('www', icon.src.replace(/^\.\//, ''));
+    const actual = pngDimensions(file);
+    const declared = icon.sizes.split(/\s+/).filter(size => size !== 'any');
+    assert.ok(declared.includes(actual.width + 'x' + actual.height), icon.src + ' size must match its PNG dimensions');
+  }
+});
+
+test('PWA shortcuts launch real JARVIS controls and use fetchable icons', () => {
+  const manifest = JSON.parse(read('www/manifest.json'));
+  assert.ok(Array.isArray(manifest.shortcuts) && manifest.shortcuts.length >= 2);
+  const urls = manifest.shortcuts.map(item => item.url);
+  assert.ok(urls.some(url => url.includes('pwa_action=briefing')));
+  assert.ok(urls.some(url => url.includes('pwa_action=diagnostics')));
+
+  for (const shortcut of manifest.shortcuts) {
+    assert.ok(shortcut.name && shortcut.url);
+    assert.ok(Array.isArray(shortcut.icons) && shortcut.icons.length > 0);
+    for (const icon of shortcut.icons) {
+      const file = path.join('www', icon.src.replace(/^\.\//, ''));
+      assert.ok(fs.existsSync(file), 'shortcut icon must be fetchable: ' + icon.src);
+      const actual = pngDimensions(file);
+      assert.ok(icon.sizes.split(/\s+/).includes(actual.width + 'x' + actual.height));
+    }
+  }
+
+  const runtime = read('www/pwa-runtime.js');
+  assert.match(runtime, /quick-briefing-btn/);
+  assert.match(runtime, /quick-diag-btn/);
+});
+
+test('share target uses POST and one-time service-worker storage, never automatic AI upload', () => {
+  const manifest = JSON.parse(read('www/manifest.json'));
+  assert.equal(manifest.share_target.method, 'POST');
+  assert.equal(manifest.share_target.enctype, 'application/x-www-form-urlencoded');
+  assert.equal(manifest.share_target.action, './share-target');
+
+  const worker = read('www/sw.js');
+  const runtime = read('www/pwa-runtime.js');
+  assert.match(worker, /request\.method === 'POST'/);
+  assert.match(worker, /request\.formData\(\)/);
+  assert.match(worker, /JARVIS_READ_SHARED_CONTENT/);
+  assert.match(worker, /cache\.delete\(key\)/);
+  assert.match(runtime, /JARVIS_READ_SHARED_CONTENT/);
+  assert.match(runtime, /textContent = value/);
+  assert.doesNotMatch(runtime, /localStorage\.setItem/);
+  assert.doesNotMatch(runtime, /api\/gemini/);
+});
+
+test('service worker is registered and caches every local deferred script', () => {
+  const html = read('www/index.html');
+  const worker = read('www/sw.js');
+  assert.match(html, /<link[^>]+rel="manifest"[^>]+href="\.\/manifest\.json"/);
+  assert.match(html, /navigator\.serviceWorker\.register\('\.\/sw\.js'/);
+
+  const scriptSources = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]
+    .map(match => match[1])
+    .filter(src => src.startsWith('./'));
+  for (const src of scriptSources) {
+    const normalized = src.replace(/^\.\//, '');
+    assert.ok(worker.includes("'./" + normalized + "'"), 'service worker app shell must cache ' + src);
+    assert.ok(fs.existsSync(path.join(www, normalized)), 'script must exist: ' + src);
+  }
+
+  assert.match(worker, /cache\.addAll\(APP_SHELL\)/);
+  assert.match(worker, /request\.mode === 'navigate'/);
+  assert.match(worker, /caches\.match\(request\)/);
+  assert.match(worker, /url\.pathname\.startsWith\('\/api\/'\)/);
+});
+
+test('PWA JavaScript assets parse without syntax errors', () => {
+  for (const relative of ['www/sw.js', 'www/pwa-runtime.js']) {
+    assert.doesNotThrow(() => new vm.Script(read(relative), { filename: relative }), relative);
+  }
+});
