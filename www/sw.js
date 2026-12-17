@@ -36,7 +36,7 @@ self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys
-      .filter(key => key.startsWith('jarvis-mark7-os-') && key !== CACHE_NAME)
+      .filter(key => (key.startsWith('jarvis-mark7-os-') || key.startsWith('jarvis-mark8-os-')) && key !== CACHE_NAME)
       .map(key => caches.delete(key)));
     await self.clients.claim();
   })());
