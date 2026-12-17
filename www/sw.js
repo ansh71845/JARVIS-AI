@@ -1,6 +1,6 @@
-// J.A.R.V.I.S. Mark VII PWA service worker
+// J.A.R.V.I.S. Mark VIII PWA service worker
 // Network-first navigation; same-origin app-shell fallback; private, one-time share handoff.
-const CACHE_NAME = 'jarvis-mark7-os-v10';
+const CACHE_NAME = 'jarvis-mark8-os-v11';
 const SHARE_CACHE_NAME = 'jarvis-mark7-share-inbox-v1';
 const APP_SHELL = [
   './',
