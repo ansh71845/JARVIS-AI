@@ -123,6 +123,7 @@ test('PWA manifest includes a real mobile screenshot and Mark VIII mobile visual
   assert.match(html, /@media \(max-width:1023px\)/);
   assert.doesNotMatch(html.slice(html.indexOf('<style id="mark-viii-style">'), html.indexOf('</style>', html.indexOf('<style id="mark-viii-style">'))), /purple|violet|#a99af7|rgba\(102,82,170/i, 'Mark VIII styling must not use purple gradients');
   assert.match(html, /id="mobile-menu-toggle"/);
+  assert.match(html, /id="io-drawer-data-link" aria-disabled="true" tabindex="-1"/);
   assert.match(html, /aria-expanded="false"/);
   assert.match(html, /family=Saira\+Condensed/);
   assert.match(html, /family=Teko/);
