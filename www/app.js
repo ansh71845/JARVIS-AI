@@ -5799,6 +5799,8 @@
       if (dataLink) {
         dataLink.download = filename;
         dataLink.href = `data:${mimeType},${encodeURIComponent(currentIoContent.slice(0, 65000))}`;
+        dataLink.removeAttribute('aria-disabled');
+        dataLink.removeAttribute('tabindex');
       }
     }
 
