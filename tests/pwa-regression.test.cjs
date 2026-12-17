@@ -124,6 +124,12 @@ test('PWA manifest includes a real mobile screenshot and Mark VIII mobile visual
   assert.doesNotMatch(html.slice(html.indexOf('<style id="mark-viii-style">'), html.indexOf('</style>', html.indexOf('<style id="mark-viii-style">'))), /purple|violet|#a99af7|rgba\(102,82,170/i, 'Mark VIII styling must not use purple gradients');
   assert.match(html, /id="mobile-menu-toggle"/);
   assert.match(html, /aria-expanded="false"/);
+  assert.match(html, /family=Saira\+Condensed/);
+  assert.match(html, /family=Teko/);
+  assert.match(html, /font-family:'Saira Condensed'/);
+  assert.match(html, /font-family:'Teko'/);
+  assert.match(html, /justify-content:flex-start !important/);
+  assert.match(html, /main \.stark-launcher > span:first-child/);
   const worker = read('www/sw.js');
   assert.match(worker, /jarvis-mark8-os-v11/);
   assert.match(worker, /\.\/screenshots\/jarvis-home-mobile\.webp/);
