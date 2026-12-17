@@ -106,6 +106,26 @@ test('service worker is registered and caches every local deferred script', () =
   assert.match(worker, /url\.pathname\.startsWith\('\/api\/'\)/);
 });
 
+
+test('PWA manifest includes a real mobile screenshot and Mark VIII mobile visual layer', () => {
+  const manifest = JSON.parse(read('www/manifest.json'));
+  assert.ok(Array.isArray(manifest.screenshots) && manifest.screenshots.length > 0);
+  const mobile = manifest.screenshots.find(item => item.form_factor === 'narrow');
+  assert.ok(mobile, 'a narrow mobile screenshot is required');
+  assert.equal(mobile.src, './screenshots/jarvis-home-mobile.webp');
+  assert.equal(mobile.sizes, '320x635');
+  assert.equal(mobile.type, 'image/webp');
+  assert.ok(fs.existsSync(path.join(www, mobile.src.replace(/^\.\//, ''))), 'manifest screenshot must be fetchable');
+
+  const html = read('www/index.html');
+  assert.match(html, /id="mark-viii-style"/);
+  assert.match(html, /radial-gradient/);
+  assert.match(html, /@media \(max-width:1023px\)/);
+  const worker = read('www/sw.js');
+  assert.match(worker, /jarvis-mark7-os-v10/);
+  assert.match(worker, /\.\/screenshots\/jarvis-home-mobile\.webp/);
+});
+
 test('PWA JavaScript assets parse without syntax errors', () => {
   for (const relative of ['www/sw.js', 'www/pwa-runtime.js']) {
     assert.doesNotThrow(() => new vm.Script(read(relative), { filename: relative }), relative);

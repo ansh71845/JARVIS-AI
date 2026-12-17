@@ -77,5 +77,14 @@
       "text": "text",
       "url": "url"
     }
-  }
+  },
+  "screenshots": [
+    {
+      "src": "./screenshots/jarvis-home-mobile.webp",
+      "sizes": "320x635",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "J.A.R.V.I.S. mobile command centre"
+    }
+  ]
 }

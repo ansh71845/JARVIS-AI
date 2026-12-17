@@ -1,6 +1,6 @@
 // J.A.R.V.I.S. Mark VII PWA service worker
 // Network-first navigation; same-origin app-shell fallback; private, one-time share handoff.
-const CACHE_NAME = 'jarvis-mark7-os-v9';
+const CACHE_NAME = 'jarvis-mark7-os-v10';
 const SHARE_CACHE_NAME = 'jarvis-mark7-share-inbox-v1';
 const APP_SHELL = [
   './',
@@ -14,6 +14,7 @@ const APP_SHELL = [
   './manifest.json',
   './favicon.png',
   './icon-512.png',
+  './screenshots/jarvis-home-mobile.webp',
   './privacy.html',
   './terms.html',
   './404.html'
