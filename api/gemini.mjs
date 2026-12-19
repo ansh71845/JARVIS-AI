@@ -11,6 +11,7 @@ const ORIGINS = [
   'https://jarvis-ai-five-nu.vercel.app',
   'https://jarvis-ai-ansh-0328.vercel.app',
   'https://jarvis-ai-git-audit-jarvis-mark-vii-hardening-ansh-0328.vercel.app',
+  'https://jarvis-ai-40550.web.app',
   'https://localhost',
   'http://localhost',
   'capacitor://localhost'
