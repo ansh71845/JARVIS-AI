@@ -94,12 +94,9 @@
     }
 
     const GEMINI_NATIVE_API_BASE = 'https://jarvis-ai-five-nu.vercel.app';
-    const GEMINI_API_ENDPOINT = (() => {
-      const origin = window.location.origin;
-      if (origin === 'https://localhost' || origin === 'http://localhost' || origin === 'capacitor://localhost') return GEMINI_NATIVE_API_BASE + '/api/gemini';
-      if (origin.startsWith('https://') || origin.startsWith('http://')) return origin.replace(/\/$/, '') + '/api/gemini';
-      return '';
-    })();
+    // The Gemini bridge is hosted on Vercel, not on the static Firebase Hosting origin.
+    // Keep browser, Firebase PWA, and Capacitor clients pointed at the same server API.
+    const GEMINI_API_ENDPOINT = GEMINI_NATIVE_API_BASE + '/api/gemini';
     const SUPABASE_URL = 'https://hweqbajbyavvtlrllatv.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_NPsdeoxVna1ynLhfAZHhFQ_HfqZyceq';
     let supabaseAccessToken = '';
