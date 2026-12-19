@@ -1,0 +1,46 @@
+name: Deploy J.A.R.V.I.S. to Firebase Hosting
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jarvis-firebase-hosting-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release commit
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate Firebase service account secret
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JARVIS_AI_40550 }}
+        run: |
+          if [ -z "${FIREBASE_SERVICE_ACCOUNT_JSON:-}" ]; then
+            echo "::error::Add the FIREBASE_SERVICE_ACCOUNT_JARVIS_AI_40550 Actions secret before merging/enabling Firebase production deployment."
+            exit 1
+          fi
+          node -e 'const c=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON); if(c.project_id!=="jarvis-ai-40550" || !c.client_email || !c.private_key) process.exit(1); console.log("Firebase service account matches the expected project.");'
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-service-account.json"
+          chmod 600 "$RUNNER_TEMP/firebase-service-account.json"
+
+      - name: Install pinned Firebase CLI
+        run: npm install --global firebase-tools@13.35.1
+
+      - name: Deploy the www directory to Firebase Hosting
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+        run: firebase deploy --only hosting --project jarvis-ai-40550 --non-interactive
+
+      - name: Remove temporary credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-service-account.json"
