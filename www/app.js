@@ -1927,6 +1927,69 @@
       return checks;
     }
 
+    
+    // Authenticated Gemini backend connectivity test. Never expose the bearer token.
+    async function runGeminiConnectivityTest() {
+      const report = (lines) => {
+        const message = 'GEMINI BACKEND CONNECTIVITY TEST\\n' + lines.join('\\n');
+        appendMessage('J.A.R.V.I.S.', message, { source: 'GEMINI SERVER // CONNECTIVITY TEST' });
+        speakText('Gemini backend connectivity test completed.');
+        return message;
+      };
+      if (!GEMINI_API_ENDPOINT) {
+        return report(['Result: FAIL', 'Reason: Gemini API endpoint is not configured.']);
+      }
+      if (!supabaseAccessToken) {
+        return report(['Result: NOT RUN', 'Reason: Sign in to the J.A.R.V.I.S. AI account first.', 'No request was sent.']);
+      }
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
+      try {
+        const res = await fetch(GEMINI_API_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + supabaseAccessToken
+          },
+          credentials: 'same-origin',
+          cache: 'no-store',
+          signal: controller.signal,
+          body: JSON.stringify({
+            prompt: 'This is a backend connectivity test. Reply with exactly: JARVIS CONNECTION SUCCESSFUL',
+            history: []
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        const requestId = data?.requestId || data?.error?.requestId || 'not supplied';
+        if (!res.ok) {
+          return report([
+            'Result: FAIL',
+            'HTTP status: ' + res.status,
+            'Backend error: ' + String(data?.error?.code || 'UNKNOWN_ERROR'),
+            'Message: ' + String(data?.error?.message || 'The server rejected the request.'),
+            'Request ID: ' + requestId
+          ]);
+        }
+        const reply = typeof data?.text === 'string' ? data.text.trim() : '';
+        return report([
+          'Result: ' + (reply ? 'PASS' : 'INCONCLUSIVE'),
+          'HTTP status: ' + res.status,
+          'Model: ' + String(data?.model || 'not supplied'),
+          'Gemini reply: ' + (reply || 'The API returned no text.'),
+          'Request ID: ' + requestId
+        ]);
+      } catch (error) {
+        return report([
+          'Result: FAIL',
+          'HTTP status: unavailable',
+          'Failure: ' + (error?.name === 'AbortError' ? 'Request timed out after 30 seconds.' : 'Network or browser fetch failure.'),
+          'Detail: ' + String(error?.message || 'No further detail available.')
+        ]);
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
     // =========================================================================
     // STEP 8: MULTI-API EXACT INTELLIGENCE & QUESTION-ANSWERING PIPELINE
     // =========================================================================
@@ -2500,6 +2563,19 @@
           : 'No local message notes are saved. No live email inbox is connected.';
         appendMessage('J.A.R.V.I.S.', resp, { source: 'LOCAL MESSAGE NOTES' });
         speakText(resp);
+        return;
+      }
+      // Route explicit Gemini/backend checks before the generic local diagnostics handler.
+      const asksGeminiBackendTest =
+        /\\b(gemini|server bridge|backend api|api endpoint)\\b/.test(lower) &&
+        /\\b(test|check|verify|diagnostic|connectivity|connection|reachability|status)\\b/.test(lower);
+      if (asksGeminiBackendTest) {
+        try {
+          await runGeminiConnectivityTest();
+        } finally {
+          state.isProcessing = false;
+          waveformMode.textContent = "STANDBY";
+        }
         return;
       }
       if (lower.includes('diagnostic') || lower.includes('system status')) {
