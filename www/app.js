@@ -1931,7 +1931,7 @@
     // Authenticated Gemini backend connectivity test. Never expose the bearer token.
     async function runGeminiConnectivityTest() {
       const report = (lines) => {
-        const message = 'GEMINI BACKEND CONNECTIVITY TEST\\n' + lines.join('\\n');
+        const message = 'GEMINI BACKEND CONNECTIVITY TEST\n' + lines.join('\n');
         appendMessage('J.A.R.V.I.S.', message, { source: 'GEMINI SERVER // CONNECTIVITY TEST' });
         speakText('Gemini backend connectivity test completed.');
         return message;
@@ -2567,8 +2567,8 @@
       }
       // Route explicit Gemini/backend checks before the generic local diagnostics handler.
       const asksGeminiBackendTest =
-        /\\b(gemini|server bridge|backend api|api endpoint)\\b/.test(lower) &&
-        /\\b(test|check|verify|diagnostic|connectivity|connection|reachability|status)\\b/.test(lower);
+        /\b(gemini|server bridge|backend api|api endpoint)\b/.test(lower) &&
+        /\b(test|check|verify|diagnostic|connectivity|connection|reachability|status)\b/.test(lower);
       if (asksGeminiBackendTest) {
         try {
           await runGeminiConnectivityTest();
