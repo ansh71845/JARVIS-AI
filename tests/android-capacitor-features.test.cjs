@@ -159,3 +159,10 @@ test('static HTML buttons and forms have JavaScript wiring references', () => {
   const unreferencedForms = formIds.filter(id => !app.includes(id));
   assert.deepEqual(unreferencedForms, []);
 });
+
+
+test('Gemini clients use the canonical Vercel API instead of the static hosting origin', () => {
+  assert.match(app, /const GEMINI_NATIVE_API_BASE = 'https:\/\/jarvis-ai-five-nu\.vercel\.app'/);
+  assert.match(app, /return GEMINI_NATIVE_API_BASE \+ '\/api\/gemini'/);
+  assert.doesNotMatch(app, /origin\.replace\([^\n]+\) \+ '\/api\/gemini'/);
+});
