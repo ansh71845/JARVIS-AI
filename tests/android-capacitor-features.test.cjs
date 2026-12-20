@@ -123,7 +123,7 @@ test('system diagnostics check local capabilities without prompting for permissi
   assert.match(diagnostics, /speech\.available\(\)/);
   assert.match(diagnostics, /speech\.checkPermissions\(\)/);
   assert.match(diagnostics, /geolocation\.checkPermissions\(\)/);
-  assert.match(diagnostics, /Plugins\.LocalNotifications/);
+  assert.match(diagnostics, /plugins\.LocalNotifications/);
   assert.match(diagnostics, /localNotifications\.checkPermissions\(\)/);
   assert.match(diagnostics, /Notification\.permission/);
   assert.match(diagnostics, /localStorage\.setItem/);
