@@ -4,6 +4,7 @@ const corsOrigins = new Set([
   "https://jarvis-ai-five-nu.vercel.app",
   "https://jarvis-ai-ansh-0328.vercel.app",
   "https://jarvis-ai-git-audit-jarvis-mark-vii-hardening-ansh-0328.vercel.app",
+  "https://jarvis-ai.embarko.app",
   "capacitor://localhost",
   "http://localhost",
   "https://localhost"
