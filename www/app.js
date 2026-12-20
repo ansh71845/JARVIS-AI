@@ -93,11 +93,15 @@
       renderConnectedLists();
     }
 
+    // Gemini is hosted as a Vercel serverless function, not on Firebase Hosting.
+    // Always call the canonical Vercel backend from Firebase, Vercel, and Capacitor clients.
+    // The backend enforces its own CORS allowlist and validates the Supabase bearer token.
     const GEMINI_NATIVE_API_BASE = 'https://jarvis-ai-five-nu.vercel.app';
     const GEMINI_API_ENDPOINT = (() => {
-      const origin = window.location.origin;
-      if (origin === 'https://localhost' || origin === 'http://localhost' || origin === 'capacitor://localhost') return GEMINI_NATIVE_API_BASE + '/api/gemini';
-      if (origin.startsWith('https://') || origin.startsWith('http://')) return origin.replace(/\/$/, '') + '/api/gemini';
+      const protocol = String(window.location.protocol || '');
+      if (protocol === 'https:' || protocol === 'http:' || protocol === 'capacitor:') {
+        return GEMINI_NATIVE_API_BASE + '/api/gemini';
+      }
       return '';
     })();
     const SUPABASE_URL = 'https://hweqbajbyavvtlrllatv.supabase.co';
