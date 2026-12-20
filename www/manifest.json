@@ -86,5 +86,8 @@
       "form_factor": "narrow",
       "label": "J.A.R.V.I.S. mobile command centre"
     }
-  ]
+  ],
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  }
 }
