@@ -1902,9 +1902,20 @@
         checks.push('Location service: not available in this runtime');
       }
 
-      const notificationPermission = typeof Notification !== 'undefined'
-        ? Notification.permission
-        : 'not available';
+      // Capacitor's LocalNotifications plugin is authoritative in the native app.
+      // This is a read-only check: diagnostics must never trigger a permission prompt.
+      const localNotifications = plugins.LocalNotifications;
+      let notificationPermission = 'not available';
+      if (isNative && localNotifications?.checkPermissions) {
+        try {
+          const permission = await localNotifications.checkPermissions();
+          notificationPermission = String(permission?.display || permission?.notifications || 'not reported');
+        } catch (error) {
+          notificationPermission = 'check failed (' + String(error?.message || 'unknown error') + ')';
+        }
+      } else if (typeof Notification !== 'undefined') {
+        notificationPermission = Notification.permission;
+      }
       checks.push('Notifications permission: ' + notificationPermission + ' (separate from microphone access)');
 
       let storageStatus = 'unavailable';
@@ -1920,7 +1931,37 @@
       const noteCount = typeof state.connectedApps.notes === 'string' && state.connectedApps.notes.trim() ? 1 : 0;
       checks.push('Saved workspace: ' + (state.connectedApps.tasks.length + state.connectedApps.calendar.length + noteCount) + ' task, calendar or note item(s) checked');
       checks.push('Gemini account: ' + (supabaseAccessToken ? 'session token held in app memory' : 'sign-in required'));
-      checks.push('Gemini API: ' + (GEMINI_API_ENDPOINT ? 'endpoint configured; backend reachability not tested' : 'not configured in this runtime'));
+      let geminiReachability = 'not configured in this runtime';
+      if (GEMINI_API_ENDPOINT) {
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 6500) : null;
+        try {
+          const response = await fetch(GEMINI_API_ENDPOINT, {
+            method: 'GET',
+            headers: { Accept: 'application/json' },
+            credentials: 'omit',
+            cache: 'no-store',
+            redirect: 'error',
+            ...(controller ? { signal: controller.signal } : {})
+          });
+          let status = null;
+          try { status = await response.json(); } catch (_) {}
+          if (response.ok && status && status.authenticationRequired === true) {
+            geminiReachability = status.configured === true
+              ? 'backend reachable; server credential configured; authenticated model request not tested'
+              : 'backend reachable; server credential missing; authenticated model request not tested';
+          } else {
+            geminiReachability = 'endpoint responded with HTTP ' + response.status + '; backend health not confirmed';
+          }
+        } catch (error) {
+          geminiReachability = error?.name === 'AbortError'
+            ? 'backend health check timed out'
+            : 'backend unreachable or blocked by network/CORS policy';
+        } finally {
+          if (timeoutId !== null) clearTimeout(timeoutId);
+        }
+      }
+      checks.push('Gemini API: ' + geminiReachability);
       checks.push('CPU, RAM and physical device power telemetry: not exposed by this browser interface');
 
       const report = 'LOCAL SYSTEM DIAGNOSTICS\n' + checks.map((item, index) => (index + 1) + '. ' + item).join('\n');
