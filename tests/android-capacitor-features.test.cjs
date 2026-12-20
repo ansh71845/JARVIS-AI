@@ -123,9 +123,13 @@ test('system diagnostics check local capabilities without prompting for permissi
   assert.match(diagnostics, /speech\.available\(\)/);
   assert.match(diagnostics, /speech\.checkPermissions\(\)/);
   assert.match(diagnostics, /geolocation\.checkPermissions\(\)/);
+  assert.match(diagnostics, /Plugins\.LocalNotifications/);
+  assert.match(diagnostics, /localNotifications\.checkPermissions\(\)/);
   assert.match(diagnostics, /Notification\.permission/);
   assert.match(diagnostics, /localStorage\.setItem/);
-  assert.doesNotMatch(diagnostics, /requestPermissions|getUserMedia|fetch\(/);
+  assert.match(diagnostics, /fetch\(GEMINI_API_ENDPOINT/);
+  assert.match(diagnostics, /backend reachable/);
+  assert.doesNotMatch(diagnostics, /requestPermissions|getUserMedia/);
 });
 
 test('voice-created calendar events require a valid future date and time', () => {
