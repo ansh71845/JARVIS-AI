@@ -32,8 +32,9 @@ jobs:
         run: npx cap add android
       - name: Generate branded JARVIS Android launcher icons
         run: |
-          python3 -m pip install --disable-pip-version-check Pillow
-          python3 scripts/generate-android-icons.py
+          python3 -m venv .icon-venv
+          .icon-venv/bin/python -m pip install --disable-pip-version-check Pillow
+          .icon-venv/bin/python scripts/generate-android-icons.py
       - name: Apply Android manifest
         run: cp android-template/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
       - name: Validate Android manifest XML and AdMob metadata
