@@ -1540,31 +1540,77 @@
       if (authMessage) authMessage.textContent = message || (signedIn ? 'Authenticated for this app session.' : 'Sign in to use Gemini.');
     }
 
-    function persistJarvisRefreshToken(token) {
-      supabaseRefreshToken = typeof token === 'string' ? token : '';
-      try {
-        if (supabaseRefreshToken) localStorage.setItem(SUPABASE_REFRESH_STORAGE_KEY, supabaseRefreshToken);
-        else localStorage.removeItem(SUPABASE_REFRESH_STORAGE_KEY);
-      } catch (_) {}
+    function isNativeAndroidJarvis() {
+      return window.Capacitor?.isNativePlatform?.() === true &&
+        window.Capacitor?.getPlatform?.() === 'android';
     }
 
-    function clearJarvisSession() {
+    function getJarvisSecureStorage() {
+      const plugin = window.Capacitor?.Plugins?.SecureStorage;
+      if (isNativeAndroidJarvis() && (!plugin?.get || !plugin?.set || !plugin?.remove)) {
+        throw new Error('Android secure storage is unavailable. Update J.A.R.V.I.S. before signing in.');
+      }
+      return plugin || null;
+    }
+
+    async function persistJarvisRefreshToken(token) {
+      const nextToken = typeof token === 'string' ? token : '';
+      const nativeStorage = getJarvisSecureStorage();
+      if (nativeStorage) {
+        if (nextToken) await nativeStorage.set({ key: SUPABASE_REFRESH_STORAGE_KEY, value: nextToken });
+        else await nativeStorage.remove({ key: SUPABASE_REFRESH_STORAGE_KEY });
+        try { localStorage.removeItem(SUPABASE_REFRESH_STORAGE_KEY); } catch (_) {}
+      } else {
+        try {
+          if (nextToken) localStorage.setItem(SUPABASE_REFRESH_STORAGE_KEY, nextToken);
+          else localStorage.removeItem(SUPABASE_REFRESH_STORAGE_KEY);
+        } catch (_) {
+          if (nextToken) throw new Error('The browser could not persist the sign-in session.');
+        }
+      }
+      supabaseRefreshToken = nextToken;
+    }
+
+    async function clearJarvisSession() {
       supabaseAccessToken = '';
       supabaseSessionExpiresAt = 0;
-      persistJarvisRefreshToken('');
       geminiSessionTurns = [];
+      try { await persistJarvisRefreshToken(''); }
+      catch (_) {
+        try { localStorage.removeItem(SUPABASE_REFRESH_STORAGE_KEY); } catch (_) {}
+        supabaseRefreshToken = '';
+      }
     }
 
-    function setJarvisSession(session) {
+    async function setJarvisSession(session) {
       if (!session || typeof session.access_token !== 'string' || !session.access_token ||
           typeof session.refresh_token !== 'string' || !session.refresh_token) {
         throw new Error('The authentication service did not return a renewable session.');
       }
+      await persistJarvisRefreshToken(session.refresh_token);
       supabaseAccessToken = session.access_token;
       supabaseSessionExpiresAt = Number(session.expires_at) > 0
         ? Number(session.expires_at) * 1000
         : Date.now() + Math.max(60, Number(session.expires_in) || 3600) * 1000;
-      persistJarvisRefreshToken(session.refresh_token);
+    }
+
+    async function readJarvisRefreshToken() {
+      const nativeStorage = getJarvisSecureStorage();
+      if (nativeStorage) {
+        const stored = await nativeStorage.get({ key: SUPABASE_REFRESH_STORAGE_KEY });
+        if (typeof stored?.value === 'string' && stored.value) return stored.value;
+        // One-time migration from the earlier plaintext WebView localStorage key.
+        let legacy = '';
+        try { legacy = localStorage.getItem(SUPABASE_REFRESH_STORAGE_KEY) || ''; } catch (_) {}
+        if (legacy) {
+          await nativeStorage.set({ key: SUPABASE_REFRESH_STORAGE_KEY, value: legacy });
+          try { localStorage.removeItem(SUPABASE_REFRESH_STORAGE_KEY); } catch (_) {}
+          return legacy;
+        }
+        return '';
+      }
+      try { return localStorage.getItem(SUPABASE_REFRESH_STORAGE_KEY) || ''; }
+      catch (_) { return ''; }
     }
 
     async function requestSupabaseAuth(path, payload) {
@@ -1596,19 +1642,23 @@
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         if ([400, 401, 403].includes(response.status)) {
-          clearJarvisSession();
+          await clearJarvisSession();
           updateJarvisAccountState(false, 'Your saved session expired or was revoked. Please sign in again.');
         }
         return false;
       }
-      setJarvisSession(data);
+      await setJarvisSession(data);
       updateJarvisAccountState(true, 'Session restored. You can continue using J.A.R.V.I.S.');
       return true;
     }
 
     async function restoreJarvisSession() {
-      try { supabaseRefreshToken = localStorage.getItem(SUPABASE_REFRESH_STORAGE_KEY) || ''; }
-      catch (_) { supabaseRefreshToken = ''; }
+      try { supabaseRefreshToken = await readJarvisRefreshToken(); }
+      catch (_) {
+        supabaseRefreshToken = '';
+        updateJarvisAccountState(false, 'Android secure storage is unavailable. Update the app before signing in.');
+        return;
+      }
       if (!supabaseRefreshToken) {
         updateJarvisAccountState(false, 'Sign in to use Gemini.');
         return;
@@ -1649,7 +1699,7 @@
           createAccount ? { email, password } : { email, password }
         );
         if (result.access_token && result.refresh_token) {
-          setJarvisSession(result);
+          await setJarvisSession(result);
           geminiSessionTurns = [];
           if (authPassword) authPassword.value = '';
           updateJarvisAccountState(true, 'Signed in. Your session will be restored when you reopen J.A.R.V.I.S.');
@@ -1669,7 +1719,7 @@
     document.getElementById('jarvis-signup-btn')?.addEventListener('click', () => signInToJarvis(true));
     signOutButton?.addEventListener('click', async () => {
       const token = supabaseAccessToken;
-      clearJarvisSession();
+      await clearJarvisSession();
       updateJarvisAccountState(false, 'Signed out. This device session and its saved refresh token were cleared.');
       if (token) {
         try {
@@ -1705,7 +1755,7 @@
         if (!response.ok || result.deleted !== true) {
           throw new Error(result.message || 'Account deletion failed. Your account has not been confirmed deleted.');
         }
-        clearJarvisSession();
+        await clearJarvisSession();
         if (authPassword) authPassword.value = '';
         if (authEmail) authEmail.value = '';
         updateJarvisAccountState(false, 'Account deleted successfully. Local workspace data on this device was not deleted.');
