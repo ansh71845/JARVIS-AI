@@ -1845,7 +1845,8 @@
       if (nativeStorage) {
         if (nextToken) await nativeStorage.set({ key: SUPABASE_REFRESH_STORAGE_KEY, value: nextToken });
         else await nativeStorage.remove({ key: SUPABASE_REFRESH_STORAGE_KEY });
-        try { localStorage.removeItem(SUPABASE_REFRESH_STORAGE_KEY); } catch (_) {}
+        try { localStorage.removeItem(SUPABASE_REFRESH_STORAGE_KEY); }
+        catch (_) { throw new Error('The legacy plaintext sign-in token could not be removed from browser storage.'); }
       } else {
         try {
           if (nextToken) await writeEncryptedWorkspace('auth_refresh_token', nextToken);
@@ -1869,11 +1870,8 @@
       supabaseAccessToken = '';
       supabaseSessionExpiresAt = 0;
       geminiSessionTurns = [];
-      try { await persistJarvisRefreshToken(''); }
-      catch (_) {
-        try { localStorage.removeItem(SUPABASE_REFRESH_STORAGE_KEY); } catch (_) {}
-        supabaseRefreshToken = '';
-      }
+      supabaseRefreshToken = '';
+      await persistJarvisRefreshToken('');
     }
 
     async function setJarvisSession(session) {
@@ -1885,7 +1883,10 @@
       const nextUserId = session.user.id;
       // Finish the previous namespace's queued save before clearing it from memory.
       await workspaceWriteQueue;
-      // Never leave the previous account's workspace in memory while switching identities.
+      // Clear the previous identity and its workspace before persisting a different account.
+      supabaseUserId = '';
+      supabaseAccessToken = '';
+      supabaseSessionExpiresAt = 0;
       lockWorkspace();
       await persistJarvisRefreshToken(session.refresh_token);
       supabaseAccessToken = session.access_token;
@@ -1906,7 +1907,8 @@
         try { legacy = localStorage.getItem(SUPABASE_REFRESH_STORAGE_KEY) || ''; } catch (_) {}
         if (legacy) {
           await nativeStorage.set({ key: SUPABASE_REFRESH_STORAGE_KEY, value: legacy });
-          try { localStorage.removeItem(SUPABASE_REFRESH_STORAGE_KEY); } catch (_) {}
+          try { localStorage.removeItem(SUPABASE_REFRESH_STORAGE_KEY); }
+          catch (_) { throw new Error('The legacy plaintext sign-in token could not be removed after Android migration.'); }
           return legacy;
         }
         return '';
@@ -1931,7 +1933,7 @@
       if (!legacyToken) return '';
       await writeEncryptedWorkspace('auth_refresh_token', legacyToken);
       try { localStorage.removeItem(SUPABASE_REFRESH_STORAGE_KEY); }
-      catch (_) { throw new Error('The legacy sign-in token could not be removed after secure migration.'); }
+      catch (_) { throw new Error('The legacy plaintext sign-in token could not be removed after secure migration.'); }
       return legacyToken;
     }
 
@@ -2052,11 +2054,12 @@
     document.getElementById('jarvis-signup-btn')?.addEventListener('click', () => signInToJarvis(true));
     signOutButton?.addEventListener('click', async () => {
       const token = supabaseAccessToken;
-      await clearJarvisSession();
+      let tokenCleanupFailed = false;
+      try { await clearJarvisSession(); }
+      catch (_) { tokenCleanupFailed = true; }
       const guestOpened = await openGuestWorkspace();
-      updateJarvisAccountState(false, guestOpened
-        ? 'Signed out. Account data is locked; the separate guest workspace is active.'
-        : 'Signed out. Account data is locked, but guest storage could not be opened.');
+      if (authEmail) authEmail.value = '';
+      if (authPassword) authPassword.value = '';
       if (token) {
         try {
           await fetch(SUPABASE_URL + '/auth/v1/logout', {
@@ -2067,6 +2070,11 @@
           });
         } catch (_) {}
       }
+      updateJarvisAccountState(false, tokenCleanupFailed
+        ? 'Signed out in memory. Saved-token cleanup failed; the server logout was requested. Do not leave this device unattended until storage cleanup is verified.'
+        : (guestOpened
+          ? 'Signed out. Account data and chat history are cleared from the screen; the separate guest workspace is active.'
+          : 'Signed out. Account data is locked, but guest storage could not be opened.'));
     });
     restoreJarvisSession();
 
