@@ -56,6 +56,8 @@ test('sign-out locks account workspace before opening the separate guest workspa
   assert.match(signOut, /await clearJarvisSession\(\)/);
   assert.match(signOut, /await openGuestWorkspace\(\)/);
   assert.match(app, /Account data is locked/);
+  assert.match(app, /messagesContainer\.replaceChildren\(\)/);
+  assert.match(app, /state\.location = \{ city: '', lat: null, lon: null, country: '' \}/);
 });
 
 test('privacy policy documents local-only encryption boundaries and no cross-device sync', () => {
