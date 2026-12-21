@@ -65,6 +65,18 @@ test('sign-out locks account workspace before opening the separate guest workspa
   assert.match(app, /const notesArea = document\.getElementById\('lab-notes-area'\)/);
 });
 
+test('manual location and command history no longer persist in plaintext local storage', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  assert.doesNotMatch(app, /localStorage\.(?:getItem|setItem)\(['"]jarvis_manual_location_v2/);
+  assert.doesNotMatch(app, /localStorage\.(?:getItem|setItem)\(['"]jarvis_cmd_history_v1/);
+  assert.match(app, /state\.connectedApps\.location = \{ \.\.\.state\.location \}/);
+  assert.match(app, /state\.connectedApps\.commandHistory = archerCmdHistory\.slice\(-100\)/);
+  assert.match(app, /migrateLegacyDeviceDataToGuest/);
+  assert.match(app, /localStorage\.removeItem\(LEGACY_LOCATION_KEY\)/);
+  assert.match(app, /localStorage\.removeItem\(LEGACY_COMMAND_HISTORY_KEY\)/);
+  assert.match(app, /syncCommandHistoryFromWorkspace\(\)/);
+});
+
 test('privacy policy documents local-only encryption boundaries and no cross-device sync', () => {
   const policy = fs.readFileSync('www/privacy.html', 'utf8');
   assert.match(policy, /Android Keystore-backed key/i);
