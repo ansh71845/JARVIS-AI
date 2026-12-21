@@ -79,6 +79,17 @@ test('manual location and command history no longer persist in plaintext local s
   assert.match(app, /syncCommandHistoryFromWorkspace\(\)/);
 });
 
+test('standalone HTML exports strip live personal DOM content', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  assert.doesNotMatch(app, /document\.documentElement\.outerHTML/);
+  assert.match(app, /function buildPrivacySafeStandaloneHtml\(\)/);
+  for (const selector of ['#messages-container', '#neural-memory-list', '#user-contacts-list', '#custom-macros-list', '#lab-notes-area', '#command-input']) {
+    assert.ok(app.includes(selector), 'standalone export must clear ' + selector);
+  }
+  assert.match(app, /clone\.querySelectorAll\('textarea'\)/);
+  assert.match(app, /NOT SIGNED IN/);
+});
+
 test('workspace backups are encrypted and legacy plaintext imports require explicit confirmation', () => {
   const app = fs.readFileSync('www/app.js', 'utf8');
   const policy = fs.readFileSync('www/privacy.html', 'utf8');
