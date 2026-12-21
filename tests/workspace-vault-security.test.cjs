@@ -1,0 +1,65 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+test('workspace starts locked and does not synchronously load shared plaintext state', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  assert.match(app, /let workspaceReady = false/);
+  assert.match(app, /connectedApps: emptyWorkspace\(\)/);
+  assert.doesNotMatch(app, /connectedApps: loadSavedApps\(\)/);
+  assert.match(app, /function lockWorkspace\(\)/);
+  assert.match(app, /if \(!workspaceReady \|\| !workspaceNamespace\)/);
+});
+
+test('account workspace opens only after a verified Supabase user identity is present', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  assert.match(app, /session\.user\?\.id/);
+  assert.match(app, /openAccountWorkspace\(supabaseUserId\)/);
+  assert.match(app, /await openWorkspace\('user_' \+ userId\)/);
+  assert.match(app, /await workspaceWriteQueue;[\s\S]*?lockWorkspace\(\);[\s\S]*?await persistJarvisRefreshToken/);
+  assert.match(app, /async function clearJarvisSession\(\) \{\s*await workspaceWriteQueue;\s*lockWorkspace\(\)/);
+});
+
+test('Android workspace values use the native Keystore-backed encrypted storage bridge', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  const plugin = fs.readFileSync('android-template/src/main/java/com/stark/jarvis/os/SecureStoragePlugin.java', 'utf8');
+  assert.match(app, /nativeStorage\.set\(\{ key: nativeWorkspaceStorageKey\(namespace\), value: serialized \}\)/);
+  assert.match(app, /nativeStorage\.get\(\{ key: nativeWorkspaceStorageKey\(namespace\) \}\)/);
+  assert.match(plugin, /AndroidKeyStore/);
+  assert.match(plugin, /AES\/GCM\/NoPadding/);
+  assert.match(plugin, /setRandomizedEncryptionRequired\(true\)/);
+});
+
+test('web workspace uses AES-GCM with a non-extractable IndexedDB key and namespace-bound AAD', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  assert.match(app, /generateKey\(\{ name: 'AES-GCM', length: 256 \}, false, \['encrypt', 'decrypt'\]\)/);
+  assert.match(app, /indexedDB\.open\(WORKSPACE_DB_NAME, 1\)/);
+  assert.match(app, /additionalData: new TextEncoder\(\)\.encode\(namespace\)/);
+  assert.match(app, /WORKSPACE_CIPHER_PREFIX \+ namespace/);
+});
+
+test('legacy plaintext workspace migrates to guest only after encrypted write succeeds', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  const migration = app.slice(app.indexOf("if (!saved && namespace === 'guest')"), app.indexOf("if (generation !== workspaceGeneration) return false;", app.indexOf("if (!saved && namespace === 'guest')") + 1));
+  assert.match(migration, /localStorage\.getItem\(LEGACY_WORKSPACE_KEY\)/);
+  assert.match(migration, /await writeEncryptedWorkspace\(namespace, legacy\)/);
+  assert.ok(migration.indexOf('await writeEncryptedWorkspace') < migration.indexOf('localStorage.removeItem(LEGACY_WORKSPACE_KEY)'));
+  assert.match(app, /original unencrypted data remains on this device/);
+});
+
+test('sign-out locks account workspace before opening the separate guest workspace', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  const signOut = app.slice(app.indexOf("signOutButton?.addEventListener"), app.indexOf("restoreJarvisSession();"));
+  assert.match(signOut, /await clearJarvisSession\(\)/);
+  assert.match(signOut, /await openGuestWorkspace\(\)/);
+  assert.match(app, /Account data is locked/);
+});
+
+test('privacy policy documents local-only encryption boundaries and no cross-device sync', () => {
+  const policy = fs.readFileSync('www/privacy.html', 'utf8');
+  assert.match(policy, /Android Keystore-backed key/i);
+  assert.match(policy, /non-extractable WebCrypto key stored in IndexedDB/i);
+  assert.match(policy, /do not sync between devices/i);
+  assert.match(policy, /malicious same-origin scripts/i);
+});
