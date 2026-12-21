@@ -57,40 +57,222 @@
     // =========================================================================
     const defaultApps = { calendar: [], emails: [], tasks: [], notes: '', memories: [], macros: [], userContacts: [] };
 
-    function loadSavedApps() {
-      try {
-        const raw = localStorage.getItem('jarvis_step3_workspace');
-        if (!raw) return JSON.parse(JSON.stringify(defaultApps));
-        const saved = JSON.parse(raw);
-        if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return JSON.parse(JSON.stringify(defaultApps));
-        const result = {
-          ...defaultApps, ...saved,
-          calendar: Array.isArray(saved.calendar) ? saved.calendar : [],
-          emails: Array.isArray(saved.emails) ? saved.emails : [],
-          tasks: Array.isArray(saved.tasks) ? saved.tasks : [],
-          notes: typeof saved.notes === 'string' ? saved.notes : '',
-          memories: Array.isArray(saved.memories) ? saved.memories : [],
-          macros: Array.isArray(saved.macros) ? saved.macros : [],
-          userContacts: Array.isArray(saved.userContacts) ? saved.userContacts : []
+    // Workspace data is locked until a guest or authenticated account namespace is opened.
+    // Android uses the native Keystore-backed plugin; browsers use a non-extractable WebCrypto
+    // key persisted in IndexedDB. This is at-rest protection, not an XSS/device-compromise defense.
+    const LEGACY_WORKSPACE_KEY = 'jarvis_step3_workspace';
+    const WORKSPACE_CIPHER_PREFIX = 'jarvis_workspace_cipher_v1:';
+    const WORKSPACE_DB_NAME = 'jarvis-private-vault-v1';
+    const WORKSPACE_DB_STORE = 'encryption-keys';
+    let workspaceNamespace = '';
+    let workspaceReady = false;
+    let workspaceGeneration = 0;
+    let workspaceWriteQueue = Promise.resolve();
+    let workspaceSaveErrorShown = false;
+
+    function emptyWorkspace() { return JSON.parse(JSON.stringify(defaultApps)); }
+
+    function normalizeWorkspace(value) {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        throw new Error('Saved workspace data is not a valid object. The original copy has been preserved.');
+      }
+      return {
+        ...defaultApps, ...value,
+        calendar: Array.isArray(value.calendar) ? value.calendar : [],
+        emails: Array.isArray(value.emails) ? value.emails : [],
+        tasks: Array.isArray(value.tasks) ? value.tasks : [],
+        notes: typeof value.notes === 'string' ? value.notes : '',
+        memories: Array.isArray(value.memories) ? value.memories : [],
+        macros: Array.isArray(value.macros) ? value.macros : [],
+        userContacts: Array.isArray(value.userContacts) ? value.userContacts : []
+      };
+    }
+
+    function openWorkspaceKeyDatabase() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) { reject(new Error('Encrypted browser storage is unavailable.')); return; }
+        const request = indexedDB.open(WORKSPACE_DB_NAME, 1);
+        request.onupgradeneeded = () => {
+          if (!request.result.objectStoreNames.contains(WORKSPACE_DB_STORE)) {
+            request.result.createObjectStore(WORKSPACE_DB_STORE);
+          }
         };
-        const fakeEvents = ['Stark R&D Propulsion Telemetry Review','Global Defense Satellite Sync','Mark VII Arc Reactor Harmonic Calibration'];
-        const fakeMail = ['Stark Clean Energy Grid Deployment Sign-off','Gamma Spectrometer Telemetry Calibration','Helicarrier Orbital Uplink Coordinates'];
-        const fakeTasks = ['Upgrade HUD to High-Density Stark CAD','Isolate Frontend API Keys in RAM Vault','Test Interactive Connected App Workspace'];
-        result.calendar = result.calendar.filter(x => !fakeEvents.includes(x?.title));
-        result.emails = result.emails.filter(x => !fakeMail.includes(x?.subject));
-        result.tasks = result.tasks.filter(x => !fakeTasks.includes(x?.text));
-        result.memories = result.memories.filter(x => !String(x?.text || '').includes('Commander operates from Surat, Gujarat tactical node') && !String(x?.text || '').includes('Preferred HUD Optics: High-Density Stark Mark VII CAD'));
-        result.macros = result.macros.filter(x => !['Protocol Alpha','Protocol Orbital'].includes(x?.trigger));
-        if (typeof result.notes === 'string') result.notes = result.notes.split(/\r?\n/).filter(x => !x.includes('Arc Reactor output steady at 3.2 GJ/s.') && !x.includes('Secondary orbital uplink calibrated to Surat 21.17°N, 72.83°E.')).join('\n').trim();
-        return result;
-      } catch (error) { return JSON.parse(JSON.stringify(defaultApps)); }
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(new Error('Could not open the encrypted workspace key store.'));
+        request.onblocked = () => reject(new Error('The encrypted workspace key store is blocked by another tab.'));
+      });
+    }
+
+    async function getBrowserWorkspaceKey(namespace) {
+      if (!window.crypto?.subtle || !window.crypto?.getRandomValues) {
+        throw new Error('This browser does not support encrypted workspace storage.');
+      }
+      const db = await openWorkspaceKeyDatabase();
+      try {
+        let key = await new Promise((resolve, reject) => {
+          const tx = db.transaction(WORKSPACE_DB_STORE, 'readonly');
+          const request = tx.objectStore(WORKSPACE_DB_STORE).get(namespace);
+          request.onsuccess = () => resolve(request.result || null);
+          request.onerror = () => reject(new Error('Could not read the workspace encryption key.'));
+        });
+        if (!key) {
+          key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(WORKSPACE_DB_STORE, 'readwrite');
+            tx.objectStore(WORKSPACE_DB_STORE).put(key, namespace);
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(new Error('Could not persist the workspace encryption key.'));
+            tx.onabort = () => reject(new Error('Workspace key storage was interrupted.'));
+          });
+        }
+        return key;
+      } finally { db.close(); }
+    }
+
+    function bytesToBase64(bytes) {
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + 0x8000, bytes.length)));
+      }
+      return btoa(binary);
+    }
+
+    function base64ToBytes(value) {
+      const binary = atob(value);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return bytes;
+    }
+
+    function nativeWorkspaceStorageKey(namespace) {
+      const safe = String(namespace || '').replace(/[^A-Za-z0-9_-]/g, '_');
+      const key = 'jarvis_workspace_' + safe;
+      if (!/^[A-Za-z0-9._-]{1,128}$/.test(key)) throw new Error('Workspace storage identity is invalid.');
+      return key;
+    }
+
+    async function readEncryptedWorkspace(namespace) {
+      const nativeStorage = getJarvisSecureStorage();
+      if (nativeStorage) {
+        const result = await nativeStorage.get({ key: nativeWorkspaceStorageKey(namespace) });
+        return typeof result?.value === 'string' && result.value ? JSON.parse(result.value) : null;
+      }
+      const encoded = localStorage.getItem(WORKSPACE_CIPHER_PREFIX + namespace);
+      if (!encoded) return null;
+      const packed = base64ToBytes(encoded);
+      if (packed.length <= 12) throw new Error('Encrypted workspace data is incomplete. The saved copy was preserved.');
+      const iv = packed.slice(0, 12);
+      const cipherText = packed.slice(12);
+      const key = await getBrowserWorkspaceKey(namespace);
+      const plain = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(namespace) },
+        key,
+        cipherText
+      );
+      return JSON.parse(new TextDecoder().decode(plain));
+    }
+
+    async function writeEncryptedWorkspace(namespace, value) {
+      const serialized = JSON.stringify(value);
+      const nativeStorage = getJarvisSecureStorage();
+      if (nativeStorage) {
+        await nativeStorage.set({ key: nativeWorkspaceStorageKey(namespace), value: serialized });
+        return;
+      }
+      const key = await getBrowserWorkspaceKey(namespace);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const cipherText = await crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(namespace) },
+        key,
+        new TextEncoder().encode(serialized)
+      );
+      const packed = new Uint8Array(iv.length + cipherText.byteLength);
+      packed.set(iv, 0);
+      packed.set(new Uint8Array(cipherText), iv.length);
+      localStorage.setItem(WORKSPACE_CIPHER_PREFIX + namespace, bytesToBase64(packed));
+    }
+
+    function lockWorkspace() {
+      workspaceGeneration++;
+      workspaceReady = false;
+      workspaceNamespace = '';
+      state.connectedApps = emptyWorkspace();
+      renderConnectedLists();
+    }
+
+    async function openWorkspace(namespace) {
+      const generation = ++workspaceGeneration;
+      workspaceReady = false;
+      workspaceNamespace = '';
+      state.connectedApps = emptyWorkspace();
+      renderConnectedLists();
+      try {
+        let saved = await readEncryptedWorkspace(namespace);
+        if (generation !== workspaceGeneration) return false;
+        if (!saved && namespace === 'guest') {
+          let legacy = null;
+          try {
+            const rawLegacy = localStorage.getItem(LEGACY_WORKSPACE_KEY);
+            if (rawLegacy) legacy = normalizeWorkspace(JSON.parse(rawLegacy));
+          } catch (error) {
+            throw new Error('Legacy workspace migration stopped safely. The original unencrypted data remains on this device.');
+          }
+          if (legacy) {
+            // Commit encrypted data first. Remove plaintext only after the encrypted write succeeds.
+            await writeEncryptedWorkspace(namespace, legacy);
+            if (generation !== workspaceGeneration) return false;
+            localStorage.removeItem(LEGACY_WORKSPACE_KEY);
+            saved = legacy;
+          }
+        }
+        if (generation !== workspaceGeneration) return false;
+        state.connectedApps = saved ? normalizeWorkspace(saved) : emptyWorkspace();
+        workspaceNamespace = namespace;
+        workspaceReady = true;
+        workspaceSaveErrorShown = false;
+        renderConnectedLists();
+        return true;
+      } catch (error) {
+        if (generation === workspaceGeneration) {
+          state.connectedApps = emptyWorkspace();
+          workspaceNamespace = '';
+          workspaceReady = false;
+          renderConnectedLists();
+          showToast(error.message || 'Private workspace could not be opened. Existing data was preserved.', 'error');
+        }
+        return false;
+      }
+    }
+
+    async function openGuestWorkspace() {
+      return openWorkspace('guest');
+    }
+
+    async function openAccountWorkspace(userId) {
+      if (typeof userId !== 'string' || !/^[A-Za-z0-9_-]{8,128}$/.test(userId)) {
+        lockWorkspace();
+        showToast('The account identity was not verified. Private workspace remains locked.', 'error');
+        return false;
+      }
+      return openWorkspace('user_' + userId);
     }
 
     function saveAppsState() {
-      try {
-        localStorage.setItem('jarvis_step3_workspace', JSON.stringify(state.connectedApps));
-      } catch (e) {}
       renderConnectedLists();
+      if (!workspaceReady || !workspaceNamespace) return;
+      const namespace = workspaceNamespace;
+      const snapshot = JSON.parse(JSON.stringify(state.connectedApps));
+      workspaceWriteQueue = workspaceWriteQueue
+        .then(() => {
+          if (!workspaceReady || workspaceNamespace !== namespace) return;
+          return writeEncryptedWorkspace(namespace, snapshot);
+        })
+        .catch(error => {
+          if (!workspaceSaveErrorShown) {
+            workspaceSaveErrorShown = true;
+            showToast(error.message || 'Private workspace could not be saved. Your previous encrypted copy remains intact.', 'error');
+          }
+        });
     }
 
     // Gemini is hosted as a Vercel serverless function, not on Firebase Hosting.
@@ -122,7 +304,7 @@
       isProcessing: false,
       privacyMasked: true,
       location: { city: '', lat: null, lon: null, country: '' },
-      connectedApps: loadSavedApps()
+      connectedApps: emptyWorkspace()
     };
 
     // --- DOM REFERENCES ---
@@ -1571,7 +1753,11 @@
       supabaseRefreshToken = nextToken;
     }
 
+    let supabaseUserId = '';
+
     async function clearJarvisSession() {
+      lockWorkspace();
+      supabaseUserId = '';
       supabaseAccessToken = '';
       supabaseSessionExpiresAt = 0;
       geminiSessionTurns = [];
@@ -1584,14 +1770,20 @@
 
     async function setJarvisSession(session) {
       if (!session || typeof session.access_token !== 'string' || !session.access_token ||
-          typeof session.refresh_token !== 'string' || !session.refresh_token) {
-        throw new Error('The authentication service did not return a renewable session.');
+          typeof session.refresh_token !== 'string' || !session.refresh_token ||
+          typeof session.user?.id !== 'string' || !session.user.id) {
+        throw new Error('The authentication service did not return a verified account identity and renewable session.');
       }
+      const nextUserId = session.user.id;
+      // Never leave the previous account's workspace in memory while switching identities.
+      lockWorkspace();
       await persistJarvisRefreshToken(session.refresh_token);
       supabaseAccessToken = session.access_token;
+      supabaseUserId = nextUserId;
       supabaseSessionExpiresAt = Number(session.expires_at) > 0
         ? Number(session.expires_at) * 1000
         : Date.now() + Math.max(60, Number(session.expires_in) || 3600) * 1000;
+      await openAccountWorkspace(supabaseUserId);
     }
 
     async function readJarvisRefreshToken() {
@@ -1656,21 +1848,28 @@
       try { supabaseRefreshToken = await readJarvisRefreshToken(); }
       catch (_) {
         supabaseRefreshToken = '';
-        updateJarvisAccountState(false, 'Android secure storage is unavailable. Update the app before signing in.');
+        await openGuestWorkspace();
+        updateJarvisAccountState(false, 'Secure sign-in storage is unavailable. Account workspace remains locked.');
         return;
       }
       if (!supabaseRefreshToken) {
-        updateJarvisAccountState(false, 'Sign in to use Gemini.');
+        await openGuestWorkspace();
+        updateJarvisAccountState(false, 'Guest workspace active. Sign in to open account data.');
         return;
       }
       updateJarvisAccountState(false, 'Restoring your saved sign-in...');
       try {
         const restored = await refreshJarvisSession(true);
         if (!restored && supabaseRefreshToken) {
-          updateJarvisAccountState(false, 'Saved sign-in found. Connect to the internet to restore your session.');
+          await openGuestWorkspace();
+          updateJarvisAccountState(false, 'Account session could not be verified. Guest workspace is separate; account data remains locked.');
+        } else if (!restored) {
+          await openGuestWorkspace();
+          updateJarvisAccountState(false, 'Saved sign-in expired. Guest workspace active; sign in again for account data.');
         }
       } catch (_) {
-        updateJarvisAccountState(false, 'Saved sign-in found. Session restoration will retry when the server is reachable.');
+        await openGuestWorkspace();
+        updateJarvisAccountState(false, 'Offline: guest workspace only. Account data remains locked until sign-in is verified.');
       }
     }
 
@@ -1702,7 +1901,9 @@
           await setJarvisSession(result);
           geminiSessionTurns = [];
           if (authPassword) authPassword.value = '';
-          updateJarvisAccountState(true, 'Signed in. Your session will be restored when you reopen J.A.R.V.I.S.');
+          updateJarvisAccountState(true, workspaceReady
+            ? 'Signed in. Your private account workspace is open on this device.'
+            : 'Signed in, but the private workspace could not be opened. Your data remains locked; check secure storage and retry.');
         } else if (createAccount) {
           updateJarvisAccountState(false, 'Account created. Check your email to confirm the address, then sign in.');
         } else {
@@ -1720,7 +1921,8 @@
     signOutButton?.addEventListener('click', async () => {
       const token = supabaseAccessToken;
       await clearJarvisSession();
-      updateJarvisAccountState(false, 'Signed out. This device session and its saved refresh token were cleared.');
+      await openGuestWorkspace();
+      updateJarvisAccountState(false, 'Signed out. Account data is locked; the separate guest workspace is active.');
       if (token) {
         try {
           await fetch(SUPABASE_URL + '/auth/v1/logout', {
@@ -1758,7 +1960,8 @@
         await clearJarvisSession();
         if (authPassword) authPassword.value = '';
         if (authEmail) authEmail.value = '';
-        updateJarvisAccountState(false, 'Account deleted successfully. Local workspace data on this device was not deleted.');
+        await openGuestWorkspace();
+        updateJarvisAccountState(false, 'Account deleted. Its encrypted local workspace remains stored separately; guest workspace is active.');
       } catch (error) {
         updateJarvisAccountState(true, error.message || 'Account deletion failed. Your session remains active.');
       } finally {
