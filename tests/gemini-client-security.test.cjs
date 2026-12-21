@@ -37,7 +37,8 @@ test('privacy disclosures accurately describe local storage and the persistent r
   const p=fs.readFileSync('www/privacy.html','utf8');
   const h=fs.readFileSync('www/index.html','utf8');
   assert.match(p,/on Android, the rotating Supabase refresh token is encrypted with AES-GCM/i);
-  assert.match(p,/not encrypted by this app/i);
+  assert.match(p,/on web\/PWA, it is encrypted with AES-GCM using a non-extractable WebCrypto key stored in IndexedDB/i);
+  assert.match(p,/malicious same-origin scripts/i);
   assert.match(p,/up to eight recent conversation messages/i);
   assert.match(h,/refresh token is encrypted with Android Keystore/i);
 });
