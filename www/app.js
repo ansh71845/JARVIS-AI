@@ -3588,20 +3588,26 @@
         showToast('Open a private workspace before exporting a backup.', 'error');
         return;
       }
-      const passphrase = window.prompt('Create a backup passphrase (at least 12 characters). It is never sent to J.A.R.V.I.S.');
-      if (!passphrase) return;
-      if (passphrase.length < 12 || passphrase.length > 256) {
-        showToast('Backup passphrase must be 12 to 256 characters.', 'error');
-        return;
-      }
-      const confirmation = window.prompt('Re-enter the backup passphrase to confirm it.');
-      if (confirmation !== passphrase) {
-        showToast('Passphrases did not match. No backup was created.', 'error');
-        return;
-      }
       try {
         await workspaceWriteQueue;
-        const envelope = await createEncryptedWorkspaceBackup(state.connectedApps, passphrase);
+        const targetNamespace = workspaceNamespace;
+        const snapshot = JSON.parse(JSON.stringify(state.connectedApps));
+        const passphrase = window.prompt('Create a backup passphrase (at least 12 characters). It is never sent to J.A.R.V.I.S.');
+        if (!passphrase) return;
+        if (passphrase.length < 12 || passphrase.length > 256) {
+          showToast('Backup passphrase must be 12 to 256 characters.', 'error');
+          return;
+        }
+        const confirmation = window.prompt('Re-enter the backup passphrase to confirm it.');
+        if (confirmation !== passphrase) {
+          showToast('Passphrases did not match. No backup was created.', 'error');
+          return;
+        }
+        if (!workspaceReady || workspaceNamespace !== targetNamespace) {
+          showToast('Workspace changed during backup setup. No data was exported.', 'error');
+          return;
+        }
+        const envelope = await createEncryptedWorkspaceBackup(snapshot, passphrase);
         realDownloadOrShareFile('jarvis_workspace_backup.encrypted.json', JSON.stringify(envelope, null, 2), 'application/json;charset=utf-8');
         showToast('Encrypted workspace backup created. Keep the passphrase separate; it cannot be recovered.');
       } catch (error) {
@@ -3617,6 +3623,7 @@
         e.target.value = '';
         return;
       }
+      const targetNamespace = workspaceNamespace;
       const reader = new FileReader();
       reader.onload = async (ev) => {
         try {
@@ -3630,8 +3637,8 @@
             if (!window.confirm('This is an unencrypted legacy backup. Anyone who can read the file can see its contents. Import it anyway?')) return;
             restored = parsed;
           }
-          if (!workspaceReady || !workspaceNamespace) {
-            showToast('Sign in or open the guest workspace before importing data.', 'error');
+          if (!workspaceReady || !workspaceNamespace || workspaceNamespace !== targetNamespace) {
+            showToast('Workspace changed or is locked. No backup data was imported.', 'error');
             return;
           }
           await workspaceWriteQueue;
