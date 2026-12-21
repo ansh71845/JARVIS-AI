@@ -58,6 +58,11 @@ test('sign-out locks account workspace before opening the separate guest workspa
   assert.match(app, /Account data is locked/);
   assert.match(app, /messagesContainer\.replaceChildren\(\)/);
   assert.match(app, /state\.location = \{ city: '', lat: null, lon: null, country: '' \}/);
+  assert.match(app, /Object\.keys\(contactDirectory\)\.forEach\(name => delete contactDirectory\[name\]\)/);
+  assert.match(app, /renderNeuralMemories\(\)/);
+  assert.match(app, /renderCustomMacros\(\)/);
+  assert.match(app, /renderUserContactsList\(\)/);
+  assert.match(app, /const notesArea = document\.getElementById\('lab-notes-area'\)/);
 });
 
 test('privacy policy documents local-only encryption boundaries and no cross-device sync', () => {
