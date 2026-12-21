@@ -1944,7 +1944,11 @@
       const nativeStorage = getJarvisSecureStorage();
       if (nativeStorage) {
         const stored = await nativeStorage.get({ key: SUPABASE_REFRESH_STORAGE_KEY });
-        if (typeof stored?.value === 'string' && stored.value) return stored.value;
+        if (typeof stored?.value === 'string' && stored.value) {
+          try { localStorage.removeItem(SUPABASE_REFRESH_STORAGE_KEY); }
+          catch (_) { throw new Error('The legacy plaintext sign-in token could not be removed from browser storage.'); }
+          return stored.value;
+        }
         // One-time migration from the earlier plaintext WebView localStorage key.
         let legacy = '';
         try { legacy = localStorage.getItem(SUPABASE_REFRESH_STORAGE_KEY) || ''; } catch (_) {}
@@ -1963,7 +1967,11 @@
       if (encryptedTokenExists) {
         try {
           const encryptedToken = await readEncryptedWorkspace('auth_refresh_token');
-          if (typeof encryptedToken === 'string' && encryptedToken) return encryptedToken;
+          if (typeof encryptedToken === 'string' && encryptedToken) {
+            try { localStorage.removeItem(SUPABASE_REFRESH_STORAGE_KEY); }
+            catch (_) { throw new Error('The legacy plaintext sign-in token could not be removed from browser storage.'); }
+            return encryptedToken;
+          }
         } catch (error) {
           // If a legacy plaintext token is still present, use it only to complete migration.
           let legacyToken = '';
