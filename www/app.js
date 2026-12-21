@@ -1849,7 +1849,9 @@
         return false;
       }
       await setJarvisSession(data);
-      updateJarvisAccountState(true, 'Session restored. You can continue using J.A.R.V.I.S.');
+      updateJarvisAccountState(true, workspaceReady
+        ? 'Session restored. Your private account workspace is open.'
+        : 'Session restored, but private workspace storage is unavailable. Account data remains locked.');
       return true;
     }
 
@@ -1930,8 +1932,10 @@
     signOutButton?.addEventListener('click', async () => {
       const token = supabaseAccessToken;
       await clearJarvisSession();
-      await openGuestWorkspace();
-      updateJarvisAccountState(false, 'Signed out. Account data is locked; the separate guest workspace is active.');
+      const guestOpened = await openGuestWorkspace();
+      updateJarvisAccountState(false, guestOpened
+        ? 'Signed out. Account data is locked; the separate guest workspace is active.'
+        : 'Signed out. Account data is locked, but guest storage could not be opened.');
       if (token) {
         try {
           await fetch(SUPABASE_URL + '/auth/v1/logout', {
@@ -1969,8 +1973,10 @@
         await clearJarvisSession();
         if (authPassword) authPassword.value = '';
         if (authEmail) authEmail.value = '';
-        await openGuestWorkspace();
-        updateJarvisAccountState(false, 'Account deleted. Its encrypted local workspace remains stored separately; guest workspace is active.');
+        const guestOpened = await openGuestWorkspace();
+        updateJarvisAccountState(false, guestOpened
+          ? 'Account deleted. Its encrypted local workspace remains stored separately; guest workspace is active.'
+          : 'Account deleted. Its encrypted local workspace remains stored separately; guest storage could not be opened.');
       } catch (error) {
         updateJarvisAccountState(true, error.message || 'Account deletion failed. Your session remains active.');
       } finally {
