@@ -3658,6 +3658,7 @@
           renderCustomMacros();
           renderNeuralMemories();
           renderUserContactsList();
+          await autoDetectVisitorLocation(false);
           playHudSound('confirm');
           showToast('Workspace backup restored into the currently open encrypted workspace.');
         } catch (error) {
