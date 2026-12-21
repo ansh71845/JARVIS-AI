@@ -79,6 +79,18 @@ test('manual location and command history no longer persist in plaintext local s
   assert.match(app, /syncCommandHistoryFromWorkspace\(\)/);
 });
 
+test('workspace backups are encrypted and legacy plaintext imports require explicit confirmation', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  const policy = fs.readFileSync('www/privacy.html', 'utf8');
+  assert.match(app, /PBKDF2-SHA256/);
+  assert.match(app, /iterations: BACKUP_KDF_ITERATIONS/);
+  assert.match(app, /name: 'AES-GCM'/);
+  assert.match(app, /This is an unencrypted legacy backup/);
+  assert.doesNotMatch(app, /jarvis_workspace_backup\.json', jsonStr/);
+  assert.match(policy, /Workspace backup exports are encrypted with AES-GCM/i);
+  assert.match(policy, /passphrase is processed locally/i);
+});
+
 test('privacy policy documents local-only encryption boundaries and no cross-device sync', () => {
   const policy = fs.readFileSync('www/privacy.html', 'utf8');
   assert.match(policy, /Android Keystore-backed key/i);
