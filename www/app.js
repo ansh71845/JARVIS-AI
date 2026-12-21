@@ -197,6 +197,11 @@
       workspaceReady = false;
       workspaceNamespace = '';
       state.connectedApps = emptyWorkspace();
+      // Clear account-scoped chat and location context as well as the saved workspace.
+      geminiSessionTurns = [];
+      if (messagesContainer) messagesContainer.replaceChildren();
+      if (commandInput) commandInput.value = '';
+      state.location = { city: '', lat: null, lon: null, country: '' };
       renderConnectedLists();
     }
 
