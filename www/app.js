@@ -3551,11 +3551,6 @@
       }
     }
 
-    document.getElementById('export-json-btn').addEventListener('click', () => {
-      playHudSound('confirm');
-      exportEncryptedWorkspaceBackup();
-    });
-
     document.getElementById('import-json-input').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
