@@ -469,9 +469,12 @@
         }
       });
       clone.querySelectorAll('input').forEach(input => {
-        input.removeAttribute('value');
-        input.checked = false;
-        input.removeAttribute('checked');
+        const type = String(input.getAttribute('type') || 'text').toLowerCase();
+        if (!['button', 'submit', 'reset', 'image'].includes(type)) input.removeAttribute('value');
+        if (type === 'checkbox' || type === 'radio') {
+          input.checked = false;
+          input.removeAttribute('checked');
+        }
       });
       clone.querySelectorAll('textarea').forEach(area => {
         area.textContent = '';
