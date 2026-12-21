@@ -41,13 +41,15 @@ test('web workspace uses AES-GCM with a non-extractable IndexedDB key and namesp
 
 test('legacy plaintext workspace migrates to guest only after encrypted write succeeds', () => {
   const app = fs.readFileSync('www/app.js', 'utf8');
-  const migrationStart = app.indexOf("if (!saved && namespace === 'guest')");
-  const migrationEnd = app.indexOf("saved = legacy;", migrationStart) + "saved = legacy;".length;
+  const migrationStart = app.indexOf("async function migrateLegacyDeviceDataToGuest()");
+  const migrationEnd = app.indexOf("function lockWorkspace()", migrationStart);
   const migration = app.slice(migrationStart, migrationEnd);
   assert.match(migration, /localStorage\.getItem\(LEGACY_WORKSPACE_KEY\)/);
-  assert.match(migration, /await writeEncryptedWorkspace\(namespace, legacy\)/);
-  assert.ok(migration.indexOf('await writeEncryptedWorkspace') < migration.indexOf('localStorage.removeItem(LEGACY_WORKSPACE_KEY)'));
-  assert.match(app, /original unencrypted data remains on this device/);
+  assert.match(migration, /localStorage\.getItem\(LEGACY_LOCATION_KEY\)/);
+  assert.match(migration, /localStorage\.getItem\(LEGACY_COMMAND_HISTORY_KEY\)/);
+  assert.match(migration, /await writeEncryptedWorkspace\('guest', merged\)/);
+  assert.ok(migration.indexOf("await writeEncryptedWorkspace('guest', merged)") < migration.indexOf('localStorage.removeItem(LEGACY_WORKSPACE_KEY)'));
+  assert.match(app, /original unencrypted records remain on this device/);
 });
 
 test('sign-out locks account workspace before opening the separate guest workspace', () => {
