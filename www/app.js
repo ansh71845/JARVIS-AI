@@ -55,7 +55,9 @@
     // =========================================================================
     // PERSISTENT APPLICATION STATE (LOCALSTORAGE WRAPPED IN TRY/CATCH)
     // =========================================================================
-    const defaultApps = { calendar: [], emails: [], tasks: [], notes: '', memories: [], macros: [], userContacts: [] };
+    const LEGACY_LOCATION_KEY = 'jarvis_manual_location_v2';
+    const LEGACY_COMMAND_HISTORY_KEY = 'jarvis_cmd_history_v1';
+    const defaultApps = { calendar: [], emails: [], tasks: [], notes: '', memories: [], macros: [], userContacts: [], location: null, commandHistory: [] };
 
     // Workspace data is locked until a guest or authenticated account namespace is opened.
     // Android uses the native Keystore-backed plugin; browsers use a non-extractable WebCrypto
@@ -84,7 +86,14 @@
         notes: typeof value.notes === 'string' ? value.notes : '',
         memories: Array.isArray(value.memories) ? value.memories : [],
         macros: Array.isArray(value.macros) ? value.macros : [],
-        userContacts: Array.isArray(value.userContacts) ? value.userContacts : []
+        userContacts: Array.isArray(value.userContacts) ? value.userContacts : [],
+        location: value.location && typeof value.location === 'object' &&
+          Number.isFinite(Number(value.location.lat)) && Number.isFinite(Number(value.location.lon))
+          ? { city: String(value.location.city || ''), lat: Number(value.location.lat), lon: Number(value.location.lon), country: String(value.location.country || '') }
+          : null,
+        commandHistory: Array.isArray(value.commandHistory)
+          ? value.commandHistory.filter(item => typeof item === 'string' && item.trim()).slice(-100)
+          : []
       };
     }
 
@@ -192,6 +201,73 @@
       localStorage.setItem(WORKSPACE_CIPHER_PREFIX + namespace, bytesToBase64(packed));
     }
 
+    async function migrateLegacyDeviceDataToGuest() {
+      let legacyWorkspaceRaw = '';
+      let legacyLocationRaw = '';
+      let legacyHistoryRaw = '';
+      try {
+        legacyWorkspaceRaw = localStorage.getItem(LEGACY_WORKSPACE_KEY) || '';
+        legacyLocationRaw = localStorage.getItem(LEGACY_LOCATION_KEY) || '';
+        legacyHistoryRaw = localStorage.getItem(LEGACY_COMMAND_HISTORY_KEY) || '';
+      } catch (_) {
+        throw new Error('Legacy local data could not be read. Existing records were left untouched.');
+      }
+      if (!legacyWorkspaceRaw && !legacyLocationRaw && !legacyHistoryRaw) return;
+
+      let legacy = emptyWorkspace();
+      try {
+        if (legacyWorkspaceRaw) legacy = normalizeWorkspace(JSON.parse(legacyWorkspaceRaw));
+        if (legacyLocationRaw) {
+          const location = JSON.parse(legacyLocationRaw);
+          if (location && typeof location.city === 'string' &&
+              Number.isFinite(Number(location.lat)) && Number.isFinite(Number(location.lon))) {
+            legacy.location = {
+              city: location.city,
+              lat: Number(location.lat),
+              lon: Number(location.lon),
+              country: String(location.country || '')
+            };
+          }
+        }
+        if (legacyHistoryRaw) {
+          const history = JSON.parse(legacyHistoryRaw);
+          if (Array.isArray(history)) legacy.commandHistory = history
+            .filter(item => typeof item === 'string' && item.trim()).slice(-100);
+        }
+      } catch (_) {
+        throw new Error('Legacy data migration stopped safely. The original unencrypted records remain on this device.');
+      }
+
+      const existingGuestRaw = await readEncryptedWorkspace('guest');
+      const existingGuest = existingGuestRaw ? normalizeWorkspace(existingGuestRaw) : emptyWorkspace();
+      const merged = { ...legacy, ...existingGuest };
+      for (const field of ['calendar', 'emails', 'tasks', 'memories', 'macros', 'userContacts']) {
+        const combined = new Map();
+        for (const item of [...legacy[field], ...existingGuest[field]]) {
+          const key = item && item.id !== undefined && item.id !== null
+            ? String(item.id)
+            : JSON.stringify(item);
+          combined.set(key, item);
+        }
+        merged[field] = Array.from(combined.values());
+      }
+      merged.notes = legacy.notes && existingGuest.notes && legacy.notes !== existingGuest.notes
+        ? legacy.notes + '\n\n' + existingGuest.notes
+        : (existingGuest.notes || legacy.notes);
+      merged.location = existingGuest.location || legacy.location || null;
+      merged.commandHistory = Array.from(new Set([...legacy.commandHistory, ...existingGuest.commandHistory])).slice(-100);
+
+      // Commit every legacy field into the encrypted guest namespace before removing plaintext.
+      await writeEncryptedWorkspace('guest', merged);
+      try {
+        localStorage.removeItem(LEGACY_WORKSPACE_KEY);
+        localStorage.removeItem(LEGACY_LOCATION_KEY);
+        localStorage.removeItem(LEGACY_COMMAND_HISTORY_KEY);
+      } catch (_) {
+        throw new Error('Encrypted guest migration succeeded, but an old plaintext copy could not be cleared. Do not share this browser profile until storage cleanup succeeds.');
+      }
+    }
+
     function lockWorkspace() {
       workspaceGeneration++;
       workspaceReady = false;
@@ -209,6 +285,16 @@
       });
       state.lastQueryContext = '';
       state.location = { city: '', lat: null, lon: null, country: '' };
+      const footerLocation = document.getElementById('footer-location-readout');
+      const footerLocationMeta = document.getElementById('footer-location-meta');
+      const environmentCity = document.getElementById('env-city');
+      const globeLocation = document.getElementById('globe-loc-label');
+      const locationStatus = document.getElementById('loc-status-readout');
+      if (footerLocation) footerLocation.textContent = 'Location not set';
+      if (footerLocationMeta) footerLocationMeta.textContent = 'Select a location to enable local weather';
+      if (environmentCity) environmentCity.textContent = 'LOCATION NOT SET';
+      if (globeLocation) globeLocation.textContent = 'NO LOCATION';
+      if (locationStatus) locationStatus.textContent = 'Location data cleared when the workspace was locked.';
       if (typeof contactDirectory !== 'undefined') {
         Object.keys(contactDirectory).forEach(name => delete contactDirectory[name]);
       }
@@ -225,26 +311,15 @@
       state.connectedApps = emptyWorkspace();
       renderConnectedLists();
       try {
-        let saved = await readEncryptedWorkspace(namespace);
+        await migrateLegacyDeviceDataToGuest();
         if (generation !== workspaceGeneration) return false;
-        if (!saved && namespace === 'guest') {
-          let legacy = null;
-          try {
-            const rawLegacy = localStorage.getItem(LEGACY_WORKSPACE_KEY);
-            if (rawLegacy) legacy = normalizeWorkspace(JSON.parse(rawLegacy));
-          } catch (error) {
-            throw new Error('Legacy workspace migration stopped safely. The original unencrypted data remains on this device.');
-          }
-          if (legacy) {
-            // Commit encrypted data first. Remove plaintext only after the encrypted write succeeds.
-            await writeEncryptedWorkspace(namespace, legacy);
-            if (generation !== workspaceGeneration) return false;
-            localStorage.removeItem(LEGACY_WORKSPACE_KEY);
-            saved = legacy;
-          }
-        }
+        const saved = await readEncryptedWorkspace(namespace);
         if (generation !== workspaceGeneration) return false;
         state.connectedApps = saved ? normalizeWorkspace(saved) : emptyWorkspace();
+        state.location = state.connectedApps.location
+          ? { ...state.connectedApps.location }
+          : { city: '', lat: null, lon: null, country: '' };
+        if (typeof syncCommandHistoryFromWorkspace === 'function') syncCommandHistoryFromWorkspace();
         workspaceNamespace = namespace;
         workspaceReady = true;
         workspaceSaveErrorShown = false;
@@ -252,6 +327,7 @@
         if (typeof renderNeuralMemories === 'function') renderNeuralMemories();
         if (typeof renderCustomMacros === 'function') renderCustomMacros();
         if (typeof renderUserContactsList === 'function') renderUserContactsList();
+        if (typeof autoDetectVisitorLocation === 'function') await autoDetectVisitorLocation(false);
         return true;
       } catch (error) {
         if (generation === workspaceGeneration) {
@@ -3542,7 +3618,12 @@
         locReadoutEl.textContent = '[' + sourceTag + '] ' + labelStr + ' (' + coordinateLabel + ')' + accuracyLabel + sessionLabel;
       }
       if (saveManual) {
-        try { localStorage.setItem('jarvis_manual_location_v2', JSON.stringify(state.location)); } catch (e) {}
+        if (!workspaceReady || !workspaceNamespace) {
+          showToast('Open a private workspace before saving a location.', 'error');
+          return false;
+        }
+        state.connectedApps.location = { ...state.location };
+        saveAppsState();
       }
       await fetchLiveWeather();
       return true;
@@ -3589,17 +3670,11 @@
       const footerLocationMeta = document.getElementById('footer-location-meta');
 
       if (!forceGpsPrompt) {
-        try {
-          const saved = localStorage.getItem('jarvis_manual_location_v2');
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            if (parsed && parsed.city && parsed.lat !== null && parsed.lon !== null &&
-                Number.isFinite(Number(parsed.lat)) && Number.isFinite(Number(parsed.lon))) {
-              await syncLocationAndWeather(parsed.city, Number(parsed.lat), Number(parsed.lon), parsed.country || '', 'SAVED CITY', false);
-              return true;
-            }
-          }
-        } catch (error) {}
+        const saved = state.connectedApps.location;
+        if (saved?.city && Number.isFinite(Number(saved.lat)) && Number.isFinite(Number(saved.lon))) {
+          await syncLocationAndWeather(saved.city, Number(saved.lat), Number(saved.lon), saved.country || '', 'SAVED CITY', false);
+          return true;
+        }
 
         let gpsConsent = false;
         try { gpsConsent = localStorage.getItem('jarvis_gps_consent_v1') === 'true'; } catch (error) {}
@@ -3709,7 +3784,7 @@
       if (ok) input.value = '';
     });
     // Restore only a city the user previously selected; never prompt for GPS on page load.
-    autoDetectVisitorLocation(false);
+    // Location restoration runs only after the correct encrypted workspace has opened.
 
     // --- INTERACTIVE 3D HOLOGRAPHIC CAD INSPECTOR (holo3dCanvas) ---
     const holo3dCanvas = document.getElementById('holo3dCanvas');
@@ -6778,20 +6853,17 @@
     }
 
     // 5. ABDULBASIT ARCHER UP/DOWN COMMAND HISTORY NAVIGATION (`ArrowUp` / `ArrowDown`)
-    let archerCmdHistory = [];
-    try {
-      archerCmdHistory = JSON.parse(localStorage.getItem('jarvis_cmd_history_v1') || '[]');
-    } catch (e) { archerCmdHistory = []; }
-    if (archerCmdHistory.length === 0) {
-      archerCmdHistory = [
-        'set timer for 30 seconds',
-        'weather in Surat',
-        'calculate 256 * 16',
-        'Run full system diagnostic',
-        'Search Artificial Intelligence'
-      ];
-    }
+    let archerCmdHistory = Array.isArray(state.connectedApps.commandHistory)
+      ? state.connectedApps.commandHistory.slice(-100)
+      : [];
     let archerHistoryIdx = archerCmdHistory.length;
+
+    function syncCommandHistoryFromWorkspace() {
+      archerCmdHistory = Array.isArray(state.connectedApps.commandHistory)
+        ? state.connectedApps.commandHistory.slice(-100)
+        : [];
+      archerHistoryIdx = archerCmdHistory.length;
+    }
 
     const cmdInputEl = document.getElementById('command-input');
     if (cmdInputEl) {
@@ -6821,7 +6893,8 @@
       if (archerCmdHistory[archerCmdHistory.length - 1] !== clean) {
         archerCmdHistory.push(clean);
         if (archerCmdHistory.length > 100) archerCmdHistory.shift();
-        try { localStorage.setItem('jarvis_cmd_history_v1', JSON.stringify(archerCmdHistory)); } catch (e) {}
+        state.connectedApps.commandHistory = archerCmdHistory.slice(-100);
+        saveAppsState();
       }
       archerHistoryIdx = archerCmdHistory.length;
     }
