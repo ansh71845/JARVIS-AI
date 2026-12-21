@@ -41,7 +41,9 @@ test('web workspace uses AES-GCM with a non-extractable IndexedDB key and namesp
 
 test('legacy plaintext workspace migrates to guest only after encrypted write succeeds', () => {
   const app = fs.readFileSync('www/app.js', 'utf8');
-  const migration = app.slice(app.indexOf("if (!saved && namespace === 'guest')"), app.indexOf("if (generation !== workspaceGeneration) return false;", app.indexOf("if (!saved && namespace === 'guest')") + 1));
+  const migrationStart = app.indexOf("if (!saved && namespace === 'guest')");
+  const migrationEnd = app.indexOf("saved = legacy;", migrationStart) + "saved = legacy;".length;
+  const migration = app.slice(migrationStart, migrationEnd);
   assert.match(migration, /localStorage\.getItem\(LEGACY_WORKSPACE_KEY\)/);
   assert.match(migration, /await writeEncryptedWorkspace\(namespace, legacy\)/);
   assert.ok(migration.indexOf('await writeEncryptedWorkspace') < migration.indexOf('localStorage.removeItem(LEGACY_WORKSPACE_KEY)'));
