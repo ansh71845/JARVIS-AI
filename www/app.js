@@ -487,7 +487,7 @@
       clone.querySelectorAll('[contenteditable="true"]').forEach(node => node.replaceChildren());
       const accountState = clone.querySelector('#jarvis-account-state');
       if (accountState) accountState.textContent = 'NOT SIGNED IN';
-      return '<!DOCTYPE html>\\n' + clone.outerHTML;
+      return '<!DOCTYPE html>\n' + clone.outerHTML;
     }
 
     // --- LIVE CLOCK & REFLECTIVE DISPLAY ---
