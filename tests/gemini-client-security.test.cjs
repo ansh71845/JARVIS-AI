@@ -36,7 +36,7 @@ test('Gemini bridge status distinguishes configured primary from actual per-repl
 test('privacy disclosures accurately describe local storage and the persistent refresh token',()=>{
   const p=fs.readFileSync('www/privacy.html','utf8');
   const h=fs.readFileSync('www/index.html','utf8');
-  assert.match(p,/refresh token is currently stored in browser\/app local storage/i);
+  assert.match(p,/on Android, the rotating Supabase refresh token is encrypted with AES-GCM/i);
   assert.match(p,/not encrypted by this app/i);
   assert.match(p,/up to eight recent conversation messages/i);
   assert.match(h,/refresh token is encrypted with Android Keystore/i);
