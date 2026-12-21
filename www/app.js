@@ -197,12 +197,25 @@
       workspaceReady = false;
       workspaceNamespace = '';
       state.connectedApps = emptyWorkspace();
-      // Clear account-scoped chat and location context as well as the saved workspace.
+      // Clear account-scoped chat, contacts, memories, forms, and location context.
       geminiSessionTurns = [];
       if (messagesContainer) messagesContainer.replaceChildren();
       if (commandInput) commandInput.value = '';
+      const notesArea = document.getElementById('lab-notes-area');
+      if (notesArea) notesArea.value = '';
+      ['custom-contact-name', 'custom-contact-phone', 'macro-trigger-input', 'macro-action-input'].forEach(id => {
+        const input = document.getElementById(id);
+        if (input) input.value = '';
+      });
+      state.lastQueryContext = '';
       state.location = { city: '', lat: null, lon: null, country: '' };
+      if (typeof contactDirectory !== 'undefined') {
+        Object.keys(contactDirectory).forEach(name => delete contactDirectory[name]);
+      }
       renderConnectedLists();
+      if (typeof renderNeuralMemories === 'function') renderNeuralMemories();
+      if (typeof renderCustomMacros === 'function') renderCustomMacros();
+      if (typeof renderUserContactsList === 'function') renderUserContactsList();
     }
 
     async function openWorkspace(namespace) {
@@ -236,6 +249,9 @@
         workspaceReady = true;
         workspaceSaveErrorShown = false;
         renderConnectedLists();
+        if (typeof renderNeuralMemories === 'function') renderNeuralMemories();
+        if (typeof renderCustomMacros === 'function') renderCustomMacros();
+        if (typeof renderUserContactsList === 'function') renderUserContactsList();
         return true;
       } catch (error) {
         if (generation === workspaceGeneration) {
