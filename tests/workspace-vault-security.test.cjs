@@ -16,7 +16,7 @@ test('account workspace opens only after a verified Supabase user identity is pr
   const app = fs.readFileSync('www/app.js', 'utf8');
   assert.match(app, /session\.user\?\.id/);
   assert.match(app, /openAccountWorkspace\(supabaseUserId\)/);
-  assert.match(app, /return openWorkspace\\('user_' \\+ userId\\)/);
+  assert.ok(app.includes("return openWorkspace('user_' + userId);"));
   assert.match(app, /await workspaceWriteQueue;[\s\S]*?lockWorkspace\(\);[\s\S]*?await persistJarvisRefreshToken/);
   assert.match(app, /async function clearJarvisSession\(\) \{\s*await workspaceWriteQueue;\s*lockWorkspace\(\)/);
 });
