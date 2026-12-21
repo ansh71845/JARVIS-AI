@@ -259,7 +259,13 @@
 
     function saveAppsState() {
       renderConnectedLists();
-      if (!workspaceReady || !workspaceNamespace) return;
+      if (!workspaceReady || !workspaceNamespace) {
+        if (!workspaceSaveErrorShown) {
+          workspaceSaveErrorShown = true;
+          showToast('Private workspace is still locked. Wait for sign-in or guest storage to finish opening.', 'error');
+        }
+        return;
+      }
       const namespace = workspaceNamespace;
       const snapshot = JSON.parse(JSON.stringify(state.connectedApps));
       workspaceWriteQueue = workspaceWriteQueue
@@ -1756,6 +1762,7 @@
     let supabaseUserId = '';
 
     async function clearJarvisSession() {
+      await workspaceWriteQueue;
       lockWorkspace();
       supabaseUserId = '';
       supabaseAccessToken = '';
@@ -1775,6 +1782,8 @@
         throw new Error('The authentication service did not return a verified account identity and renewable session.');
       }
       const nextUserId = session.user.id;
+      // Finish the previous namespace's queued save before clearing it from memory.
+      await workspaceWriteQueue;
       // Never leave the previous account's workspace in memory while switching identities.
       lockWorkspace();
       await persistJarvisRefreshToken(session.refresh_token);
