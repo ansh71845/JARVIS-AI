@@ -3461,40 +3461,143 @@
       executeProtocol('lockdown');
     });
 
-    // --- JSON SNAPSHOT EXPORT / IMPORT ---
+    // --- ENCRYPTED JSON SNAPSHOT EXPORT / IMPORT ---
+    const BACKUP_KDF_ITERATIONS = 310000;
+    const BACKUP_AAD = 'JARVIS_WORKSPACE_BACKUP:v1';
+
+    async function deriveWorkspaceBackupKey(passphrase, salt) {
+      const material = await crypto.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(passphrase),
+        'PBKDF2',
+        false,
+        ['deriveKey']
+      );
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: BACKUP_KDF_ITERATIONS, hash: 'SHA-256' },
+        material,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    }
+
+    async function createEncryptedWorkspaceBackup(value, passphrase) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveWorkspaceBackupKey(passphrase, salt);
+      const cipherText = await crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(BACKUP_AAD) },
+        key,
+        new TextEncoder().encode(JSON.stringify(value))
+      );
+      return {
+        format: 'JARVIS_WORKSPACE_BACKUP',
+        version: 1,
+        kdf: 'PBKDF2-SHA256',
+        iterations: BACKUP_KDF_ITERATIONS,
+        salt: bytesToBase64(salt),
+        iv: bytesToBase64(iv),
+        ciphertext: bytesToBase64(new Uint8Array(cipherText))
+      };
+    }
+
+    async function openEncryptedWorkspaceBackup(envelope, passphrase) {
+      if (!envelope || envelope.format !== 'JARVIS_WORKSPACE_BACKUP' ||
+          envelope.version !== 1 || envelope.kdf !== 'PBKDF2-SHA256' ||
+          envelope.iterations !== BACKUP_KDF_ITERATIONS ||
+          typeof envelope.salt !== 'string' || typeof envelope.iv !== 'string' ||
+          typeof envelope.ciphertext !== 'string') {
+        throw new Error('Unsupported or invalid encrypted backup format.');
+      }
+      const salt = base64ToBytes(envelope.salt);
+      const iv = base64ToBytes(envelope.iv);
+      const cipherText = base64ToBytes(envelope.ciphertext);
+      if (salt.length !== 16 || iv.length !== 12 || cipherText.length < 16) {
+        throw new Error('Encrypted backup is incomplete or malformed.');
+      }
+      const key = await deriveWorkspaceBackupKey(passphrase, salt);
+      const plain = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(BACKUP_AAD) },
+        key,
+        cipherText
+      );
+      return JSON.parse(new TextDecoder().decode(plain));
+    }
+
+    async function exportEncryptedWorkspaceBackup() {
+      if (!workspaceReady || !workspaceNamespace) {
+        showToast('Open a private workspace before exporting a backup.', 'error');
+        return;
+      }
+      const passphrase = window.prompt('Create a backup passphrase (at least 12 characters). It is never sent to J.A.R.V.I.S.');
+      if (!passphrase) return;
+      if (passphrase.length < 12 || passphrase.length > 256) {
+        showToast('Backup passphrase must be 12 to 256 characters.', 'error');
+        return;
+      }
+      const confirmation = window.prompt('Re-enter the backup passphrase to confirm it.');
+      if (confirmation !== passphrase) {
+        showToast('Passphrases did not match. No backup was created.', 'error');
+        return;
+      }
+      try {
+        await workspaceWriteQueue;
+        const envelope = await createEncryptedWorkspaceBackup(state.connectedApps, passphrase);
+        realDownloadOrShareFile('jarvis_workspace_backup.encrypted.json', JSON.stringify(envelope, null, 2), 'application/json;charset=utf-8');
+        showToast('Encrypted workspace backup created. Keep the passphrase separate; it cannot be recovered.');
+      } catch (error) {
+        showToast(error.message || 'Encrypted backup could not be created.', 'error');
+      }
+    }
+
     document.getElementById('export-json-btn').addEventListener('click', () => {
       playHudSound('confirm');
-      const payload = JSON.stringify(state.connectedApps, null, 2);
-      const blob = new Blob([payload], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'jarvis_workspace_backup.json';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('Workspace Snapshot Exported (.JSON)');
+      exportEncryptedWorkspaceBackup();
     });
 
     document.getElementById('import-json-input').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('Backup file exceeds the 10 MiB import limit.', 'error');
+        e.target.value = '';
+        return;
+      }
       const reader = new FileReader();
-      reader.onload = (ev) => {
+      reader.onload = async (ev) => {
         try {
           const parsed = JSON.parse(ev.target.result);
-          if (parsed && Array.isArray(parsed.calendar) && Array.isArray(parsed.tasks)) {
-            state.connectedApps = parsed;
-            saveAppsState();
-            renderCustomMacros();
-            playHudSound('confirm');
-            showToast('Workspace Snapshot Restored!');
+          let restored;
+          if (parsed?.format === 'JARVIS_WORKSPACE_BACKUP') {
+            const passphrase = window.prompt('Enter the backup passphrase. It is checked locally and is never sent to a server.');
+            if (!passphrase) return;
+            restored = await openEncryptedWorkspaceBackup(parsed, passphrase);
           } else {
-            showToast('Invalid JSON backup structure.');
+            if (!window.confirm('This is an unencrypted legacy backup. Anyone who can read the file can see its contents. Import it anyway?')) return;
+            restored = parsed;
           }
-        } catch (err) {
-          showToast('Failed to parse JSON file.');
+          if (!workspaceReady || !workspaceNamespace) {
+            showToast('Sign in or open the guest workspace before importing data.', 'error');
+            return;
+          }
+          await workspaceWriteQueue;
+          state.connectedApps = normalizeWorkspace(restored);
+          state.location = state.connectedApps.location || { city: '', lat: null, lon: null, country: '' };
+          syncCommandHistoryFromWorkspace();
+          saveAppsState();
+          renderConnectedLists();
+          renderCustomMacros();
+          renderNeuralMemories();
+          renderUserContactsList();
+          playHudSound('confirm');
+          showToast('Workspace backup restored into the currently open encrypted workspace.');
+        } catch (error) {
+          showToast(error?.name === 'OperationError'
+            ? 'Backup could not be decrypted. Check the passphrase or file integrity.'
+            : (error.message || 'Backup could not be imported.'), 'error');
+        } finally {
+          e.target.value = '';
         }
       };
       reader.readAsText(file);
@@ -6393,8 +6496,7 @@
     if (expJsonBtn) {
       expJsonBtn.onclick = (e) => {
         e.stopPropagation();
-        const jsonStr = JSON.stringify(state.connectedApps, null, 2);
-        realDownloadOrShareFile('jarvis_workspace_backup.json', jsonStr, 'application/json;charset=utf-8');
+        exportEncryptedWorkspaceBackup();
       };
     }
 
