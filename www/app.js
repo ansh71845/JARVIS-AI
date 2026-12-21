@@ -2088,6 +2088,7 @@
       const token = supabaseAccessToken;
       deleteAccountButton.disabled = true;
       if (authMessage) authMessage.textContent = 'Submitting secure account deletion request...';
+      let deletionConfirmed = false;
       try {
         const response = await fetch(SUPABASE_URL + '/functions/v1/jarvis-delete-account', {
           method: 'POST',
@@ -2099,6 +2100,7 @@
         if (!response.ok || result.deleted !== true) {
           throw new Error(result.message || 'Account deletion failed. Your account has not been confirmed deleted.');
         }
+        deletionConfirmed = true;
         await clearJarvisSession();
         if (authPassword) authPassword.value = '';
         if (authEmail) authEmail.value = '';
@@ -2107,7 +2109,12 @@
           ? 'Account deleted. Its encrypted local workspace remains stored separately; guest workspace is active.'
           : 'Account deleted. Its encrypted local workspace remains stored separately; guest storage could not be opened.');
       } catch (error) {
-        updateJarvisAccountState(true, error.message || 'Account deletion failed. Your session remains active.');
+        if (deletionConfirmed) {
+          await openGuestWorkspace();
+          updateJarvisAccountState(false, 'Account deletion was confirmed. Local saved-session cleanup needs attention: ' + (error.message || 'secure storage could not be cleared.'));
+        } else {
+          updateJarvisAccountState(true, error.message || 'Account deletion failed. Your session remains active.');
+        }
       } finally {
         deleteAccountButton.disabled = !supabaseAccessToken;
       }
