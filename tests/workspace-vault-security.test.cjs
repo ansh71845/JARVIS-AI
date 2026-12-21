@@ -67,6 +67,15 @@ test('sign-out locks account workspace before opening the separate guest workspa
   assert.match(app, /const notesArea = document\.getElementById\('lab-notes-area'\)/);
 });
 
+test('web refresh tokens are encrypted and cleanup failures are not silently ignored', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  assert.match(app, /await writeEncryptedWorkspace\('auth_refresh_token', nextToken\)/);
+  assert.match(app, /await readEncryptedWorkspace\('auth_refresh_token'\)/);
+  assert.match(app, /await persistJarvisRefreshToken\(''\)/);
+  assert.doesNotMatch(app, /localStorage\.setItem\(SUPABASE_REFRESH_STORAGE_KEY/);
+  assert.match(app, /legacy plaintext sign-in token could not be removed/i);
+});
+
 test('manual location and command history no longer persist in plaintext local storage', () => {
   const app = fs.readFileSync('www/app.js', 'utf8');
   assert.doesNotMatch(app, /localStorage\.(?:getItem|setItem)\(['"]jarvis_manual_location_v2/);
