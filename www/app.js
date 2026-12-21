@@ -1771,10 +1771,13 @@
         try { localStorage.removeItem(SUPABASE_REFRESH_STORAGE_KEY); } catch (_) {}
       } else {
         try {
-          if (nextToken) localStorage.setItem(SUPABASE_REFRESH_STORAGE_KEY, nextToken);
-          else localStorage.removeItem(SUPABASE_REFRESH_STORAGE_KEY);
+          if (nextToken) await writeEncryptedWorkspace('auth_refresh_token', nextToken);
+          else localStorage.removeItem(WORKSPACE_CIPHER_PREFIX + 'auth_refresh_token');
+          localStorage.removeItem(SUPABASE_REFRESH_STORAGE_KEY);
         } catch (_) {
-          if (nextToken) throw new Error('The browser could not persist the sign-in session.');
+          throw new Error(nextToken
+            ? 'The browser could not securely persist the sign-in session.'
+            : 'The browser could not securely clear the saved sign-in session.');
         }
       }
       supabaseRefreshToken = nextToken;
@@ -1831,8 +1834,28 @@
         }
         return '';
       }
-      try { return localStorage.getItem(SUPABASE_REFRESH_STORAGE_KEY) || ''; }
-      catch (_) { return ''; }
+      const encryptedTokenExists = (() => {
+        try { return Boolean(localStorage.getItem(WORKSPACE_CIPHER_PREFIX + 'auth_refresh_token')); }
+        catch (_) { return false; }
+      })();
+      if (encryptedTokenExists) {
+        try {
+          const encryptedToken = await readEncryptedWorkspace('auth_refresh_token');
+          if (typeof encryptedToken === 'string' && encryptedToken) return encryptedToken;
+        } catch (error) {
+          // If a legacy plaintext token is still present, use it only to complete migration.
+          let legacyToken = '';
+          try { legacyToken = localStorage.getItem(SUPABASE_REFRESH_STORAGE_KEY) || ''; } catch (_) {}
+          if (!legacyToken) throw error;
+        }
+      }
+      let legacyToken = '';
+      try { legacyToken = localStorage.getItem(SUPABASE_REFRESH_STORAGE_KEY) || ''; } catch (_) {}
+      if (!legacyToken) return '';
+      await writeEncryptedWorkspace('auth_refresh_token', legacyToken);
+      try { localStorage.removeItem(SUPABASE_REFRESH_STORAGE_KEY); }
+      catch (_) { throw new Error('The legacy sign-in token could not be removed after secure migration.'); }
+      return legacyToken;
     }
 
     async function requestSupabaseAuth(path, payload) {
