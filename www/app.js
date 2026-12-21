@@ -107,7 +107,10 @@
     const SUPABASE_URL = 'https://hweqbajbyavvtlrllatv.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_NPsdeoxVna1ynLhfAZHhFQ_HfqZyceq';
     let supabaseAccessToken = '';
+    let supabaseRefreshToken = '';
+    let supabaseSessionExpiresAt = 0;
     let geminiSessionTurns = [];
+    const SUPABASE_REFRESH_STORAGE_KEY = 'jarvis_supabase_refresh_token_v1';
     const GEMINI_HISTORY_LIMIT = 8;
     // Bound the live transcript DOM so long sessions do not accumulate hundreds of nodes.
     // Gemini context remains independently limited to the latest eight turns.
@@ -1537,6 +1540,33 @@
       if (authMessage) authMessage.textContent = message || (signedIn ? 'Authenticated for this app session.' : 'Sign in to use Gemini.');
     }
 
+    function persistJarvisRefreshToken(token) {
+      supabaseRefreshToken = typeof token === 'string' ? token : '';
+      try {
+        if (supabaseRefreshToken) localStorage.setItem(SUPABASE_REFRESH_STORAGE_KEY, supabaseRefreshToken);
+        else localStorage.removeItem(SUPABASE_REFRESH_STORAGE_KEY);
+      } catch (_) {}
+    }
+
+    function clearJarvisSession() {
+      supabaseAccessToken = '';
+      supabaseSessionExpiresAt = 0;
+      persistJarvisRefreshToken('');
+      geminiSessionTurns = [];
+    }
+
+    function setJarvisSession(session) {
+      if (!session || typeof session.access_token !== 'string' || !session.access_token ||
+          typeof session.refresh_token !== 'string' || !session.refresh_token) {
+        throw new Error('The authentication service did not return a renewable session.');
+      }
+      supabaseAccessToken = session.access_token;
+      supabaseSessionExpiresAt = Number(session.expires_at) > 0
+        ? Number(session.expires_at) * 1000
+        : Date.now() + Math.max(60, Number(session.expires_in) || 3600) * 1000;
+      persistJarvisRefreshToken(session.refresh_token);
+    }
+
     async function requestSupabaseAuth(path, payload) {
       const response = await fetch(SUPABASE_URL + '/auth/v1/' + path, {
         method: 'POST',
@@ -1551,6 +1581,52 @@
         throw new Error(String(message).slice(0, 240));
       }
       return data;
+    }
+
+    async function refreshJarvisSession(force = false) {
+      if (!supabaseRefreshToken) return false;
+      if (!force && supabaseAccessToken && supabaseSessionExpiresAt > Date.now() + 60000) return true;
+      const response = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: supabaseRefreshToken }),
+        cache: 'no-store',
+        redirect: 'error'
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        if ([400, 401, 403].includes(response.status)) {
+          clearJarvisSession();
+          updateJarvisAccountState(false, 'Your saved session expired or was revoked. Please sign in again.');
+        }
+        return false;
+      }
+      setJarvisSession(data);
+      updateJarvisAccountState(true, 'Session restored. You can continue using J.A.R.V.I.S.');
+      return true;
+    }
+
+    async function restoreJarvisSession() {
+      try { supabaseRefreshToken = localStorage.getItem(SUPABASE_REFRESH_STORAGE_KEY) || ''; }
+      catch (_) { supabaseRefreshToken = ''; }
+      if (!supabaseRefreshToken) {
+        updateJarvisAccountState(false, 'Sign in to use Gemini.');
+        return;
+      }
+      updateJarvisAccountState(false, 'Restoring your saved sign-in...');
+      try {
+        const restored = await refreshJarvisSession(true);
+        if (!restored && supabaseRefreshToken) {
+          updateJarvisAccountState(false, 'Saved sign-in found. Connect to the internet to restore your session.');
+        }
+      } catch (_) {
+        updateJarvisAccountState(false, 'Saved sign-in found. Session restoration will retry when the server is reachable.');
+      }
+    }
+
+    async function ensureJarvisSession() {
+      if (supabaseAccessToken && supabaseSessionExpiresAt > Date.now() + 60000) return true;
+      try { return await refreshJarvisSession(true); } catch (_) { return false; }
     }
 
     async function signInToJarvis(createAccount = false) {
@@ -1572,11 +1648,11 @@
           createAccount ? 'signup' : 'token?grant_type=password',
           createAccount ? { email, password } : { email, password }
         );
-        if (result.access_token) {
-          supabaseAccessToken = result.access_token;
+        if (result.access_token && result.refresh_token) {
+          setJarvisSession(result);
           geminiSessionTurns = [];
           if (authPassword) authPassword.value = '';
-          updateJarvisAccountState(true, 'Signed in. Gemini requests are protected by your daily account quota.');
+          updateJarvisAccountState(true, 'Signed in. Your session will be restored when you reopen J.A.R.V.I.S.');
         } else if (createAccount) {
           updateJarvisAccountState(false, 'Account created. Check your email to confirm the address, then sign in.');
         } else {
@@ -1593,9 +1669,8 @@
     document.getElementById('jarvis-signup-btn')?.addEventListener('click', () => signInToJarvis(true));
     signOutButton?.addEventListener('click', async () => {
       const token = supabaseAccessToken;
-      supabaseAccessToken = '';
-      geminiSessionTurns = [];
-      updateJarvisAccountState(false, 'Signed out. The session token was cleared from memory.');
+      clearJarvisSession();
+      updateJarvisAccountState(false, 'Signed out. This device session and its saved refresh token were cleared.');
       if (token) {
         try {
           await fetch(SUPABASE_URL + '/auth/v1/logout', {
@@ -1607,6 +1682,7 @@
         } catch (_) {}
       }
     });
+    restoreJarvisSession();
 
     deleteAccountButton?.addEventListener('click', async () => {
       if (!supabaseAccessToken) {
@@ -1629,8 +1705,7 @@
         if (!response.ok || result.deleted !== true) {
           throw new Error(result.message || 'Account deletion failed. Your account has not been confirmed deleted.');
         }
-        supabaseAccessToken = '';
-        geminiSessionTurns = [];
+        clearJarvisSession();
         if (authPassword) authPassword.value = '';
         if (authEmail) authEmail.value = '';
         updateJarvisAccountState(false, 'Account deleted successfully. Local workspace data on this device was not deleted.');
@@ -1671,7 +1746,7 @@
         const data = await response.json();
         if (data.configured) {
           if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: SERVER READY';
-          if (geminiServerStatus) geminiServerStatus.textContent = 'Server bridge online. Model: ' + (data.model || 'configured') + '. Conversation context remains in this page session.';
+          if (geminiServerStatus) geminiServerStatus.textContent = 'Server bridge reachable. Configured primary: ' + (data.model || 'configured') + '. Each chat reply identifies the model that actually generated it; a backup may be used if the primary times out.';
         } else {
           if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: SECRET REQUIRED';
           if (geminiServerStatus) geminiServerStatus.textContent = 'Server is reachable, but GEMINI_API_KEY is not configured as a Vercel Secret. Add it in Project Settings → Environment Variables, then redeploy.';
@@ -2059,9 +2134,14 @@
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 50000);
       try {
-        if (!supabaseAccessToken) return { text: 'Sign in to your J.A.R.V.I.S. AI account in the Gemini Server Bridge panel before using Gemini.', source: 'GEMINI SERVER // SIGN-IN REQUIRED', url: null };
+        if (!(await ensureJarvisSession())) return { text: 'Your J.A.R.V.I.S. session could not be restored. Check your connection or sign in again.', source: 'GEMINI SERVER // SIGN-IN REQUIRED', url: null };
         const history = geminiSessionTurns.slice(-GEMINI_HISTORY_LIMIT).map(turn => ({ role: turn.role, text: turn.text }));
-        const res = await fetch(GEMINI_API_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + supabaseAccessToken }, credentials: 'same-origin', cache: 'no-store', signal: controller.signal, body: JSON.stringify({ prompt: q, history }) });
+        const sendGeminiRequest = () => fetch(GEMINI_API_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + supabaseAccessToken }, credentials: 'same-origin', cache: 'no-store', signal: controller.signal, body: JSON.stringify({ prompt: q, history }) });
+        let res = await sendGeminiRequest();
+        if (res.status === 401) {
+          const refreshed = await refreshJarvisSession(true);
+          if (refreshed) res = await sendGeminiRequest();
+        }
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           const code = data?.error?.code || 'GEMINI_SERVER_ERROR';
