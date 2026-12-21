@@ -3,8 +3,8 @@
 <p align="center"><img src="assets/jarvis-mark-vii-concept.svg" alt="J.A.R.V.I.S. Mark VII concept artwork: a cyan and amber reactor-inspired command centre" width="100%" /></p>
 <p align="center"><strong>A personal AI assistant and productivity command centre for web and Android.</strong></p>
 <p align="center">
-<a href="https://github.com/ansh71845/JARVIS-AI/actions/workflows/build-android-apk.yml"><img alt="Android build workflow" src="https://github.com/ansh71845/JARVIS-AI/actions/workflows/build-android-apk.yml/badge.svg?branch=audit/jarvis-mark-vii-hardening" /></a>
-<a href="https://jarvis-ai-git-audit-jarvis-mark-vii-hardening-ansh-0328.vercel.app">Open current preview</a> · <a href="README_ANDROID_INSTALL.md">Android installation guide</a> · <a href="www/privacy.html">Privacy policy</a>
+<a href="https://github.com/ansh71845/JARVIS-AI/actions/workflows/build-android-apk.yml"><img alt="Android build workflow" src="https://github.com/ansh71845/JARVIS-AI/actions/workflows/build-android-apk.yml/badge.svg?branch=integration/jarvis-mark-vii-snapshot" /></a>
+<a href="https://github.com/ansh71845/JARVIS-AI/pull/3">Draft PR #3</a> · <a href="README_ANDROID_INSTALL.md">Android installation guide</a> · <a href="www/privacy.html">Privacy policy</a>
 </p>
 
 > **Visual note:** Images in this README are concept illustrations for the J.A.R.V.I.S. visual direction, not screenshots of the running application.
