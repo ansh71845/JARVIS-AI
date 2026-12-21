@@ -447,6 +447,46 @@
       catch (error) { return ''; }
     }
 
+    // Standalone exports must never snapshot live personal content from the current DOM.
+    function buildPrivacySafeStandaloneHtml() {
+      const clone = document.documentElement.cloneNode(true);
+      const clearSelectors = [
+        '#messages-container', '#mini-task-list', '#hub-cal-list', '#hub-mail-list',
+        '#hub-task-list', '#neural-memory-list', '#custom-macros-list',
+        '#user-contacts-list', '#live-media-results-box', '#next-event',
+        '#lab-notes-area', '#command-input', '#footer-location-readout',
+        '#footer-location-meta', '#env-city', '#globe-loc-label', '#loc-status-readout',
+        '#public-ip-readout', '#network-status', '#jarvis-auth-message'
+      ];
+      clearSelectors.forEach(selector => {
+        const node = clone.querySelector(selector);
+        if (!node) return;
+        if (node.matches('input, textarea')) {
+          node.removeAttribute('value');
+          node.textContent = '';
+        } else {
+          node.replaceChildren();
+        }
+      });
+      clone.querySelectorAll('input').forEach(input => {
+        input.removeAttribute('value');
+        input.checked = false;
+        input.removeAttribute('checked');
+      });
+      clone.querySelectorAll('textarea').forEach(area => {
+        area.textContent = '';
+        area.removeAttribute('value');
+      });
+      clone.querySelectorAll('select').forEach(select => {
+        select.selectedIndex = 0;
+        select.querySelectorAll('option').forEach(option => option.removeAttribute('selected'));
+      });
+      clone.querySelectorAll('[contenteditable="true"]').forEach(node => node.replaceChildren());
+      const accountState = clone.querySelector('#jarvis-account-state');
+      if (accountState) accountState.textContent = 'NOT SIGNED IN';
+      return '<!DOCTYPE html>\\n' + clone.outerHTML;
+    }
+
     // --- LIVE CLOCK & REFLECTIVE DISPLAY ---
     function updateClock() {
       const now = new Date();
@@ -4076,7 +4116,7 @@
     // --- 1-CLICK STANDALONE .HTML APP INSTALLER ---
     document.getElementById('download-app-btn').addEventListener('click', () => {
       playHudSound('confirm');
-      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const fullHtml = buildPrivacySafeStandaloneHtml();
       const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -6103,7 +6143,7 @@
     const copyFullHtmlBtn = document.getElementById('copy-full-html-btn');
     if (copyFullHtmlBtn) {
       copyFullHtmlBtn.addEventListener('click', () => {
-        const fullCode = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const fullCode = buildPrivacySafeStandaloneHtml();
         try {
           navigator.clipboard.writeText(fullCode);
         } catch (e) {
@@ -6497,7 +6537,7 @@
     if (dlAppBtn) {
       dlAppBtn.onclick = (e) => {
         e.stopPropagation();
-        const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const fullHtml = buildPrivacySafeStandaloneHtml();
         realDownloadOrShareFile('JARVIS_SHIELD_OS_Standalone.html', fullHtml, 'text/html;charset=utf-8');
       };
     }
@@ -6548,7 +6588,7 @@
     if (copyFullHtmlBtn) {
       copyFullHtmlBtn.onclick = (e) => {
         e.stopPropagation();
-        const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const fullHtml = buildPrivacySafeStandaloneHtml();
         realCopyTextToClipboard(fullHtml, 'FULL JARVIS HTML SOURCE CODE');
       };
     }
@@ -7469,13 +7509,13 @@
       } else {
         // In sandboxed preview iframe, explain & trigger fullscreen + standalone HTML export
         speakText('Because the live preview runs inside a sandboxed frame, tap Download Standalone HTML or open the Capacitor APK package to install J.A.R.V.I.S. onto your phone home screen.');
-        const fullSource = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const fullSource = buildPrivacySafeStandaloneHtml();
         realDownloadOrShareFile('jarvis_assistant.html', fullSource, 'text/html;charset=utf-8');
       }
     });
 
     document.getElementById('mobile-dl-standalone-btn')?.addEventListener('click', () => {
-      const fullSource = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const fullSource = buildPrivacySafeStandaloneHtml();
       realDownloadOrShareFile('jarvis_assistant.html', fullSource, 'text/html;charset=utf-8');
     });
 
