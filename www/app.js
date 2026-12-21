@@ -298,6 +298,7 @@
       if (typeof contactDirectory !== 'undefined') {
         Object.keys(contactDirectory).forEach(name => delete contactDirectory[name]);
       }
+      if (typeof syncCommandHistoryFromWorkspace === 'function') syncCommandHistoryFromWorkspace();
       renderConnectedLists();
       if (typeof renderNeuralMemories === 'function') renderNeuralMemories();
       if (typeof renderCustomMacros === 'function') renderCustomMacros();
