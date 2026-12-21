@@ -14,3 +14,32 @@ test('Gemini status distinguishes missing production API from protected Preview 
 test('Supabase sign-in persists and restores a rotating refresh token across app launches',()=>{const a=fs.readFileSync('www/app.js','utf8');assert.match(a,/SUPABASE_REFRESH_STORAGE_KEY = 'jarvis_supabase_refresh_token_v1'/);assert.match(a,/persistJarvisRefreshToken\(session\.refresh_token\)/);assert.match(a,/grant_type=refresh_token/);assert.match(a,/restoreJarvisSession\(\)/);assert.match(a,/restoreJarvisSession\(\);/);assert.match(a,/clearJarvisSession\(\)/);assert.doesNotMatch(a,/localStorage\.setItem\([^\n]*access_token/);});
 test('Gemini refreshes an expired session and retries one rejected bearer token',()=>{const a=fs.readFileSync('www/app.js','utf8');assert.match(a,/ensureJarvisSession\(\)/);assert.match(a,/if \(res\.status === 401\)/);assert.match(a,/if \(refreshed\) res = await sendGeminiRequest\(\)/);});
 test('Gemini bridge status distinguishes configured primary from actual per-reply model',()=>{const a=fs.readFileSync('www/app.js','utf8');assert.match(a,/Configured primary:/);assert.match(a,/Each chat reply identifies the model that actually generated it/);});
+
+test('privacy disclosures accurately describe local storage and the persistent refresh token',()=>{
+  const p=fs.readFileSync('www/privacy.html','utf8');
+  const h=fs.readFileSync('www/index.html','utf8');
+  assert.match(p,/refresh token is currently stored in browser\/app local storage/i);
+  assert.match(p,/not encrypted by this app/i);
+  assert.match(p,/up to eight recent conversation messages/i);
+  assert.match(h,/A refresh token is saved in app storage/i);
+});
+test('Vercel and Firebase send baseline browser security headers',()=>{
+  const v=JSON.parse(fs.readFileSync('vercel.json','utf8'));
+  const f=JSON.parse(fs.readFileSync('firebase.json','utf8'));
+  const required=['X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Permissions-Policy','Strict-Transport-Security'];
+  const vh=v.headers?.flatMap(x=>x.headers||[])||[];
+  const fh=f.hosting?.headers?.flatMap(x=>x.headers||[])||[];
+  for(const key of required){
+    assert.ok(vh.some(x=>x.key===key), 'Vercel missing '+key);
+    assert.ok(fh.some(x=>x.key===key), 'Firebase missing '+key);
+  }
+});
+test('server Gemini logs contain diagnostics only, not prompt or bearer-token fields',()=>{
+  const a=fs.readFileSync('api/gemini.mjs','utf8');
+  const edge=fs.readFileSync('supabase/functions/jarvis-gemini/index.ts','utf8');
+  for(const source of [a,edge]){
+    assert.match(source,/requestId/);
+    assert.doesNotMatch(source,/prompt:\s*(?:prompt|body\.prompt|checked\.contents)/);
+    assert.doesNotMatch(source,/authorization:\s*match\[1\]/);
+  }
+});
