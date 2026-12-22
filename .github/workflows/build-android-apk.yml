@@ -28,6 +28,13 @@ jobs:
           java-version: '17'
       - name: Install dependencies
         run: npm install
+      - name: Upload generated npm lockfile for deterministic CI
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: JARVIS-NPM-Package-Lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 1
       - name: Add Android platform
         run: npx cap add android
       - name: Generate branded JARVIS Android launcher icons
