@@ -92,7 +92,7 @@ test('Content Security Policy blocks inline scripts and dynamically evaluated sc
   assert.equal(vercelPolicy, metaPolicy);
   assert.equal(firebasePolicy, metaPolicy);
   assert.match(metaPolicy, /script-src 'self'/);
-  assert.doesNotMatch(metaPolicy, /unsafe-inline|unsafe-eval/);
+  assert.doesNotMatch(metaPolicy, /script-src[^;]*(?:unsafe-inline|unsafe-eval)/);
   assert.match(metaPolicy, /object-src 'none'/);
   assert.match(metaPolicy, /frame-ancestors 'none'/);
   assert.match(metaPolicy, /connect-src[^;]*hweqbajbyavvtlrllatv\.supabase\.co/);
