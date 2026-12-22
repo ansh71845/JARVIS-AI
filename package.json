@@ -25,12 +25,11 @@
     "@capacitor-community/speech-recognition": "6.0.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "6.2.4"
+    "@capacitor/cli": "8.7.1"
   },
   "overrides": {
-    "glob": "15.0.3",
-    "minimatch": "11.0.19",
-    "plist": "5.0.1",
-    "tar": "8.0.2"
+    "glob": "14.0.9",
+    "minimatch": "11.0.12",
+    "plist": "5.0.1"
   }
 }
