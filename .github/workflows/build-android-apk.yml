@@ -12,13 +12,16 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -36,6 +39,20 @@ jobs:
           if-no-files-found: error
       - name: Audit dependency tree for high-severity advisories
         run: npm audit --audit-level=high
+      - name: Commit verified lockfile for the integration PR
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'integration/jarvis-mark-vii-snapshot' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          TARGET_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo 'The integration branch already contains the current lockfile.'
+          else
+            git commit -m 'Commit verified npm dependency lockfile'
+            git push origin "HEAD:refs/heads/${TARGET_BRANCH}"
+          fi
       - name: Add Android platform
         run: npx cap add android
       - name: Generate branded JARVIS Android launcher icons
