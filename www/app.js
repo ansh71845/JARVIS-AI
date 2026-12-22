@@ -4688,7 +4688,7 @@
         window.removeEventListener('blur', onBlur);
         if (!didBlur && notice && noticeText && fallbackLink) {
           notice.classList.remove('hidden');
-          noticeText.innerHTML = ` <strong>${appTitle} Desktop App</strong> was not detected installed on your device (or is blocked by the browser sandbox). Running inside the <strong>JARVIS In-App Container</strong> below - or click to install ${appTitle} / open in Chrome.`;
+          noticeText.innerHTML = ` <strong>${escapeHTML(appTitle)} Desktop App</strong> was not detected installed on your device (or is blocked by the browser sandbox). Running inside the <strong>JARVIS In-App Container</strong> below - or click to install ${escapeHTML(appTitle)} / open in Chrome.`;
           fallbackLink.href = installUrl;
           fallbackLink.textContent = `INSTALL ${appTitle.toUpperCase()} / OPEN IN CHROME ↗`;
           speakText(`${appTitle} desktop executable was not detected on your system. I have opened the embedded ${appTitle} client inside Jarvis, or you can install it or open it in Google Chrome.`);
