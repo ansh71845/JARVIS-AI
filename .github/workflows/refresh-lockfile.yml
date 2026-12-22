@@ -7,6 +7,13 @@ on:
     paths:
       - package.json
       - .github/workflows/refresh-lockfile.yml
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - main
+    paths:
+      - package.json
+      - .github/workflows/refresh-lockfile.yml
   workflow_dispatch:
 
 permissions:
@@ -18,12 +25,13 @@ concurrency:
 
 jobs:
   refresh:
-    if: github.ref == 'refs/heads/integration/jarvis-mark-vii-snapshot'
+    if: github.ref == 'refs/heads/integration/jarvis-mark-vii-snapshot' || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'integration/jarvis-mark-vii-snapshot' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:
       - name: Check out integration branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           persist-credentials: true
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
