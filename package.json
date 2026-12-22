@@ -28,7 +28,7 @@
     "@capacitor/cli": "6.2.4"
   },
   "overrides": {
-    "glob": "13.0.8",
+    "glob": "15.0.3",
     "minimatch": "11.0.19",
     "plist": "5.0.1",
     "tar": "8.0.2"
