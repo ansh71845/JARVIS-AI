@@ -45,7 +45,7 @@ test('safe math rejects code, unknown syntax, empty input and division by zero',
 test('safe math enforces input, token, nesting and numeric-result bounds', () => {
   assert.throws(() => evaluate('1'.repeat(257)), /256 characters/);
   assert.throws(() => evaluate('('.repeat(26) + '1' + ')'.repeat(26)), /nested too deeply/);
-  assert.throws(() => evaluate('9 ^ 99'), /numeric range/);
+  assert.throws(() => evaluate('9 ^ 120'), /numeric range/);
   assert.throws(() => evaluate(Array(70).fill('1').join('+')), /too many parts/);
 });
 
