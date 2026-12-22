@@ -21,37 +21,6 @@ public class NativeAssistantPlugin extends Plugin {
     private final List<String> pendingSpeech = new ArrayList<>();
 
     @PluginMethod
-    public void launchApp(PluginCall call) {
-        String packageName = call.getString("packageName");
-        if (packageName == null || packageName.trim().isEmpty()) {
-            call.reject("A target Android package is required.");
-            return;
-        }
-        try {
-            Intent launchIntent = getContext().getPackageManager().getLaunchIntentForPackage(packageName);
-            if (launchIntent == null) {
-                call.reject("The requested app is not installed or is not launchable: " + packageName);
-                return;
-            }
-            launchIntent.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
-            getActivity().runOnUiThread(() -> {
-                try {
-                    getActivity().startActivity(launchIntent);
-                    JSObject result = new JSObject();
-                    result.put("launched", true);
-                    result.put("packageName", packageName);
-                    call.resolve(result);
-                } catch (Exception error) {
-                    call.reject("Android could not start " + packageName + ": " + error.getMessage());
-                }
-            });
-        } catch (Exception error) {
-            call.reject("Unable to resolve Android app: " + packageName + ": " + error.getMessage());
-        }
-    }
-
-
-    @PluginMethod
     public void openExternalApp(PluginCall call) {
         String appName = call.getString("appName");
         String nativeUri = call.getString("nativeUri");
