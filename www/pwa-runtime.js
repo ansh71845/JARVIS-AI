@@ -2,6 +2,18 @@
 (() => {
   'use strict';
 
+  if ('serviceWorker' in navigator) {
+    const isSecure = window.isSecureContext ||
+      location.hostname === 'localhost' ||
+      location.hostname === '127.0.0.1';
+    if (isSecure) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' })
+          .catch(error => console.warn('J.A.R.V.I.S. service worker registration failed:', error));
+      }, { once: true });
+    }
+  }
+
   const currentUrl = new URL(window.location.href);
   const requestedAction = currentUrl.searchParams.get('pwa_action');
   const shareId = currentUrl.searchParams.get('pwa_share_id');
