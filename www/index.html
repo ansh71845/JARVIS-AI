@@ -1777,17 +1777,18 @@ main .cad-frame p,main .cad-frame span,main .cad-frame label {
             <div id="neural-memory-list" class="space-y-1.5 flex-1 max-h-44 overflow-y-auto pr-1"></div>
           </div>
 
-          <!-- Right: Live JavaScript / Python / Math Code Execution Sandbox -->
+          <!-- Right: Restricted arithmetic calculator. It does not execute JavaScript or Python. -->
           <div class="md:col-span-6 bg-black/80 border border-amber-500/40 p-3 space-y-2 flex flex-col justify-between">
             <div class="flex items-center justify-between border-b border-amber-500/20 pb-1.5">
-              <span class="text-amber-400 font-display-hud"> STARK LIVE JS CODE SANDBOX</span>
-              <button type="button" id="run-code-btn" class="px-3 py-0.5 bg-amber-500 hover:bg-cyan-400 text-black font-display-hud font-bold text-[10px]">▶ EXECUTE CODE</button>
+              <div>
+                <span class="text-amber-400 font-display-hud"> STARK SAFE MATH PLAYGROUND</span>
+                <p class="text-[10px] text-slate-400 mt-1">Arithmetic only: +, -, *, /, %, ^, parentheses, pi and e. No scripts or app access.</p>
+              </div>
+              <button type="button" id="run-code-btn" class="px-3 py-0.5 bg-amber-500 hover:bg-cyan-400 text-black font-display-hud font-bold text-[10px]">CALCULATE</button>
             </div>
-            <textarea id="sandbox-code-input" rows="5" class="w-full p-2 bg-slate-950 border border-cyan-500/40 text-emerald-300 font-mono-hud text-xs focus:outline-none">// Write JavaScript to compute values in an isolated sandbox (no app controls):
-const thrust = [120, 340, 580].reduce((a, b) => a + b, 0);
-return `Total Repulsor Thrust: ${thrust} kN | Location: ${state.location.city}`;</textarea>
-            <div id="sandbox-code-output" class="p-2 bg-slate-950 border border-emerald-500/40 text-cyan-200 text-xs">
-              OUTPUT: Ready for execution.
+            <textarea id="sandbox-code-input" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off" class="w-full p-2 bg-slate-950 border border-cyan-500/40 text-emerald-300 font-mono-hud text-xs focus:outline-none" aria-label="Arithmetic expression">(120 + 340 + 580) / 2</textarea>
+            <div id="sandbox-code-output" class="p-2 bg-slate-950 border border-emerald-500/40 text-cyan-200 text-xs" aria-live="polite">
+              RESULT: Ready for calculation.
             </div>
           </div>
         </div>
@@ -2462,6 +2463,7 @@ You are J.A.R.V.I.S., a practical personal AI assistant. Help with research, exp
     <script src="./ad-config.js" defer></script>
     <script src="./daily-briefing.js" defer></script>
     <script src="./location-runtime.js" defer></script>
+    <script src="./safe-math.js" defer></script>
     <script src="./app.js" defer></script>
     <script src="./pwa-runtime.js" defer></script>
     <script>
