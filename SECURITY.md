@@ -23,6 +23,7 @@
 - WebCrypto/IndexedDB availability and key persistence vary by browser. Clearing site data or losing the key may make encrypted data unrecoverable.
 - Workspaces are device-local; cross-device synchronization and server-side workspace backup are not implemented.
 - Signing out does not erase local workspace data. Account deletion removes the Supabase Auth account but does not automatically erase local workspace records or data held by Google and other providers.
+- The account-deletion server flow now revokes refresh-token sessions globally before deleting the Auth user. Supabase access JWTs already issued remain valid until their expiry; refresh-token revocation is not instant access-token revocation. The quota RPC's foreign key to auth.users prevents deleted-user quota consumption after deletion.
 - Gemini prompt/context is processed by Google under the API project's applicable settings. Do not submit passwords, API keys, government identifiers, or confidential records.
 - The Vercel endpoint has a daily per-user quota, but this is not a complete abuse-prevention system. Provider/project-level quotas and platform protections remain relevant.
 - The Web Worker used by any remaining developer utility is not claimed to be a hardened sandbox for arbitrary hostile code.
@@ -30,6 +31,7 @@
 - CI tests and static scans are not a penetration test or proof that every UI control, backend setting, database policy, provider secret, or deployment is correct.
 - Supabase leaked-password protection was previously observed disabled and must be enabled in the Supabase Auth dashboard before release.
 - The package manifest combines Capacitor CLI 8.7.1 with Capacitor Android/Core 6.x. CI compiles, but this cross-major combination remains a compatibility review item and a release blocker until versions are aligned or officially verified.
+- The account-deletion Edge Function now pins @supabase/supabase-js to 2.121.0, and the Supabase deployment workflow pins the CLI to 2.122.1. The Deno/npm dependency graph still needs a committed lockfile for fully reproducible Edge Function bundles.
 - A generated package-lock.json was produced by CI but is not yet committed. Builds currently regenerate dependencies with npm install; reproducible npm ci builds remain a release blocker.
 
 ## Reporting
