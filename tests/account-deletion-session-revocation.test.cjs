@@ -17,3 +17,9 @@ test('account deletion revokes refresh sessions globally before deleting the use
 test('account deletion documents that already-issued access JWTs expire rather than revoke instantly', () => {
   assert.match(source, /Already-issued access JWTs remain valid until their exp claim/);
 });
+
+test('Supabase server dependencies are pinned to reviewed exact versions', () => {
+  const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/deploy-supabase-functions.yml'), 'utf8');
+  assert.match(source, /npm:@supabase\/supabase-js@2\.121\.0/);
+  assert.match(workflow, /version: 2\.122\.1/);
+});
