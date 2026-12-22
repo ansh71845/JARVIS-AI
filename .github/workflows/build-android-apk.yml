@@ -92,14 +92,36 @@ jobs:
               raise SystemExit("Capacitor Android variables.gradle is missing")
           values = variables.read_text()
           import re
-          for key, value in (("minSdkVersion", 24), ("compileSdkVersion", 35)):
+          for key, value in (("minSdkVersion", 24), ("compileSdkVersion", 36)):
               pattern = re.compile(r"(?m)^(\s*" + key + r"\s*=\s*)[0-9]+(\s*(?:#.*)?)$")
               updated, count = pattern.subn(lambda match: match.group(1) + str(value) + match.group(2), values)
               if count != 1:
                   raise SystemExit("Could not safely set " + key + " in variables.gradle")
               values = updated
           variables.write_text(values)
-          print("Configured GMA Next-Gen minimum: minSdk 24 / compileSdk 35")
+
+          root_gradle = Path("android/build.gradle")
+          root_source = root_gradle.read_text()
+          root_source, root_count = re.subn(
+              r"(com\\.android\\.tools\\.build:gradle:)[0-9.]+",
+              r"\\g<1>8.9.1",
+              root_source
+          )
+          if root_count != 1:
+              raise SystemExit("Could not safely update Android Gradle Plugin to 8.9.1")
+          root_gradle.write_text(root_source)
+
+          wrapper = Path("android/gradle/wrapper/gradle-wrapper.properties")
+          wrapper_source = wrapper.read_text()
+          wrapper_source, wrapper_count = re.subn(
+              r"gradle-[0-9.]+-(?:all|bin)\\.zip",
+              "gradle-8.11.1-all.zip",
+              wrapper_source
+          )
+          if wrapper_count != 1:
+              raise SystemExit("Could not safely update Gradle wrapper to 8.11.1")
+          wrapper.write_text(wrapper_source)
+          print("Configured minSdk 24 / compileSdk 36 / AGP 8.9.1 / Gradle 8.11.1")
           PY
           node scripts/configure-admob.cjs
       - name: Validate JavaScript assets and HTML IDs
