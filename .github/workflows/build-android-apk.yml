@@ -103,8 +103,8 @@ jobs:
           root_gradle = Path("android/build.gradle")
           root_source = root_gradle.read_text()
           root_source, root_count = re.subn(
-              r"(com\\.android\\.tools\\.build:gradle:)[0-9.]+",
-              r"\\g<1>8.9.1",
+              r"(com\.android\.tools\.build:gradle:)[0-9.]+",
+              r"\g<1>8.9.1",
               root_source
           )
           if root_count != 1:
@@ -114,7 +114,7 @@ jobs:
           wrapper = Path("android/gradle/wrapper/gradle-wrapper.properties")
           wrapper_source = wrapper.read_text()
           wrapper_source, wrapper_count = re.subn(
-              r"gradle-[0-9.]+-(?:all|bin)\\.zip",
+              r"gradle-[0-9.]+-(?:all|bin)\.zip",
               "gradle-8.11.1-all.zip",
               wrapper_source
           )
