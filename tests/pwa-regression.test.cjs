@@ -89,7 +89,8 @@ test('service worker is registered and caches every local deferred script', () =
   const html = read('www/index.html');
   const worker = read('www/sw.js');
   assert.match(html, /<link[^>]+rel="manifest"[^>]+href="\.\/manifest\.json"/);
-  assert.match(html, /navigator\.serviceWorker\.register\('\.\/sw\.js'/);
+  const runtime = read('www/pwa-runtime.js');
+  assert.match(runtime, /navigator\.serviceWorker\.register\('\.\/sw\.js'/);
 
   const scriptSources = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]
     .map(match => match[1])
