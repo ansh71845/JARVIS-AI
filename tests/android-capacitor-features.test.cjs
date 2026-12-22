@@ -166,3 +166,5 @@ test('Gemini clients use the canonical Vercel API instead of the static hosting 
   assert.match(app, /return GEMINI_NATIVE_API_BASE \+ '\/api\/gemini'/);
   assert.doesNotMatch(app, /origin\.replace\([^\n]+\) \+ '\/api\/gemini'/);
 });
+
+test('Android manifest does not request camera permission when no camera feature is implemented', () => { assert.equal(manifest.includes('android.permission.CAMERA'), false); });
