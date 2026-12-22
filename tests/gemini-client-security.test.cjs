@@ -62,3 +62,17 @@ test('server Gemini logs contain diagnostics only, not prompt or bearer-token fi
     assert.doesNotMatch(source,/authorization:\s*match\[1\]/);
   }
 });
+
+test('dynamic desktop app labels are escaped before HTML insertion',()=>{
+  const a=fs.readFileSync('www/app.js','utf8');
+  assert.match(a,/noticeText\.innerHTML = ` <strong>\$\{escapeHTML\(appTitle\)\} Desktop App<\/strong>/);
+  assert.match(a,/click to install \$\{escapeHTML\(appTitle\)\} \/ open in Chrome/);
+});
+test('privacy policy identifies the live market data providers used by the app',()=>{
+  const a=fs.readFileSync('www/app.js','utf8');
+  const p=fs.readFileSync('www/privacy.html','utf8');
+  assert.match(a,/https:\/\/api\.coingecko\.com\/api\/v3\/simple\/price/);
+  assert.match(a,/https:\/\/open\.er-api\.com\/v6\/latest\/USD/);
+  assert.match(p,/<strong>CoinGecko:<\/strong>/);
+  assert.match(p,/<strong>ExchangeRate-API \(open\.er-api\.com\):<\/strong>/);
+});
