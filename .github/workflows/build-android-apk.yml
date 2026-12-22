@@ -28,6 +28,8 @@ jobs:
           java-version: '17'
       - name: Install dependencies
         run: npm install
+      - name: Audit dependency tree for high-severity advisories
+        run: npm audit --audit-level=high
       - name: Add Android platform
         run: npx cap add android
       - name: Generate branded JARVIS Android launcher icons
