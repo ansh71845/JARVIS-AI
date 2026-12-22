@@ -138,3 +138,15 @@ No claim is made that all controls, Gemini flows, native permissions, or phone-s
 - Leaked-password protection is a required release action in Supabase Dashboard → Authentication → Settings → Password Security.
 - The authenticated SECURITY DEFINER warning is not an arbitrary privilege escalation: the function has no user-id input, uses auth.uid(), rejects unauthenticated callers, sets an empty search_path, and accesses only the private usage table. The live ACL confirms anon cannot execute it and ordinary authenticated clients cannot access the table directly. Keep the RPC only while this exact contract remains true.
 - The RLS/no-policy info finding is deliberate for the private quota table; adding a permissive policy would weaken the intended boundary.
+
+## Account-deletion and dependency hardening follow-up — 22 December 2026
+
+- Identified that deleting a Supabase Auth user does not itself revoke existing access JWTs. The account-deletion Edge Function now revokes refresh-token sessions globally before deleting the user and fails closed if revocation fails. Already-issued access JWTs remain valid until expiry; the code and security policy explicitly state this limitation.
+- The Gemini quota RPC's foreign key to auth.users prevents a deleted user's stale access JWT from consuming quota after the user row is removed; the quota preflight fails before any Google request.
+- Pinned the account-deletion Edge Function's direct Supabase JS SDK dependency to 2.121.0 and pinned the deployment workflow's Supabase CLI to 2.122.1. The Edge Function's transitive npm dependency graph still needs a committed Deno lockfile for fully reproducible bundling.
+- Added regression tests for refresh-session revocation ordering, fail-closed behavior, JWT expiry disclosure, and exact Supabase dependency pins.
+- These are source-branch changes only. The deployed Supabase Edge Function remains at its previously observed version 3 until a separately approved deployment occurs.
+
+### Re-audit caveats
+- A GitHub Actions run that was building the Android APK was cancelled by a newer PR update before Gradle completed. Do not reuse the earlier successful APK as proof that the latest source commit built.
+- The newest security audit/build runs must complete after the account-deletion and dependency-pin changes. The current PR remains draft and unmerged.
