@@ -56,6 +56,13 @@ Deno.serve(async (req: Request) => {
   const adminClient = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
   });
+  // Revoke refresh tokens across every device before deleting the account.
+  // Already-issued access JWTs remain valid until their exp claim; this is not instant JWT revocation.
+  const { error: revokeError } = await adminClient.auth.admin.signOut(match[1], 'global');
+  if (revokeError) {
+    return reply(503, { error: "ACCOUNT_SESSION_REVOCATION_FAILED", message: "The account could not be securely signed out. No deletion was performed; retry later." });
+  }
+
   const { error: deleteError } = await adminClient.auth.admin.deleteUser(userData.user.id);
   if (deleteError) {
     return reply(503, { error: "ACCOUNT_DELETION_FAILED", message: "The account could not be deleted. Your session remains active; retry later or contact support." });
