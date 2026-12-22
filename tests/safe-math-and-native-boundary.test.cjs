@@ -100,3 +100,25 @@ test('Content Security Policy blocks inline scripts and dynamically evaluated sc
   assert.equal(inlineScripts.length, 0, 'no inline scripts should remain');
   assert.match(pwa, /navigator\.serviceWorker\.register\('\.\/sw\.js'/);
 });
+
+test('direct Capacitor dependencies are pinned to exact tested versions', () => {
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  for (const [name, version] of Object.entries({
+    ...pkg.dependencies,
+    ...pkg.devDependencies
+  })) {
+    if (name.startsWith('@capacitor/')) {
+      assert.match(version, /^\\d+\\.\\d+\\.\\d+$/, name + ' must use an exact version');
+    }
+  }
+  const build = fs.readFileSync('.github/workflows/build-android-apk.yml', 'utf8');
+  const audit = fs.readFileSync('.github/workflows/audit-checks.yml', 'utf8');
+  assert.match(build, /node-version: 22/);
+  assert.match(audit, /node-version: 22/);
+  assert.match(build, /permissions:\\n  contents: read/);
+  assert.doesNotMatch(build, /release:\\n\\s+types: \\[published\\]/);
+  assert.doesNotMatch(build, /softprops\\/action-gh-release/);
+  for (const workflow of [build, audit]) {
+    assert.doesNotMatch(workflow, /uses: (?:actions|supabase)\\/[^\\n]+@v\\d/);
+  }
+});
