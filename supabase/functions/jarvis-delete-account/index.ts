@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 
 const corsOrigins = new Set([
   "https://jarvis-ai-five-nu.vercel.app",
