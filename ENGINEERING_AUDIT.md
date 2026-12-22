@@ -111,3 +111,30 @@ No claim is made that all controls, Gemini flows, native permissions, or phone-s
 - Obtain an independent Antigravity review of the latest commit.
 - Complete physical Realme device testing and UI control-by-control QA.
 - Keep this PR draft and do not merge, deploy production, apply migrations, or publish an APK without explicit authorization.
+
+## Live Supabase and Vercel inspection — 22 December 2026
+
+### Supabase production state (read-only inspection)
+- Project JARVIS-AI is ACTIVE_HEALTHY in ap-south-1; Postgres reports 17.12.0.002.
+- The live migration ledger contains the same three quota migrations tracked in this branch: 20261204100252, 20261204100558, and 20261207095003.
+- Both jarvis-gemini and jarvis-delete-account Edge Functions are ACTIVE at version 3, with verify_jwt=false. Their code performs explicit bearer-token validation; the Gemini function validates through Supabase Auth before calling the quota RPC.
+- The live public quota RPC is SECURITY DEFINER, owned by postgres, and uses an empty search_path. It has EXECUTE for authenticated and service_role, not anon. Its body derives the user ID from auth.uid(), rejects null identities, and has no caller-supplied user ID parameter.
+- The private usage table has RLS enabled, no policies, and no SELECT/INSERT privileges for anon or authenticated. This is intentional: clients cannot read or write it directly; the authenticated RPC performs the limited quota update.
+- Supabase's security advisor reports: leaked-password protection disabled (real warning); authenticated SECURITY DEFINER RPC executable (intentional design, manually inspected); private usage table RLS enabled with no policies (informational and consistent with the no-direct-access design).
+- Do not remove the quota RPC's authenticated EXECUTE grant without replacing the backend quota path. The current function only increments the caller's own quota and is required by the Vercel and Edge Function server flows.
+- The live dashboard still requires an administrator to enable leaked-password protection. No Supabase production setting or database migration was changed during this inspection.
+
+### Vercel production/preview state
+- Production deployment is READY on branch fix/firebase-gemini-api-routing at commit ccd23f36403f6a873b9f81105b3aad261f269a58.
+- The latest integration preview is READY at commit 1018d558258f2d452965c252eff92140653c2eb8.
+- The production runtime-log query for /api/gemini over the last 30 minutes returned no records. This is not a successful endpoint smoke test. The Hobby plan did not retain the requested 24-hour runtime-log window.
+- The live HTTP behavior of /api/gemini and an authenticated Gemini request remain unverified. Do not infer backend health from a READY deployment card.
+
+### Current CI after least-privilege manifest change
+- The new audit run 51045851260 passed: 104 tests, 0 failures; security scan passed across 66 tracked paths.
+- Android build run 51045851253 has passed dependency installation, npm audit, manifest validation, Capacitor sync, and is currently executing the Gradle debug APK build. Final status must be checked before this audit is marked complete.
+
+### Supabase advisor remediation decision
+- Leaked-password protection is a required release action in Supabase Dashboard → Authentication → Settings → Password Security.
+- The authenticated SECURITY DEFINER warning is not an arbitrary privilege escalation: the function has no user-id input, uses auth.uid(), rejects unauthenticated callers, sets an empty search_path, and accesses only the private usage table. The live ACL confirms anon cannot execute it and ordinary authenticated clients cannot access the table directly. Keep the RPC only while this exact contract remains true.
+- The RLS/no-policy info finding is deliberate for the private quota table; adding a permissive policy would weaken the intended boundary.
