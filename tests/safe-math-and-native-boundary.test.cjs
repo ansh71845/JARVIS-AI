@@ -78,3 +78,25 @@ test('Android native plugin no longer exposes arbitrary package-name launching',
   assert.match(plugin, /Only HTTPS web destinations are allowed/);
   assert.match(app, /openExternalApp\(\{ appName, webUrl, nativeUri:/);
 });
+
+test('Content Security Policy blocks inline scripts and dynamically evaluated scripts on all builds', () => {
+  const html = fs.readFileSync('www/index.html', 'utf8');
+  const pwa = fs.readFileSync('www/pwa-runtime.js', 'utf8');
+  const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
+  const firebase = JSON.parse(fs.readFileSync('firebase.json', 'utf8'));
+  const meta = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
+  assert.ok(meta, 'Android WebView must receive a CSP meta policy');
+  const metaPolicy = meta[1];
+  const vercelPolicy = vercel.headers[0].headers.find(h => h.key === 'Content-Security-Policy')?.value;
+  const firebasePolicy = firebase.hosting.headers[0].headers.find(h => h.key === 'Content-Security-Policy')?.value;
+  assert.equal(vercelPolicy, metaPolicy);
+  assert.equal(firebasePolicy, metaPolicy);
+  assert.match(metaPolicy, /script-src 'self'/);
+  assert.doesNotMatch(metaPolicy, /unsafe-inline|unsafe-eval/);
+  assert.match(metaPolicy, /object-src 'none'/);
+  assert.match(metaPolicy, /frame-ancestors 'none'/);
+  assert.match(metaPolicy, /connect-src[^;]*hweqbajbyavvtlrllatv\.supabase\.co/);
+  const inlineScripts = [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/gi)];
+  assert.equal(inlineScripts.length, 0, 'no inline scripts should remain');
+  assert.match(pwa, /navigator\.serviceWorker\.register\('\.\/sw\.js'/);
+});
