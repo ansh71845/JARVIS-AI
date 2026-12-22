@@ -84,3 +84,30 @@ No claim is made that all controls, Gemini flows, native permissions, or phone-s
 - Follow-up validation improvement: replaced the static Tomorrow/Sunday weather placeholders with two actual Open-Meteo daily forecast slots; forecasts show NOT REPORTED/UNAVAILABLE when the provider does not return the data.
 - The wireframe globe now plots the selected latitude/longitude on the visible hemisphere instead of drawing a fixed Surat marker. Its callout is explicitly described in code as approximate and not a street map.
 - **PWA offline shell:** added `network-diagnostics.js` to the service worker app-shell precache and bumped the cache version so existing installs fetch the new module before offline startup.
+
+## Re-audit update — 22 December 2026
+
+**Reviewed integration baseline:** 1b72c156728f8117c08b9b090b256ab10b3ade81. Subsequent commits on the same integration branch remove the unused Android camera permission, add a regression test for that permission, and correct the stale SECURITY.md claims.
+
+### CI evidence at the reviewed baseline
+- Security workflow: 103 tests passed, 0 failed; static scan passed across 66 tracked paths.
+- Android workflow: npm audit reported 0 vulnerabilities at the configured high-severity threshold; Capacitor sync and Gradle debug APK build passed; APK artifact upload passed.
+- Downloaded APK SHA-256: 0dea333289985f83caec909d5be0131cfc56d0b39e701ac1c746ef8088d29978. This is an artifact integrity check, not proof of correct runtime behavior.
+
+### Confirmed follow-up findings
+- The Android manifest requested CAMERA despite no confirmed camera feature. This unused permission was removed and a regression assertion was added.
+- SECURITY.md incorrectly described the app as unauthenticated and plaintext-only. It now describes verified Supabase sessions, separate account/guest vault namespaces, Android Keystore and WebCrypto encryption, and explicit threat-model limitations.
+- Capacitor CLI is 8.7.1 while Capacitor Android/Core remain 6.x. The build passes, but the cross-major combination remains a compatibility blocker until aligned or independently verified.
+- CI generates a package-lock.json artifact but the lockfile is not committed; npm install still resolves dependencies at build time. Reproducible npm ci builds remain blocked.
+- The application hardcodes the canonical Vercel production endpoint for Gemini. Production availability and a signed-in request must be verified after the backend is safely deployed; CI mocks do not establish live provider connectivity.
+- Supabase migrations and function source are versioned, but repository inspection cannot prove the live project's secrets, RLS state, password-protection setting, or deployment version.
+
+### Outstanding acceptance gates
+- Run the latest CI after the camera-permission change.
+- Commit the generated lockfile and change CI to npm ci.
+- Align Capacitor major versions and rerun the full Android build.
+- Verify production Gemini route and a real authenticated request without exposing tokens or prompts.
+- Confirm Supabase dashboard security settings and live migration/function state.
+- Obtain an independent Antigravity review of the latest commit.
+- Complete physical Realme device testing and UI control-by-control QA.
+- Keep this PR draft and do not merge, deploy production, apply migrations, or publish an APK without explicit authorization.
