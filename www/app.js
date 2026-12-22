@@ -5007,70 +5007,30 @@
       });
     }
 
+    // The former arbitrary-JavaScript Worker was removed. A Worker is not a
+    // security boundary: it can still access same-origin network and storage APIs.
+    // This panel now evaluates arithmetic expressions only through a restricted parser.
     const runCodeBtn = document.getElementById('run-code-btn');
     if (runCodeBtn) {
       runCodeBtn.addEventListener('click', () => {
         const codeInput = document.getElementById('sandbox-code-input');
         const outBox = document.getElementById('sandbox-code-output');
-        const code = codeInput?.value || '';
-        if (!outBox || !code.trim()) {
-          if (outBox) outBox.textContent = 'Enter JavaScript code before running.';
-          return;
-        }
-
-        // Run user code in a disposable Worker, never in the application page.
-        // Only a minimal, non-secret context is passed into the sandbox.
-        const workerSource = `
-          self.onmessage = async ({ data }) => {
-            try {
-              const run = new Function('state', data.code);
-              const result = await run(data.state);
-              let output;
-              if (typeof result === 'string') output = result;
-              else if (result === undefined) output = 'Executed successfully (undefined return).';
-              else {
-                try { output = JSON.stringify(result); }
-                catch (_) { output = String(result); }
-              }
-              self.postMessage({ ok: true, output: String(output) });
-            } catch (error) {
-              self.postMessage({ ok: false, error: error?.message || 'Execution failed.' });
-            }
-          };
-        `;
-
-        let workerUrl;
-        let worker;
-        let timeoutId = null;
-        let finished = false;
-        const finish = (message) => {
-          if (finished) return;
-          finished = true;
-          clearTimeout(timeoutId);
-          if (worker) worker.terminate();
-          if (workerUrl) URL.revokeObjectURL(workerUrl);
-          outBox.textContent = message;
-        };
+        const expression = codeInput?.value || '';
+        if (!outBox) return;
 
         try {
-          workerUrl = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));
-          worker = new Worker(workerUrl);
-          timeoutId = setTimeout(() => finish('Execution stopped: time limit exceeded (2 seconds).'), 2000);
-          worker.onmessage = (event) => {
-            if (event.data?.ok) {
-              finish(`OUTPUT: ${event.data.output}`);
-              playHudSound('confirm');
-            } else {
-              finish(`RUNTIME ERROR: ${event.data?.error || 'Unknown error.'}`);
-            }
-          };
-          worker.onerror = () => finish('RUNTIME ERROR: sandbox worker failed.');
-          worker.postMessage({
-            code,
-            state: { location: { city: state?.location?.city || 'Unknown' } }
-          });
+          const evaluator = window.JarvisSafeMath;
+          if (!evaluator || typeof evaluator.evaluate !== 'function') {
+            throw new Error('The safe calculator is unavailable. Reload the app and retry.');
+          }
+          const result = evaluator.evaluate(expression);
+          const formatted = Number.isInteger(result)
+            ? String(result)
+            : String(Number(result.toPrecision(12)));
+          outBox.textContent = 'RESULT: ' + formatted;
+          playHudSound('confirm');
         } catch (error) {
-          finish(`SANDBOX ERROR: ${error?.message || 'Unable to start isolated worker.'}`);
+          outBox.textContent = 'INVALID EXPRESSION: ' + (error?.message || 'Check the arithmetic and try again.');
         }
       });
     }
