@@ -65,7 +65,7 @@
             android:value="@string/admob_app_id" />
 
         <activity
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|density"
             android:name="com.stark.jarvis.os.MainActivity"
             android:label="J.A.R.V.I.S."
             android:theme="@style/AppTheme.NoActionBarLaunch"
