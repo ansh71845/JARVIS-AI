@@ -40,8 +40,9 @@ jobs:
           set -o pipefail
           echo "Available Android platform packages:"
           "$SDKMANAGER" --list --channel=3 | grep -E 'platforms;android-[0-9]+' | tail -25 || true
-          "$SDKMANAGER" --list --channel=3 | grep -F 'platforms;android-37' >/dev/null || { echo "Required API 37 platform is not published in this runner's SDK package index."; exit 1; }
-          "$SDKMANAGER" --channel=3 "platforms;android-37" "build-tools;37.0.0"
+          "$SDKMANAGER" --list --channel=3 | grep -E '^[[:space:]]*platforms;android-37\.0[[:space:]]' >/dev/null || { echo "Required Android SDK platform package platforms;android-37.0 is not available."; exit 1; }
+          "$SDKMANAGER" --list --channel=3 | grep -E '^[[:space:]]*build-tools;37\.0\.0[[:space:]]' >/dev/null || { echo "Required Android build-tools package build-tools;37.0.0 is not available."; exit 1; }
+          "$SDKMANAGER" --channel=3 "platforms;android-37.0" "build-tools;37.0.0"
       - name: Install dependencies and generate migration lockfile
         run: npm install
       - name: Upload generated dependency lockfile for verification
@@ -146,7 +147,7 @@ jobs:
               root_source
           )
           if root_count != 1:
-              raise SystemExit("Could not safely update Android Gradle Plugin to 8.9.1")
+              raise SystemExit("Could not safely update Android Gradle Plugin to 9.4.1")
           root_gradle.write_text(root_source)
 
           wrapper = Path("android/gradle/wrapper/gradle-wrapper.properties")
@@ -157,9 +158,9 @@ jobs:
               wrapper_source
           )
           if wrapper_count != 1:
-              raise SystemExit("Could not safely update Gradle wrapper to 8.11.1")
+              raise SystemExit("Could not safely update Gradle wrapper to 9.8.2")
           wrapper.write_text(wrapper_source)
-          print("Configured minSdk 24 / compileSdk 36 / AGP 8.9.1 / Gradle 8.11.1")
+          print("Configured minSdk 26 / compileSdk 37 / targetSdk 37 / AGP 9.4.1 / Gradle 9.8.2")
           PY
           node scripts/configure-admob.cjs
       - name: Validate JavaScript assets and HTML IDs
