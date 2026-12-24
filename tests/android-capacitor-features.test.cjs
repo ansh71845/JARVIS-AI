@@ -11,8 +11,8 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 const manifest = fs.readFileSync(path.join(root, 'android-template/AndroidManifest.xml'), 'utf8');
 const locationRuntime = fs.readFileSync(path.join(root, 'www/location-runtime.js'), 'utf8');
 
-test('Android build includes a Capacitor 6-compatible native speech recognizer', () => {
-  assert.equal(pkg.dependencies['@capacitor-community/speech-recognition'], '6.0.0');
+test('Android build includes a Capacitor 9-compatible native speech recognizer', () => {
+  assert.equal(pkg.dependencies['@capacitor-community/speech-recognition'], '9.0.0');
   assert.match(app, /Plugins\?\.SpeechRecognition/);
   assert.match(app, /nativeSpeech\.checkPermissions\(\)/);
   assert.match(app, /nativeSpeech\.requestPermissions\(\)/);
