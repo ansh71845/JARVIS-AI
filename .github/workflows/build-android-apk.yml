@@ -26,6 +26,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Install Android API 37 SDK components
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platforms;android-37" "build-tools;37.0.0"
       - name: Install dependencies and generate migration lockfile
         run: npm install
       - name: Upload generated dependency lockfile for verification
@@ -99,6 +110,28 @@ jobs:
                   raise SystemExit("Could not safely set " + key + " in variables.gradle")
               values = updated
           variables.write_text(values)
+
+          app_gradle = Path("android/app/build.gradle")
+          app_source = app_gradle.read_text()
+          app_source = re.sub(r"(?m)^\\s*targetSdkVersion\\s+rootProject\\.ext\\.targetSdkVersion\\s*\\n", "", app_source)
+          app_gradle.write_text(app_source)
+
+          gradle_properties = Path("android/gradle.properties")
+          if gradle_properties.is_file():
+              blocked_flags = (
+                  "android.defaults.buildfeatures.resvalues=true",
+                  "android.sdk.defaultTargetSdkToCompileSdkIfUnset=false",
+                  "android.enableAppCompileTimeRClass=false",
+                  "android.usesSdkInManifest.disallowed=false",
+                  "android.uniquePackageNames=false",
+                  "android.dependency.useConstraints=true",
+                  "android.r8.strictFullModeForKeepRules=false",
+                  "android.r8.optimizedResourceShrinking=false",
+                  "android.builtInKotlin=false",
+                  "android.newDsl=false",
+              )
+              lines = gradle_properties.read_text().splitlines()
+              gradle_properties.write_text("\\n".join(line for line in lines if line.strip() not in blocked_flags) + "\\n")
 
           root_gradle = Path("android/build.gradle")
           root_source = root_gradle.read_text()
