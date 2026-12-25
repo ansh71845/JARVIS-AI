@@ -120,9 +120,17 @@ jobs:
 
           app_gradle = Path("android/app/build.gradle")
           app_source = app_gradle.read_text()
-          app_source, target_sdk_count = re.subn(r"(?m)^\s*targetSdkVersion\s+rootProject\.ext\.targetSdkVersion\s*$", "", app_source)
-          if target_sdk_count != 1:
-              raise SystemExit("Could not safely remove generated targetSdkVersion override")
+          app_source, target_sdk_count = re.subn(
+              r"(?m)^\s*targetSdkVersion\s+rootProject\.ext\.targetSdkVersion\s*$\n?",
+              "",
+              app_source
+          )
+          if target_sdk_count > 1:
+              raise SystemExit("Found multiple generated targetSdkVersion overrides; refusing ambiguous Gradle rewrite")
+          if target_sdk_count == 0:
+              print("Capacitor 9 template already omits app targetSdkVersion; AGP 9 will infer API 37 from compileSdkVersion.")
+          else:
+              print("Removed the legacy app targetSdkVersion override; AGP 9 will infer API 37 from compileSdkVersion.")
           app_gradle.write_text(app_source)
 
           gradle_properties = Path("android/gradle.properties")
