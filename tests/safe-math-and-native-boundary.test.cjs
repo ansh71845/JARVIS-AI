@@ -113,7 +113,7 @@ test('direct Capacitor dependencies are pinned to exact tested versions', () => 
   }
   const build = fs.readFileSync('.github/workflows/build-android-apk.yml', 'utf8');
   const audit = fs.readFileSync('.github/workflows/audit-checks.yml', 'utf8');
-  assert.match(build, /node-version: 22/);
+  assert.match(build, /node-version: 24/);
   assert.match(audit, /node-version: 22/);
   assert.match(build, /permissions:\s*\n\s*contents: read/);
   assert.doesNotMatch(build, /release:\s*[\r\n]+\s*types:\s*\[published\]/);
