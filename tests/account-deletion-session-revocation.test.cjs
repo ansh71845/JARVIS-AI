@@ -26,6 +26,6 @@ test('Supabase server dependencies are pinned to reviewed exact versions', () =>
 
 
 test('account deletion failure does not falsely claim refresh sessions remain active', () => {
-  assert.match(source, /ACCOUNT_DELETION_FAILED[\\s\\S]*?Refresh sessions were revoked[\\s\\S]*?access token may remain valid until expiry/);
-  assert.doesNotMatch(source, /The account could not be deleted\\. Your session remains active/);
+  assert.ok(source.includes('Refresh sessions were revoked, but an already-issued access token may remain valid until expiry.'));
+  assert.ok(!source.includes('The account could not be deleted. Your session remains active'));
 });
