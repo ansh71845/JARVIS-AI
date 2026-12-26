@@ -65,7 +65,7 @@ Deno.serve(async (req: Request) => {
 
   const { error: deleteError } = await adminClient.auth.admin.deleteUser(userData.user.id);
   if (deleteError) {
-    return reply(503, { error: "ACCOUNT_DELETION_FAILED", message: "The account could not be deleted. Your session remains active; retry later or contact support." });
+    return reply(503, { error: "ACCOUNT_DELETION_FAILED", message: "The account could not be deleted. Refresh sessions were revoked, but an already-issued access token may remain valid until expiry. Retry later or contact support." });
   }
 
   return reply(200, { deleted: true, message: "The authenticated J.A.R.V.I.S. account was deleted." });
