@@ -47,6 +47,9 @@ test('arcade canvas provides focused keyboard steering and an accessible instruc
 test('entertainment panel includes an interactive game, soundboard, and local trivia', () => {
   assert.match(html, /id="hub-panel-enjoy"/);
   assert.match(html, /id="enjoyGameCanvas"/);
+  assert.match(html, /id="game-best-score-val"/);
+  assert.match(app, /let repulsorBestScore = 0/);
+  assert.match(app, /repulsorBestScore = repulsorScore/);
   assert.match(html, /class="dj-pad-btn/);
   assert.match(html, /id="tell-joke-btn"/);
   assert.match(app, /function tellJarvisJokeOrTrivia\(\)/);
