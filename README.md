@@ -1,7 +1,7 @@
 # J.A.R.V.I.S. Mark VII
 
 <p align="center"><img src="assets/jarvis-mark-vii-concept.svg" alt="J.A.R.V.I.S. Mark VII concept artwork: a cyan and amber reactor-inspired command centre" width="100%" /></p>
-<p align="center"><strong>A personal AI assistant and productivity command centre for web and Android.</strong></p>
+<p align="center"><strong>A local-first interactive command centre and productivity workspace for web and Android.</strong></p>
 <p align="center">
 <a href="https://github.com/ansh71845/JARVIS-AI/actions/workflows/build-android-apk.yml"><img alt="Android build workflow" src="https://github.com/ansh71845/JARVIS-AI/actions/workflows/build-android-apk.yml/badge.svg?branch=integration/jarvis-mark-vii-snapshot" /></a>
 <a href="https://github.com/ansh71845/JARVIS-AI/pull/3">Draft PR #3</a> · <a href="README_ANDROID_INSTALL.md">Android installation guide</a> · <a href="www/privacy.html">Privacy policy</a>
@@ -11,7 +11,7 @@
 
 ## Overview
 
-J.A.R.V.I.S. Mark VII is a client-side assistant interface that brings AI chat, voice interaction, personal workspace tools, device handoff, and live information into one application. The web experience is packaged for Android with Capacitor and can also run as a Progressive Web App.
+J.A.R.V.I.S. Mark VII is a client-side interface that brings voice interaction, personal workspace tools, device handoff, entertainment, and live information into one application. External generative-AI providers are disabled in this build. The web experience is packaged for Android with Capacitor and can also run as a Progressive Web App.
 
 The project is actively being hardened. The current engineering work is tracked in [Draft Pull Request #3](https://github.com/ansh71845/JARVIS-AI/pull/3). It remains unmerged while physical-device checks and the remaining security review are completed.
 
@@ -25,14 +25,14 @@ The interface direction uses a dark graphite base, restrained cyan highlights, a
 
 | Area | What is implemented | Important limitation |
 |---|---|---|
-| AI assistant | Gemini-powered chat through a Vercel server function, protected by Supabase Auth bearer-token verification and per-account quota enforcement | The submitted question and up to eight recent text turns are forwarded to Google Gemini. Workspace records are not attached automatically. |
+| Assistant interface | Local command routing, voice controls, workspace tools, and user-initiated non-AI web search | External generative-AI requests and provider API-key entry are disabled in this build. Prompts are not sent to a generative-AI provider. |
 | Voice | Browser voice input where supported, plus Android text-to-speech through the native bridge | Recognition and playback vary by browser and device. |
 | Workspace | Separate guest and account workspaces for tasks, notes, calendar entries, saved memories, contacts, macros, command history, and manually selected location | Records are encrypted at rest with Android Keystore-backed AES-GCM on Android and WebCrypto AES-GCM with a non-extractable IndexedDB key on supported web/PWA browsers. Local workspaces do not sync across devices. |
 | Android handoff | Native app-launch and phone-dialer handoff paths | Test installed-app resolution on the target Android device. |
 | Network diagnostics | User-triggered public IP lookup and quick upload/download measurement | Public IP lookup contacts ipify; the quick test transfers about 1 MiB down and 256 KiB up through Cloudflare. |
 | Location | Manual city selection and GPS only after an explicit user request and permission | GPS coordinates are sent to the disclosed geocoding/weather providers. |
 | Weather | Current conditions and short daily forecasts from Open-Meteo | Requires a selected city or an approved GPS fix and an internet connection. |
-| PWA | Service-worker app-shell caching and offline fallback | Offline mode does not make third-party AI, weather, search, or network tests available. |
+| PWA | Service-worker app-shell caching and offline fallback | Offline mode does not make third-party weather, search, or network tests available. |
 | Code runner | Disposable Web Worker with a time limit and reduced application context | This is not a hardened security boundary for untrusted code. |
 
 ### Network and privacy behaviour
@@ -47,14 +47,14 @@ The interface direction uses a dark graphite base, restrained cyan highlights, a
 - Standalone HTML exports clear live personal content before generating a file.
 - Encryption at rest does not protect against malicious same-origin JavaScript, an unlocked/compromised device, or a user who can operate the active app session.
 
-Read [Privacy Policy](www/privacy.html) and [Terms](www/terms.html) before enabling network, AI, or location features.
+Read [Privacy Policy](www/privacy.html) and [Terms](www/terms.html) before using network or location features.
 
 ## Technology
 
 - **Web:** HTML, CSS, and JavaScript
-- **Android:** Capacitor 6 with a small Java native bridge
+- **Android:** Capacitor 9 with a small Java native bridge
 - **PWA:** Web App Manifest and Service Worker
-- **AI:** Optional Google Gemini API integration
+- **External AI providers:** Disabled in this build; no provider keys are accepted or stored
 - **Information services:** Open-Meteo, OpenStreetMap Nominatim, BigDataCloud, and ipify
 - **Transfer test:** Cloudflare speed-test endpoints
 - **Automation:** GitHub Actions for validation and Android debug APK builds
@@ -64,8 +64,8 @@ Read [Privacy Policy](www/privacy.html) and [Terms](www/terms.html) before enabl
 
 ### Requirements
 
-- Node.js 20 or newer
-- JDK 17 for the Android build
+- Node.js 24 or newer
+- JDK 21 for the Android build
 - Android SDK and platform tools for local APK compilation
 
 ### Web/PWA preview
@@ -149,12 +149,11 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Report se
 <p align="center"><strong>Build with purpose. Ship with evidence. Improve continuously.</strong></p>
 
 
-## Gemini server configuration
+## External AI provider status
 
-Set GEMINI_API_KEY as a Secret in Vercel Project Settings → Environment Variables, scoped to Preview while testing. Redeploy after saving the Secret. The browser does not accept or store the provider key. For local Vercel development, copy .env.example to .env.local and set a private test key there; never commit .env.local. See [Gemini setup and limits](docs/GEMINI_SETUP.md).
+External generative-AI services are disabled in this build. The Access Desk does not accept provider API keys, and the frontend does not send chat prompts to an external generative-AI endpoint. The legacy Vercel and Supabase Gemini routes fail closed with HTTP 410 and do not contact a provider. Do not add a provider key to the app bundle or deployment environment for this source build. The local command interface, voice controls, encrypted workspace, entertainment features, and user-initiated non-AI lookups remain available.
 
-Only the submitted question and up to eight recent text turns are sent to the Gemini server function and forwarded to Google Gemini. Selected files, CVs, notes, contacts, and workspace records are not attached automatically. Gemini access requires a Supabase Auth session; the server validates the bearer token and enforces the configured per-account quota. Do not paste passwords, API keys, or highly sensitive information into the AI chat.
-
+See [provider status and project boundary](docs/GEMINI_SETUP.md) and the [Privacy Policy](www/privacy.html).
 
 **Release boundary:** The security and workspace changes in PR #3 are draft-only. No production deployment, database migration, merge, APK distribution, or public release has been performed as part of this work. Treat any PR preview as a test environment, not production.
 <img width="1147" height="860" alt="d8667af2c90cbe824d7accb7fb0bc348a81b4d6677561e1d5b593dbc90959d2b" src="https://github.com/user-attachments/assets/f9137b25-4509-419d-88b0-7bb8d4879b84" />
