@@ -13,8 +13,10 @@
       }
     }
 
+    let lastHudSoundAt = 0;
     function playHudSound(type = 'chirp') {
       if (!state.sfxEnabled) return;
+      lastHudSoundAt = performance.now();
       try {
         initAudio();
         if (!audioCtx) return;
@@ -57,7 +59,7 @@
     // =========================================================================
     const LEGACY_LOCATION_KEY = 'jarvis_manual_location_v2';
     const LEGACY_COMMAND_HISTORY_KEY = 'jarvis_cmd_history_v1';
-    const defaultApps = { calendar: [], emails: [], tasks: [], notes: '', memories: [], macros: [], userContacts: [], location: null, commandHistory: [] };
+    const defaultApps = { calendar: [], emails: [], tasks: [], notes: '', memories: [], macros: [], userContacts: [], location: null, commandHistory: [], apiKeyProfiles: [], activeApiKeyProfileId: '' };
 
     // Workspace data is locked until a guest or authenticated account namespace is opened.
     // Android uses the native Keystore-backed plugin; browsers use a non-extractable WebCrypto
@@ -93,7 +95,32 @@
           : null,
         commandHistory: Array.isArray(value.commandHistory)
           ? value.commandHistory.filter(item => typeof item === 'string' && item.trim()).slice(-100)
-          : []
+          : [],
+        apiKeyProfiles: Array.isArray(value.apiKeyProfiles)
+          ? value.apiKeyProfiles.filter(profile => profile && typeof profile === 'object' &&
+              typeof profile.id === 'string' && typeof profile.ownerId === 'string' &&
+              typeof profile.label === 'string' && typeof profile.key === 'string' &&
+              profile.key.length >= 20 && profile.key.length <= 512 &&
+              profile.provider === 'google-gemini' &&
+              /^gemini-[a-z0-9._-]{1,80}$/i.test(String(profile.model || '')) &&
+              /^[A-Za-z0-9_-]{8,128}$/.test(profile.ownerId))
+            .slice(0, 5)
+            .map(profile => ({
+              id: String(profile.id).slice(0, 80),
+              ownerId: String(profile.ownerId),
+              label: String(profile.label).trim().slice(0, 48),
+              provider: 'google-gemini',
+              key: String(profile.key),
+              keyHint: String(profile.keyHint || profile.key.slice(-4)).slice(-4),
+              model: String(profile.model),
+              verifiedAt: Number(profile.verifiedAt) || 0,
+              createdAt: Number(profile.createdAt) || 0
+            }))
+            .filter(profile => profile.id && profile.label)
+          : [],
+        activeApiKeyProfileId: typeof value.activeApiKeyProfileId === 'string'
+          ? value.activeApiKeyProfileId.slice(0, 80)
+          : ''
       };
     }
 
@@ -303,6 +330,7 @@
       if (typeof renderNeuralMemories === 'function') renderNeuralMemories();
       if (typeof renderCustomMacros === 'function') renderCustomMacros();
       if (typeof renderUserContactsList === 'function') renderUserContactsList();
+      if (typeof renderApiKeyProfiles === 'function') renderApiKeyProfiles();
     }
 
     async function openWorkspace(namespace) {
@@ -328,6 +356,7 @@
         if (typeof renderNeuralMemories === 'function') renderNeuralMemories();
         if (typeof renderCustomMacros === 'function') renderCustomMacros();
         if (typeof renderUserContactsList === 'function') renderUserContactsList();
+        if (typeof renderApiKeyProfiles === 'function') renderApiKeyProfiles();
         if (typeof autoDetectVisitorLocation === 'function') await autoDetectVisitorLocation(false);
         return true;
       } catch (error) {
@@ -689,285 +718,189 @@
       const h = coreCanvas.height;
       const cx = w / 2;
       coreCtx.clearRect(0, 0, w, h);
-
-      const targetSurge = state.isSpeaking ? 2.4 : (state.isProcessing ? 1.75 : 1.0);
-      reactorSurge += (targetSurge - reactorSurge) * 0.1;
-
+      const targetSurge = state.isSpeaking ? 2.3 : (state.isProcessing ? 1.7 : 1.0);
+      reactorSurge += (targetSurge - reactorSurge) * 0.11;
+      const cyan = state.isSpeaking ? '#f0b36a' : '#65d9ee';
       coreCtx.save();
 
-      // Background Technical Blueprint Grid & Fiducial Crosshairs inside Canvas
-      coreCtx.strokeStyle = 'rgba(0, 229, 255, 0.12)';
-      coreCtx.lineWidth = 0.6;
+      // Original autonomous exosuit illustration: deliberately faceless and distinct from any film character.
+      const bg = coreCtx.createRadialGradient(cx, 145, 10, cx, 150, 230);
+      bg.addColorStop(0, 'rgba(33,92,109,.18)');
+      bg.addColorStop(1, 'rgba(3,9,15,0)');
+      coreCtx.fillStyle = bg;
+      coreCtx.fillRect(0, 0, w, h);
+
+      coreCtx.strokeStyle = 'rgba(101,217,238,.12)';
+      coreCtx.lineWidth = .7;
       coreCtx.beginPath();
-      coreCtx.moveTo(cx, 6); coreCtx.lineTo(cx, h - 6);
-      coreCtx.moveTo(20, 56); coreCtx.lineTo(w - 20, 56);
-      coreCtx.moveTo(10, 214); coreCtx.lineTo(w - 10, 214);
+      coreCtx.moveTo(cx, 5); coreCtx.lineTo(cx, h - 8);
+      coreCtx.moveTo(18, 92); coreCtx.lineTo(w - 18, 92);
+      coreCtx.moveTo(12, 260); coreCtx.lineTo(w - 12, 260);
       coreCtx.stroke();
 
-      // --- ANATOMICAL MARK VII HELMET CRANIUM, BROW, CHEEKBONES & JAW ---
-      // Deep Anodized Silhouette Fill
-      coreCtx.lineWidth = 1.25;
-      coreCtx.strokeStyle = 'rgba(0, 229, 255, 0.88)';
-      coreCtx.shadowColor = '#00e5ff';
-      coreCtx.shadowBlur = 6;
-
-      // Outer Cranium & Mandible Contour with Smooth Quadratic Curves
-      drawMirroredCurve(coreCtx, cx, [
-        { type: 'M', x: 0, y: 10 },
-        { type: 'Q', cx: 24, cy: 10, x: 34, y: 24 },
-        { type: 'Q', cx: 42, cy: 42, x: 39, y: 64 },
-        { type: 'L', x: 35, y: 84 },
-        { type: 'L', x: 25, y: 102 },
-        { type: 'L', x: 11, y: 111 },
-        { type: 'L', x: 0, y: 111 }
-      ], 'rgba(4, 14, 24, 0.72)');
-
-      // Center Titanium Forehead Ridge & Brow Plate (Authentic Mark VII Faceplate)
-      coreCtx.lineWidth = 0.9;
-      coreCtx.strokeStyle = 'rgba(0, 229, 255, 0.75)';
-      drawMirroredCurve(coreCtx, cx, [
-        { type: 'M', x: 5, y: 10 },
-        { type: 'L', x: 9, y: 30 },
-        { type: 'L', x: 6, y: 48 },
-        { type: 'L', x: 28, y: 45 },
-        { type: 'L', x: 34, y: 24 }
-      ]);
-
-      // Cheekbone Armor Facets & Mandible Guard Lines
-      drawMirroredCurve(coreCtx, cx, [
-        { type: 'M', x: 39, y: 60 },
-        { type: 'L', x: 26, y: 66 },
-        { type: 'L', x: 18, y: 82 },
-        { type: 'L', x: 25, y: 102 }
-      ]);
-      drawMirroredCurve(coreCtx, cx, [
-        { type: 'M', x: 6, y: 61 },
-        { type: 'L', x: 14, y: 74 },
-        { type: 'L', x: 13, y: 91 },
-        { type: 'L', x: 6, y: 93 },
-        { type: 'L', x: 0, y: 93 }
-      ]);
-
-      // Mouth Slit & Chin Trapezoid
+      // Shoulder and torso silhouette.
+      const shell = coreCtx.createLinearGradient(95, 70, 345, 300);
+      shell.addColorStop(0, '#263743');
+      shell.addColorStop(.48, '#101d28');
+      shell.addColorStop(1, '#08121b');
+      coreCtx.fillStyle = shell;
+      coreCtx.strokeStyle = 'rgba(101,217,238,.83)';
+      coreCtx.lineWidth = 1.3;
+      coreCtx.shadowColor = 'rgba(65,190,215,.34)';
+      coreCtx.shadowBlur = 9;
       coreCtx.beginPath();
-      coreCtx.moveTo(cx - 16, 95);
-      coreCtx.lineTo(cx - 8, 92);
-      coreCtx.lineTo(cx + 8, 92);
-      coreCtx.lineTo(cx + 16, 95);
-      coreCtx.moveTo(cx - 11, 103);
-      coreCtx.lineTo(cx + 11, 103);
-      coreCtx.stroke();
+      coreCtx.moveTo(cx - 28, 103);
+      coreCtx.lineTo(cx - 92, 121);
+      coreCtx.lineTo(cx - 154, 153);
+      coreCtx.lineTo(cx - 180, 221);
+      coreCtx.lineTo(cx - 148, 250);
+      coreCtx.lineTo(cx - 88, 229);
+      coreCtx.lineTo(cx - 63, 281);
+      coreCtx.lineTo(cx, 302);
+      coreCtx.lineTo(cx + 63, 281);
+      coreCtx.lineTo(cx + 88, 229);
+      coreCtx.lineTo(cx + 148, 250);
+      coreCtx.lineTo(cx + 180, 221);
+      coreCtx.lineTo(cx + 154, 153);
+      coreCtx.lineTo(cx + 92, 121);
+      coreCtx.lineTo(cx + 28, 103);
+      coreCtx.closePath();
+      coreCtx.fill(); coreCtx.stroke();
 
-      // Ear / Temple Audio Transceiver Pods
-      drawMirroredCurve(coreCtx, cx, [
-        { type: 'M', x: 38, y: 44 },
-        { type: 'L', x: 43, y: 47 },
-        { type: 'L', x: 42, y: 70 },
-        { type: 'L', x: 36, y: 74 }
-      ]);
-
-      // --- LUMINOUS HIGH-INTENSITY DUAL-LAYER VISOR EYES ---
-      for (const dir of [-1, 1]) {
-        coreCtx.save();
-        const eyeColor = state.isSpeaking ? '#ffaa00' : '#00f2ff';
-        coreCtx.fillStyle = eyeColor;
-        coreCtx.shadowColor = eyeColor;
-        coreCtx.shadowBlur = 16;
-        coreCtx.beginPath();
-        coreCtx.moveTo(cx + 6 * dir, 54);
-        coreCtx.lineTo(cx + 29 * dir, 50);
-        coreCtx.lineTo(cx + 33 * dir, 55);
-        coreCtx.lineTo(cx + 24 * dir, 59);
-        coreCtx.lineTo(cx + 7 * dir, 58);
-        coreCtx.closePath();
-        coreCtx.fill();
-
-        // White-hot inner lens slit
-        coreCtx.fillStyle = '#ffffff';
-        coreCtx.beginPath();
-        coreCtx.moveTo(cx + 9 * dir, 55);
-        coreCtx.lineTo(cx + 26 * dir, 52.5);
-        coreCtx.lineTo(cx + 23 * dir, 56.5);
-        coreCtx.lineTo(cx + 9 * dir, 56.5);
-        coreCtx.closePath();
-        coreCtx.fill();
-        coreCtx.restore();
-      }
-
-      // --- CRIMSON / MAGENTA NECK CORD PISTONS & CLAVICLE MECHANISM ---
-      coreCtx.shadowBlur = 4;
-      coreCtx.shadowColor = '#ff2a55';
-      coreCtx.strokeStyle = 'rgba(255, 48, 88, 0.82)';
-      coreCtx.lineWidth = 1.05;
-
-      drawMirroredCurve(coreCtx, cx, [
-        { type: 'M', x: 24, y: 102 },
-        { type: 'L', x: 31, y: 120 },
-        { type: 'L', x: 54, y: 136 },
-        { type: 'L', x: 24, y: 148 },
-        { type: 'L', x: 0, y: 151 }
-      ], 'rgba(35, 6, 16, 0.45)');
-
-      // Internal hydraulic neck struts & fastener rings
-      drawMirroredCurve(coreCtx, cx, [
-        { type: 'M', x: 14, y: 111 },
-        { type: 'L', x: 18, y: 134 },
-        { type: 'L', x: 40, y: 141 }
-      ]);
-      for (const dir of [-1, 1]) {
-        coreCtx.beginPath();
-        coreCtx.arc(cx + 38 * dir, 134, 3.2, 0, Math.PI * 2);
-        coreCtx.arc(cx + 20 * dir, 142, 2.2, 0, Math.PI * 2);
-        coreCtx.stroke();
-      }
-
-      // --- ANATOMICAL TRAPEZIUS, LAYERED SHOULDER PAULDRONS & PECTORAL PLATES ---
-      coreCtx.shadowColor = '#00e5ff';
+      // Angular, faceless sensor cowl with a single horizontal optical array.
       coreCtx.shadowBlur = 5;
-      coreCtx.strokeStyle = 'rgba(0, 229, 255, 0.82)';
-      coreCtx.lineWidth = 1.25;
+      coreCtx.fillStyle = '#101f2a';
+      coreCtx.strokeStyle = 'rgba(125,207,220,.9)';
+      coreCtx.beginPath();
+      coreCtx.moveTo(cx - 43, 16);
+      coreCtx.lineTo(cx - 27, 6);
+      coreCtx.lineTo(cx + 20, 8);
+      coreCtx.lineTo(cx + 46, 28);
+      coreCtx.lineTo(cx + 42, 83);
+      coreCtx.lineTo(cx + 18, 109);
+      coreCtx.lineTo(cx - 20, 112);
+      coreCtx.lineTo(cx - 47, 84);
+      coreCtx.lineTo(cx - 52, 39);
+      coreCtx.closePath();
+      coreCtx.fill(); coreCtx.stroke();
 
-      // Outer Shoulder Pauldron Armor
-      drawMirroredCurve(coreCtx, cx, [
-        { type: 'M', x: 31, y: 116 },
-        { type: 'L', x: 88, y: 128 },
-        { type: 'Q', cx: 148, cy: 144, x: 184, y: 180 },
-        { type: 'L', x: 202, y: 218 },
-        { type: 'L', x: 170, y: 244 },
-        { type: 'L', x: 120, y: 216 }
-      ], 'rgba(4, 15, 26, 0.65)');
+      coreCtx.fillStyle = 'rgba(101,217,238,.16)';
+      coreCtx.strokeStyle = cyan;
+      coreCtx.lineWidth = 1.1;
+      coreCtx.beginPath();
+      coreCtx.moveTo(cx - 35, 49);
+      coreCtx.lineTo(cx - 16, 43);
+      coreCtx.lineTo(cx + 28, 47);
+      coreCtx.lineTo(cx + 38, 58);
+      coreCtx.lineTo(cx + 21, 69);
+      coreCtx.lineTo(cx - 25, 66);
+      coreCtx.closePath();
+      coreCtx.fill(); coreCtx.stroke();
 
-      // Secondary Inner Deltoid & Clavicle Armor Plates
-      coreCtx.lineWidth = 0.9;
-      coreCtx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
-      drawMirroredCurve(coreCtx, cx, [
-        { type: 'M', x: 54, y: 136 },
-        { type: 'L', x: 114, y: 150 },
-        { type: 'L', x: 156, y: 186 },
-        { type: 'L', x: 120, y: 202 },
-        { type: 'L', x: 68, y: 170 }
-      ]);
+      // Central sensor nodes; no eyes or human face.
+      coreCtx.fillStyle = '#eafcff';
+      coreCtx.shadowColor = cyan;
+      coreCtx.shadowBlur = 11;
+      coreCtx.beginPath(); coreCtx.arc(cx - 19, 55, 2.5, 0, Math.PI * 2); coreCtx.fill();
+      coreCtx.beginPath(); coreCtx.arc(cx + 23, 57, 2.5, 0, Math.PI * 2); coreCtx.fill();
+      coreCtx.shadowBlur = 0;
 
-      // Heavy Chest Pectoral Armor Plates Framing the Arc Reactor Cavity
-      coreCtx.lineWidth = 1.3;
-      coreCtx.strokeStyle = 'rgba(0, 229, 255, 0.88)';
-      drawMirroredCurve(coreCtx, cx, [
-        { type: 'M', x: 0, y: 151 },
-        { type: 'L', x: 50, y: 156 },
-        { type: 'L', x: 102, y: 180 },
-        { type: 'L', x: 120, y: 216 },
-        { type: 'L', x: 96, y: 268 },
-        { type: 'L', x: 48, y: 294 },
-        { type: 'L', x: 0, y: 300 }
-      ], 'rgba(5, 18, 32, 0.72)');
-
-      // Crimson Lower Sternum & Ribcage Mechanical Seams
-      coreCtx.strokeStyle = 'rgba(255, 48, 88, 0.72)';
-      coreCtx.lineWidth = 1.0;
-      drawMirroredCurve(coreCtx, cx, [
-        { type: 'M', x: 52, y: 252 },
-        { type: 'L', x: 84, y: 262 },
-        { type: 'L', x: 68, y: 288 },
-        { type: 'L', x: 34, y: 296 }
-      ]);
-
-      // Precision Shoulder Pivot Servos (Like dual circular bolts on chest in reference)
-      coreCtx.strokeStyle = 'rgba(0, 229, 255, 0.9)';
+      // Signal fins and service ports give the cowl a unique silhouette.
+      coreCtx.strokeStyle = 'rgba(240,179,106,.9)';
+      coreCtx.lineWidth = 2;
+      coreCtx.beginPath();
+      coreCtx.moveTo(cx - 48, 37); coreCtx.lineTo(cx - 61, 27); coreCtx.lineTo(cx - 64, 45);
+      coreCtx.moveTo(cx + 44, 33); coreCtx.lineTo(cx + 58, 22); coreCtx.lineTo(cx + 61, 43);
+      coreCtx.stroke();
+      coreCtx.strokeStyle = 'rgba(101,217,238,.72)';
+      coreCtx.lineWidth = .9;
       for (const dir of [-1, 1]) {
         coreCtx.beginPath();
-        coreCtx.arc(cx + 108 * dir, 196, 8, 0, Math.PI * 2);
-        coreCtx.stroke();
-        coreCtx.beginPath();
-        coreCtx.arc(cx + 108 * dir, 196, 3.5, 0, Math.PI * 2);
+        coreCtx.moveTo(cx + dir * 34, 87); coreCtx.lineTo(cx + dir * 48, 98); coreCtx.lineTo(cx + dir * 38, 109);
         coreCtx.stroke();
       }
 
-      // --- VOLUMETRIC MULTI-RING MARK VII ARC REACTOR (cx, y=214) ---
-      const rcx = cx;
-      const rcy = 214;
-
-      // Multi-Stop Volumetric Glow
-      const grad = coreCtx.createRadialGradient(rcx, rcy, 2, rcx, rcy, 64 * reactorSurge);
-      grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-      grad.addColorStop(0.18, 'rgba(180, 250, 255, 0.92)');
-      grad.addColorStop(0.42, 'rgba(0, 229, 255, 0.55)');
-      grad.addColorStop(0.75, 'rgba(0, 140, 255, 0.15)');
-      grad.addColorStop(1, 'rgba(0, 229, 255, 0)');
-      coreCtx.fillStyle = grad;
+      // Layered shoulder plates and torso channels.
+      coreCtx.strokeStyle = 'rgba(101,217,238,.7)';
+      coreCtx.lineWidth = 1.15;
       coreCtx.beginPath();
-      coreCtx.arc(rcx, rcy, 64 * reactorSurge, 0, Math.PI * 2);
-      coreCtx.fill();
+      coreCtx.moveTo(cx - 28, 111); coreCtx.lineTo(cx - 86, 132); coreCtx.lineTo(cx - 132, 171); coreCtx.lineTo(cx - 111, 207);
+      coreCtx.moveTo(cx + 28, 111); coreCtx.lineTo(cx + 86, 132); coreCtx.lineTo(cx + 132, 171); coreCtx.lineTo(cx + 111, 207);
+      coreCtx.moveTo(cx - 78, 226); coreCtx.lineTo(cx - 43, 248); coreCtx.lineTo(cx - 22, 284);
+      coreCtx.moveTo(cx + 78, 226); coreCtx.lineTo(cx + 43, 248); coreCtx.lineTo(cx + 22, 284);
+      coreCtx.stroke();
 
-      // Outer Micro-Tick Telemetry Ring
+      coreCtx.fillStyle = 'rgba(240,179,106,.12)';
+      coreCtx.strokeStyle = 'rgba(240,179,106,.78)';
+      coreCtx.beginPath();
+      coreCtx.moveTo(cx - 116, 160); coreCtx.lineTo(cx - 145, 188); coreCtx.lineTo(cx - 126, 218); coreCtx.lineTo(cx - 99, 198);
+      coreCtx.closePath(); coreCtx.fill(); coreCtx.stroke();
+      coreCtx.beginPath();
+      coreCtx.moveTo(cx + 116, 160); coreCtx.lineTo(cx + 145, 188); coreCtx.lineTo(cx + 126, 218); coreCtx.lineTo(cx + 99, 198);
+      coreCtx.closePath(); coreCtx.fill(); coreCtx.stroke();
+
+      // Hexagonal neural power cell, with motion reacting to voice and processing state.
+      const rcx = cx, rcy = 205;
+      const glow = coreCtx.createRadialGradient(rcx, rcy, 2, rcx, rcy, 58 * reactorSurge);
+      glow.addColorStop(0, 'rgba(255,255,255,.98)');
+      glow.addColorStop(.16, 'rgba(205,249,255,.94)');
+      glow.addColorStop(.42, 'rgba(65,196,221,.55)');
+      glow.addColorStop(1, 'rgba(65,196,221,0)');
+      coreCtx.fillStyle = glow;
+      coreCtx.beginPath(); coreCtx.arc(rcx, rcy, 58 * reactorSurge, 0, Math.PI * 2); coreCtx.fill();
+
       coreCtx.save();
       coreCtx.translate(rcx, rcy);
-      coreCtx.rotate(tick * 0.2);
-      coreCtx.strokeStyle = 'rgba(0, 229, 255, 0.85)';
+      coreCtx.rotate(tick * .22);
+      coreCtx.strokeStyle = 'rgba(101,217,238,.88)';
       coreCtx.lineWidth = 1;
-      for (let i = 0; i < 48; i++) {
-        const a = (i / 48) * Math.PI * 2;
-        const r1 = i % 4 === 0 ? 45 : 48;
+      for (let i = 0; i < 12; i++) {
+        const angle = i * Math.PI / 6;
+        const r1 = i % 2 === 0 ? 35 : 39;
         coreCtx.beginPath();
-        coreCtx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
-        coreCtx.lineTo(Math.cos(a) * 51, Math.sin(a) * 51);
+        coreCtx.moveTo(Math.cos(angle) * r1, Math.sin(angle) * r1);
+        coreCtx.lineTo(Math.cos(angle) * 45, Math.sin(angle) * 45);
         coreCtx.stroke();
       }
-      coreCtx.restore();
-
-      // 10-Segment Palladium / Brass Inductance Ring
-      coreCtx.save();
-      coreCtx.translate(rcx, rcy);
-      coreCtx.rotate(tick * 0.35);
-      coreCtx.strokeStyle = 'rgba(216, 244, 255, 0.95)';
-      coreCtx.lineWidth = 1.4;
       coreCtx.beginPath();
-      coreCtx.arc(0, 0, 42, 0, Math.PI * 2);
-      coreCtx.stroke();
-
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2;
-        coreCtx.save();
-        coreCtx.rotate(a);
-        coreCtx.fillStyle = i % 2 === 0 ? 'rgba(0, 229, 255, 0.85)' : 'rgba(255, 123, 0, 0.85)';
-        coreCtx.fillRect(30, -2.5, 10, 5);
-        coreCtx.strokeStyle = '#ffffff';
-        coreCtx.lineWidth = 0.6;
-        coreCtx.strokeRect(30, -2.5, 10, 5);
-        coreCtx.restore();
-      }
+      coreCtx.moveTo(0, -31); coreCtx.lineTo(27, -15); coreCtx.lineTo(27, 15);
+      coreCtx.lineTo(0, 31); coreCtx.lineTo(-27, 15); coreCtx.lineTo(-27, -15);
+      coreCtx.closePath(); coreCtx.stroke();
       coreCtx.restore();
 
-      // Counter-Rotating Inner Confinement Spokes
-      coreCtx.save();
-      coreCtx.translate(rcx, rcy);
-      coreCtx.rotate(-tick * 0.7);
-      coreCtx.strokeStyle = '#ffffff';
-      coreCtx.lineWidth = 1.3;
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        coreCtx.beginPath();
-        coreCtx.arc(0, 0, 24, a, a + 0.48);
-        coreCtx.stroke();
-        coreCtx.beginPath();
-        coreCtx.moveTo(Math.cos(a) * 11, Math.sin(a) * 11);
-        coreCtx.lineTo(Math.cos(a) * 24, Math.sin(a) * 24);
-        coreCtx.stroke();
-      }
-      coreCtx.restore();
-
-      // Central White-Hot Plasma Core Ring
+      coreCtx.fillStyle = 'rgba(11,34,43,.88)';
+      coreCtx.strokeStyle = cyan;
+      coreCtx.lineWidth = 1.5;
       coreCtx.beginPath();
-      coreCtx.arc(rcx, rcy, 10, 0, Math.PI * 2);
-      coreCtx.fillStyle = '#ffffff';
-      coreCtx.fill();
-      coreCtx.strokeStyle = '#00e5ff';
-      coreCtx.lineWidth = 2;
-      coreCtx.stroke();
+      coreCtx.moveTo(rcx, rcy - 21);
+      coreCtx.lineTo(rcx + 18, rcy - 10);
+      coreCtx.lineTo(rcx + 18, rcy + 10);
+      coreCtx.lineTo(rcx, rcy + 21);
+      coreCtx.lineTo(rcx - 18, rcy + 10);
+      coreCtx.lineTo(rcx - 18, rcy - 10);
+      coreCtx.closePath(); coreCtx.fill(); coreCtx.stroke();
+      coreCtx.fillStyle = '#f4fdff';
+      coreCtx.shadowColor = cyan;
+      coreCtx.shadowBlur = 14;
+      coreCtx.beginPath(); coreCtx.arc(rcx, rcy, 5.5 * Math.min(reactorSurge, 1.8), 0, Math.PI * 2); coreCtx.fill();
+      coreCtx.restore();
 
+      // Small instrumentation labels, useful rather than decorative text.
+      coreCtx.shadowBlur = 0;
+      coreCtx.fillStyle = 'rgba(167,207,218,.82)';
+      coreCtx.font = '8px monospace';
+      coreCtx.textAlign = 'left';
+      coreCtx.fillText('SENSOR ARRAY', 12, 18);
+      coreCtx.fillText('ARMOR LINK: LIVE', 12, 30);
+      coreCtx.textAlign = 'right';
+      coreCtx.fillText('POWER CELL', w - 12, 18);
+      coreCtx.fillText(state.isProcessing ? 'PROCESSING' : (state.isSpeaking ? 'VOICE ACTIVE' : 'STANDBY'), w - 12, 30);
+      coreCtx.textAlign = 'center';
+      coreCtx.fillStyle = 'rgba(240,179,106,.9)';
+      coreCtx.fillText('AUTONOMOUS EXOSUIT // J.A.R.V.I.S. CORE', cx, h - 5);
       coreCtx.restore();
     }
 
-    // 2. LEFT WING MECHANICAL CAD TURBINE + ORTHOGRAPHIC SECTION VIEW
     function renderMechanicalTurbine() {
       const w = turbineCanvas.width;
       const h = turbineCanvas.height;
@@ -1314,11 +1247,18 @@
     }
     animateMasterLoop();
 
-    // Interactive Canvas Click Triggers
-    coreCanvas.addEventListener('click', () => {
+    // Interactive core image: pointer and keyboard users get the same immediate response.
+    function pulseCoreReactor() {
       reactorSurge = 3.2;
       playHudSound('pulse');
-      showToast('Arc Reactor Harmonic Pulse Triggered');
+      showToast('Exosuit power cell pulse triggered.');
+    }
+    coreCanvas.addEventListener('click', pulseCoreReactor);
+    coreCanvas.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        pulseCoreReactor();
+      }
     });
     turbineCanvas.addEventListener('click', () => {
       turbineBoost = 3.5;
@@ -1861,12 +1801,99 @@
     const authPassword = document.getElementById('jarvis-auth-password');
     const signOutButton = document.getElementById('jarvis-signout-btn');
     const deleteAccountButton = document.getElementById('jarvis-delete-account-btn');
+    const continueAccessButton = document.getElementById('continue-as-guest-btn');
+    const clientApiKeyForm = document.getElementById('client-api-key-form');
+    const clientApiClientName = document.getElementById('client-api-client-name');
+    const clientApiKeyInput = document.getElementById('client-api-key-input');
+    const clientApiSaveButton = document.getElementById('client-api-key-save-btn');
+    const clientApiIdentityState = document.getElementById('client-api-identity-state');
+    const clientApiVaultStatus = document.getElementById('client-api-vault-status');
+    const clientApiProfilesList = document.getElementById('client-api-profiles-list');
+    const clientApiProfileCount = document.getElementById('client-api-profile-count');
+
+    function openAccessDesk() {
+      if (!vaultModal) return;
+      vaultModal.classList.remove('hidden');
+      vaultModal.classList.add('flex');
+    }
+
+    function closeAccessDesk() {
+      if (!vaultModal) return;
+      vaultModal.classList.add('hidden');
+      vaultModal.classList.remove('flex');
+    }
+
+    function getActiveClientApiProfile() {
+      if (!workspaceReady || !supabaseUserId || workspaceNamespace !== 'user_' + supabaseUserId) return null;
+      const profiles = state.connectedApps.apiKeyProfiles || [];
+      return profiles.find(profile =>
+        profile.id === state.connectedApps.activeApiKeyProfileId &&
+        profile.ownerId === supabaseUserId &&
+        profile.provider === 'google-gemini' &&
+        typeof profile.key === 'string' && profile.key.length >= 20 &&
+        /^gemini-[a-z0-9._-]{1,80}$/i.test(profile.model)
+      ) || null;
+    }
+
+    function renderApiKeyProfiles() {
+      const signedInWorkspace = Boolean(
+        supabaseUserId && workspaceReady && workspaceNamespace === 'user_' + supabaseUserId
+      );
+      const profiles = signedInWorkspace && Array.isArray(state.connectedApps.apiKeyProfiles)
+        ? state.connectedApps.apiKeyProfiles.filter(profile => profile.ownerId === supabaseUserId)
+        : [];
+      if (clientApiIdentityState) {
+        clientApiIdentityState.textContent = signedInWorkspace
+          ? 'ACCOUNT VERIFIED'
+          : (supabaseAccessToken ? 'OPENING PRIVATE VAULT' : 'SIGN IN REQUIRED');
+        clientApiIdentityState.className = 'font-mono-hud text-[9px] ' + (signedInWorkspace ? 'text-emerald-300' : 'text-slate-400');
+      }
+      [clientApiClientName, clientApiKeyInput, clientApiSaveButton].forEach(control => {
+        if (control) control.disabled = !signedInWorkspace;
+      });
+      if (clientApiProfileCount) clientApiProfileCount.textContent = profiles.length + ' / 5';
+      if (geminiStatusLabel) {
+        const active = getActiveClientApiProfile();
+        geminiStatusLabel.textContent = active ? 'GEMINI: ' + active.label.slice(0, 22).toUpperCase() : 'GEMINI: CLIENT KEY REQUIRED';
+      }
+      if (!clientApiProfilesList) return;
+      if (!signedInWorkspace) {
+        clientApiProfilesList.innerHTML = '<p class="text-[10px] text-slate-500">Sign in and open your private workspace to view or manage its keys.</p>';
+        return;
+      }
+      if (!profiles.length) {
+        clientApiProfilesList.innerHTML = '<p class="text-[10px] text-slate-500">No verified client keys. Add your own Google Gemini key above.</p>';
+        if (clientApiVaultStatus) clientApiVaultStatus.textContent = 'Private encrypted vault is open. No client key is active.';
+        return;
+      }
+      const activeId = state.connectedApps.activeApiKeyProfileId;
+      clientApiProfilesList.innerHTML = profiles.map(profile => {
+        const active = profile.id === activeId;
+        return '<div class="flex flex-wrap items-center justify-between gap-2 border border-slate-700/70 bg-slate-950/80 p-2.5">' +
+          '<div class="min-w-0 flex-1"><div class="text-[11px] text-cyan-100 font-semibold">' + escapeHTML(profile.label) + '</div>' +
+          '<div class="font-mono-hud text-[9px] text-slate-500">GOOGLE GEMINI · ' + escapeHTML(profile.model) + ' · KEY ••••' + escapeHTML(profile.keyHint) + '</div></div>' +
+          '<div class="flex items-center gap-1.5"><span class="font-mono-hud text-[8px] ' + (active ? 'text-emerald-300' : 'text-slate-500') + '">' + (active ? 'ACTIVE' : 'SAVED') + '</span>' +
+          '<button type="button" data-client-api-activate="' + escapeHTML(profile.id) + '" class="px-2 py-1 border border-cyan-500/40 text-cyan-100 text-[9px]">' + (active ? 'ACTIVE' : 'USE KEY') + '</button>' +
+          '<button type="button" data-client-api-remove="' + escapeHTML(profile.id) + '" class="px-2 py-1 border border-rose-500/40 text-rose-200 text-[9px]">REMOVE</button></div></div>';
+      }).join('');
+      const activeProfile = getActiveClientApiProfile();
+      if (clientApiVaultStatus && activeProfile) {
+        clientApiVaultStatus.textContent = 'Verified with Google. Active profile: ' + activeProfile.label + ' · ' + activeProfile.model + '.';
+      } else if (clientApiVaultStatus) {
+        clientApiVaultStatus.textContent = 'Encrypted client profiles are ready. Select USE KEY to activate one.';
+      }
+    }
 
     function updateJarvisAccountState(signedIn, message) {
       if (accountState) accountState.textContent = signedIn ? 'SIGNED IN' : 'NOT SIGNED IN';
       if (signOutButton) signOutButton.disabled = !signedIn;
       if (deleteAccountButton) deleteAccountButton.disabled = !signedIn;
-      if (authMessage) authMessage.textContent = message || (signedIn ? 'Authenticated for this app session.' : 'Sign in to use Gemini.');
+      if (authMessage) authMessage.textContent = message || (signedIn ? 'Authenticated for this app session.' : 'Sign in to open a private workspace.');
+      if (continueAccessButton) continueAccessButton.textContent = signedIn ? 'ENTER WORKSPACE' : 'CONTINUE AS GUEST';
+      if (continueAccessButton) continueAccessButton.className = signedIn
+        ? 'px-4 py-2 bg-emerald-400 text-slate-950 font-display-hud text-[11px] font-bold'
+        : 'px-4 py-2 bg-cyan-500 text-slate-950 font-display-hud text-[11px] font-bold';
+      renderApiKeyProfiles();
     }
 
     function isNativeAndroidJarvis() {
@@ -1905,11 +1932,13 @@
     }
 
     let supabaseUserId = '';
+    let supabaseUserEmail = '';
 
     async function clearJarvisSession() {
       await workspaceWriteQueue;
       lockWorkspace();
       supabaseUserId = '';
+      supabaseUserEmail = '';
       supabaseAccessToken = '';
       supabaseSessionExpiresAt = 0;
       geminiSessionTurns = [];
@@ -1934,6 +1963,7 @@
       await persistJarvisRefreshToken(session.refresh_token);
       supabaseAccessToken = session.access_token;
       supabaseUserId = nextUserId;
+      supabaseUserEmail = typeof session.user.email === 'string' ? session.user.email.slice(0, 254) : '';
       supabaseSessionExpiresAt = Number(session.expires_at) > 0
         ? Number(session.expires_at) * 1000
         : Date.now() + Math.max(60, Number(session.expires_in) || 3600) * 1000;
@@ -2039,7 +2069,7 @@
       }
       if (!supabaseRefreshToken) {
         await openGuestWorkspace();
-        updateJarvisAccountState(false, 'Guest workspace active. Sign in to open account data.');
+        updateJarvisAccountState(false, 'Guest workspace active. Sign in to attach a client key to an authenticated account.');
         return;
       }
       updateJarvisAccountState(false, 'Restoring your saved sign-in...');
@@ -2100,6 +2130,131 @@
         if (button) button.disabled = false;
       }
     }
+
+    clientApiKeyForm?.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!supabaseUserId || !workspaceReady || workspaceNamespace !== 'user_' + supabaseUserId) {
+        if (clientApiVaultStatus) clientApiVaultStatus.textContent = 'Sign in and verify your account before saving a client key.';
+        return;
+      }
+      const label = String(clientApiClientName?.value || '').trim();
+      const apiKey = String(clientApiKeyInput?.value || '').trim();
+      if (!label || label.length > 48) {
+        if (clientApiVaultStatus) clientApiVaultStatus.textContent = 'Enter a client/workspace name between 1 and 48 characters.';
+        return;
+      }
+      if (apiKey.length < 20 || apiKey.length > 512 || /\s/.test(apiKey)) {
+        if (clientApiVaultStatus) clientApiVaultStatus.textContent = 'The API key format is invalid. Paste the complete key without spaces.';
+        return;
+      }
+      const currentProfiles = Array.isArray(state.connectedApps.apiKeyProfiles) ? state.connectedApps.apiKeyProfiles : [];
+      const duplicate = currentProfiles.find(profile => profile.ownerId === supabaseUserId && profile.label.toLowerCase() === label.toLowerCase());
+      if (!duplicate && currentProfiles.filter(profile => profile.ownerId === supabaseUserId).length >= 5) {
+        if (clientApiVaultStatus) clientApiVaultStatus.textContent = 'This account already has five client profiles. Remove one before adding another.';
+        return;
+      }
+      if (clientApiSaveButton) clientApiSaveButton.disabled = true;
+      if (clientApiVaultStatus) clientApiVaultStatus.textContent = 'Checking this key directly with Google Gemini…';
+      try {
+        const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=100', {
+          method: 'GET',
+          headers: { 'x-goog-api-key': apiKey },
+          credentials: 'omit',
+          cache: 'no-store',
+          redirect: 'error',
+          signal: AbortSignal.timeout(12000)
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const code = response.status === 401 || response.status === 403
+            ? 'Google rejected the key or its API restrictions.'
+            : (response.status === 429
+              ? 'Google rate-limited the verification request. Try again later.'
+              : 'Google could not verify this key (HTTP ' + response.status + ').');
+          throw new Error(code);
+        }
+        const models = Array.isArray(result.models) ? result.models : [];
+        const usableModels = models
+          .filter(model => model && typeof model.name === 'string' &&
+            /^models\/gemini-[a-z0-9._-]{1,80}$/i.test(model.name) &&
+            Array.isArray(model.supportedGenerationMethods) &&
+            model.supportedGenerationMethods.includes('generateContent'))
+          .map(model => model.name.replace(/^models\//, ''));
+        const preferred = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+        const selectedModel = preferred.find(model => usableModels.includes(model)) ||
+          usableModels.find(model => /flash/i.test(model)) || usableModels[0];
+        if (!selectedModel) throw new Error('Google accepted the request but returned no Gemini model that supports generateContent for this key.');
+        if (!workspaceReady || workspaceNamespace !== 'user_' + supabaseUserId) {
+          throw new Error('Your account workspace changed during verification. No key was saved.');
+        }
+        const now = Date.now();
+        const profile = {
+          id: duplicate?.id || (window.crypto?.randomUUID ? crypto.randomUUID() : 'client-' + now + '-' + Math.random().toString(36).slice(2, 8)),
+          ownerId: supabaseUserId,
+          label,
+          provider: 'google-gemini',
+          key: apiKey,
+          keyHint: apiKey.slice(-4),
+          model: selectedModel,
+          verifiedAt: now,
+          createdAt: duplicate?.createdAt || now
+        };
+        const nextProfiles = duplicate
+          ? currentProfiles.map(item => item.id === duplicate.id ? profile : item)
+          : [...currentProfiles, profile];
+        state.connectedApps.apiKeyProfiles = nextProfiles.slice(0, 5);
+        state.connectedApps.activeApiKeyProfileId = profile.id;
+        saveAppsState();
+        await workspaceWriteQueue;
+        if (!workspaceReady || workspaceNamespace !== 'user_' + supabaseUserId) {
+          throw new Error('The encrypted workspace closed before the key save completed. Sign in again and verify the key.');
+        }
+        if (clientApiKeyInput) clientApiKeyInput.value = '';
+        if (clientApiClientName) clientApiClientName.value = '';
+        renderApiKeyProfiles();
+        if (clientApiVaultStatus) clientApiVaultStatus.textContent = 'Verified with Google and saved to your encrypted account workspace. Active model: ' + selectedModel + '.';
+        showToast('Client API key verified and saved locally.');
+      } catch (error) {
+        if (clientApiKeyInput) clientApiKeyInput.value = '';
+        if (clientApiVaultStatus) clientApiVaultStatus.textContent = error?.name === 'TimeoutError'
+          ? 'Google key verification timed out. Check your connection and try again.'
+          : (error?.message || 'Google could not verify this client key. No key was saved.');
+      } finally {
+        if (clientApiSaveButton) clientApiSaveButton.disabled = !(
+          supabaseUserId && workspaceReady && workspaceNamespace === 'user_' + supabaseUserId
+        );
+      }
+    });
+
+    clientApiProfilesList?.addEventListener('click', event => {
+      const activate = event.target.closest('[data-client-api-activate]');
+      const remove = event.target.closest('[data-client-api-remove]');
+      if (!supabaseUserId || !workspaceReady || workspaceNamespace !== 'user_' + supabaseUserId) return;
+      if (activate) {
+        const profile = (state.connectedApps.apiKeyProfiles || []).find(item =>
+          item.id === activate.getAttribute('data-client-api-activate') && item.ownerId === supabaseUserId
+        );
+        if (!profile) return;
+        state.connectedApps.activeApiKeyProfileId = profile.id;
+        saveAppsState();
+        renderApiKeyProfiles();
+        showToast('Active Gemini client profile: ' + profile.label);
+      } else if (remove) {
+        const id = remove.getAttribute('data-client-api-remove');
+        const profile = (state.connectedApps.apiKeyProfiles || []).find(item => item.id === id && item.ownerId === supabaseUserId);
+        if (!profile || !window.confirm('Remove the saved key for "' + profile.label + '" from this encrypted workspace?')) return;
+        state.connectedApps.apiKeyProfiles = (state.connectedApps.apiKeyProfiles || []).filter(item => item.id !== id);
+        if (state.connectedApps.activeApiKeyProfileId === id) state.connectedApps.activeApiKeyProfileId = '';
+        saveAppsState();
+        renderApiKeyProfiles();
+        showToast('Client API key profile removed from this device.');
+      }
+    });
+
+    continueAccessButton?.addEventListener('click', () => {
+      closeAccessDesk();
+      playHudSound('confirm');
+    });
 
     document.getElementById('jarvis-signin-btn')?.addEventListener('click', () => signInToJarvis(false));
     document.getElementById('jarvis-signup-btn')?.addEventListener('click', () => signInToJarvis(true));
@@ -2584,47 +2739,71 @@
       state.lastQueryContext = q;
       const lower = q.toLowerCase();
 
-      // Gemini is called through the server. The browser never has a provider key.
-      if (!GEMINI_API_ENDPOINT) return { text: 'Gemini requires the hosted J.A.R.V.I.S. server bridge. Standalone file exports do not handle API credentials.', source: 'GEMINI SERVER // UNAVAILABLE', url: null };
+      // Client-owned Gemini credentials are scoped to the authenticated account workspace.
+      // There is deliberately no silent fallback to a shared J.A.R.V.I.S. server key.
+      const clientProfile = getActiveClientApiProfile();
+      if (!clientProfile) {
+        return {
+          text: 'No personal Gemini key is active. Open ACCESS DESK, sign in, verify your own Google Gemini API key, and select its client profile. J.A.R.V.I.S. will not silently use another client’s or an administrator’s key.',
+          source: 'GEMINI // CLIENT KEY REQUIRED',
+          url: null
+        };
+      }
+      if (!(await ensureJarvisSession())) {
+        return { text: 'Your J.A.R.V.I.S. account session could not be verified. Sign in again before using this client key.', source: 'GEMINI // ACCOUNT AUTH REQUIRED', url: null };
+      }
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 50000);
       try {
-        if (!(await ensureJarvisSession())) return { text: 'Your J.A.R.V.I.S. session could not be restored. Check your connection or sign in again.', source: 'GEMINI SERVER // SIGN-IN REQUIRED', url: null };
         const history = geminiSessionTurns.slice(-GEMINI_HISTORY_LIMIT).map(turn => ({ role: turn.role, text: turn.text }));
-        const sendGeminiRequest = () => fetch(GEMINI_API_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + supabaseAccessToken }, credentials: 'same-origin', cache: 'no-store', signal: controller.signal, body: JSON.stringify({ prompt: q, history }) });
-        let res = await sendGeminiRequest();
-        if (res.status === 401) {
-          const refreshed = await refreshJarvisSession(true);
-          if (refreshed) res = await sendGeminiRequest();
+        const contents = history.map(turn => ({ role: turn.role, parts: [{ text: turn.text }] }));
+        contents.push({ role: 'user', parts: [{ text: q }] });
+        const response = await fetch(
+          'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(clientProfile.model) + ':generateContent',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': clientProfile.key },
+            credentials: 'omit',
+            cache: 'no-store',
+            redirect: 'error',
+            signal: controller.signal,
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: 'You are J.A.R.V.I.S., a precise and useful personal assistant. Distinguish verified facts from uncertainty and never claim to perform actions you have not performed.' }] },
+              contents,
+              generationConfig: { temperature: 0.6, maxOutputTokens: 900 }
+            })
+          }
+        );
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          if (response.status === 401 || response.status === 403) {
+            return { text: 'Google rejected this client key or its project restrictions. Open ACCESS DESK and verify the key again.', source: 'GEMINI // CLIENT KEY REJECTED', url: null };
+          }
+          if (response.status === 429) {
+            return { text: 'Google reported a quota or rate limit for this client’s API project. Check that project’s usage and limits.', source: 'GEMINI // CLIENT QUOTA', url: null };
+          }
+          if (response.status === 404) {
+            return { text: 'The selected Gemini model is no longer available for this key. Re-verify the profile to refresh the model selection.', source: 'GEMINI // MODEL UNAVAILABLE', url: null };
+          }
+          return { text: 'Google Gemini could not complete the request (HTTP ' + response.status + '). Check the client key, model access, and network.', source: 'GEMINI // PROVIDER ERROR', url: null };
         }
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          const code = data?.error?.code || 'GEMINI_SERVER_ERROR';
-          const detail = data?.error?.message || (
-            res.status === 404
-              ? 'The configured Production domain does not have the /api/gemini route yet.'
-              : (res.status === 401 || res.status === 403
-                ? 'Vercel deployment protection blocked this Android request. The app cannot use a protected Preview session.'
-                : 'The Gemini server request failed.')
-          );
-          const wait = Number(data?.error?.retryAfterSeconds || 0);
-          const requestId = data?.error?.requestId || '';
-          const reference = requestId ? ' Reference ID: ' + requestId + '.' : '';
-          const diagnostics = data?.error?.diagnostics;
-          const timing = diagnostics && Number.isFinite(Number(diagnostics.elapsedMs))
-            ? ' Attempts: ' + Number(diagnostics.attempts || 0) + ', elapsed: ' + Number(diagnostics.elapsedMs) + ' ms.'
-            : '';
-          return { text: detail + (wait > 0 ? ' Retry after about ' + wait + ' seconds.' : '') + reference + timing, source: 'GEMINI SERVER // ' + code, url: null };
+        const candidate = Array.isArray(data.candidates) ? data.candidates[0] : null;
+        const reply = candidate?.content?.parts?.map(part => typeof part.text === 'string' ? part.text : '').join('').trim() || '';
+        if (!reply) {
+          return { text: 'Google Gemini returned no text. Rephrase the prompt or check whether Google blocked the request.', source: 'GEMINI // EMPTY RESPONSE', url: null };
         }
-        const reply = typeof data?.text === 'string' ? data.text.trim() : '';
-        if (!reply) return { text: 'The Gemini server returned an empty response. Try a shorter question.', source: 'GEMINI SERVER // EMPTY RESPONSE', url: null };
         geminiSessionTurns.push({ role: 'user', text: q }, { role: 'model', text: reply });
         if (geminiSessionTurns.length > GEMINI_HISTORY_LIMIT) geminiSessionTurns = geminiSessionTurns.slice(-GEMINI_HISTORY_LIMIT);
-        const servedModel = String(data?.model || 'gemini-3.8-flash').replace(/^gemini-/i, '').replace(/-/g, ' ').toUpperCase();
-        return { text: reply, source: 'GEMINI ' + servedModel + ' // SERVER', url: null };
+        return {
+          text: reply,
+          source: 'GEMINI ' + clientProfile.model.replace(/^gemini-/i, '').replace(/-/g, ' ').toUpperCase() + ' // ' + clientProfile.label.toUpperCase(),
+          url: null
+        };
       } catch (error) {
-        const detail = error?.name === 'AbortError' ? 'The Gemini request timed out before the server returned a diagnostic response. Check your connection and retry.' : 'The server bridge could not be reached. Check deployment status and network access.';
-        return { text: detail, source: 'GEMINI SERVER // CONNECTION ERROR', url: null };
+        const detail = error?.name === 'AbortError' || error?.name === 'TimeoutError'
+          ? 'The Google Gemini request timed out. Check your connection and retry.'
+          : 'The browser could not reach Google Gemini. Check network access or whether this browser blocks the Google API request.';
+        return { text: detail, source: 'GEMINI // CLIENT CONNECTION ERROR', url: null };
       } finally { clearTimeout(timeoutId); }
       // Do not forward user prompts or saved-memory context to an unconfigured AI provider.
       // Stage C: DuckDuckGo Instant Answer API
@@ -7520,6 +7699,31 @@
       if (audioVizPanel && !audioVizPanel.classList.contains('hidden')) {
         requestAnimationFrame(renderOpenClawAudioViz);
       }
+    });
+
+    // Fast tactile feedback for every enabled control. Existing feature sounds take priority,
+    // so the delegated click sound never doubles a sound already played by the control itself.
+    function applyJarvisButtonFeedback(button) {
+      if (!button || button.disabled || button.getAttribute('aria-disabled') === 'true') return;
+      button.classList.remove('jarvis-click-fx');
+      void button.offsetWidth;
+      button.classList.add('jarvis-click-fx');
+      button.addEventListener('animationend', () => button.classList.remove('jarvis-click-fx'), { once: true });
+    }
+    document.addEventListener('pointerdown', event => {
+      const button = event.target.closest('button, [role="button"]');
+      if (!button || button.disabled || button.getAttribute('aria-disabled') === 'true') return;
+      applyJarvisButtonFeedback(button);
+      if (state.sfxEnabled) initAudio();
+    }, { passive: true });
+    document.addEventListener('click', event => {
+      const button = event.target.closest('button, [role="button"]');
+      if (!button || button.disabled || button.getAttribute('aria-disabled') === 'true') return;
+      if (state.sfxEnabled && performance.now() - lastHudSoundAt > 110) playHudSound('chirp');
+    });
+
+    document.getElementById('launch-enjoy-zone-btn')?.addEventListener('click', () => {
+      openHubModal('enjoy');
     });
 
     // <!-- CAPACITOR_PWA_BRIDGE_END -->
