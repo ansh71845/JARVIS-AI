@@ -2221,6 +2221,7 @@
           state.connectedApps.apiKeyProfiles = previousProfiles;
           state.connectedApps.activeApiKeyProfileId = previousActiveId;
           renderApiKeyProfiles();
+          workspaceWriteQueue = workspaceWriteQueue.catch(() => {});
           throw new Error('The client key was verified by Google but could not be saved to encrypted storage. No success was recorded. ' + (saveError?.message || ''));
         }
         renderConnectedLists();
@@ -3800,6 +3801,9 @@
         await workspaceWriteQueue;
         const targetNamespace = workspaceNamespace;
         const snapshot = JSON.parse(JSON.stringify(state.connectedApps));
+        // API keys are credentials, not workspace content: never package them in portable backups.
+        snapshot.apiKeyProfiles = [];
+        snapshot.activeApiKeyProfileId = '';
         const passphrase = window.prompt('Create a backup passphrase (at least 12 characters). It is never sent to J.A.R.V.I.S.');
         if (!passphrase) return;
         if (passphrase.length < 12 || passphrase.length > 256) {
@@ -3850,7 +3854,16 @@
             return;
           }
           await workspaceWriteQueue;
+          const localApiKeyProfiles = supabaseUserId
+            ? (state.connectedApps.apiKeyProfiles || []).filter(profile => profile.ownerId === supabaseUserId)
+            : [];
+          const localActiveApiKeyProfileId = state.connectedApps.activeApiKeyProfileId || '';
           state.connectedApps = normalizeWorkspace(restored);
+          // Keep existing device-local credentials; ignore API keys contained in imported files.
+          state.connectedApps.apiKeyProfiles = localApiKeyProfiles;
+          state.connectedApps.activeApiKeyProfileId = localApiKeyProfiles.some(profile => profile.id === localActiveApiKeyProfileId)
+            ? localActiveApiKeyProfileId
+            : '';
           state.location = state.connectedApps.location || { city: '', lat: null, lon: null, country: '' };
           syncCommandHistoryFromWorkspace();
           saveAppsState();
@@ -3858,6 +3871,7 @@
           renderCustomMacros();
           renderNeuralMemories();
           renderUserContactsList();
+          renderApiKeyProfiles();
           await autoDetectVisitorLocation(false);
           playHudSound('confirm');
           showToast('Workspace backup restored into the currently open encrypted workspace.');
