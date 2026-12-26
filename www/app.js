@@ -5001,6 +5001,7 @@
     const enjoyCtx = enjoyCanvas ? enjoyCanvas.getContext('2d') : null;
     let shipX = 190;
     let repulsorScore = 0;
+    let repulsorBestScore = 0;
     const enemyDrones = [
       { x: 65, y: 10, vy: 2.3, r: 9 },
       { x: 190, y: -50, vy: 2.8, r: 11 },
@@ -5041,7 +5042,7 @@
         if (scEl) scEl.textContent = '0';
         enemyDrones.forEach((d, i) => { d.y = -i * 65; d.x = 30 + Math.random() * 320; });
         playHudSound('confirm');
-        showToast("Repulsor Dodger Reset!");
+        showToast("Run reset. Session best preserved: " + repulsorBestScore + ".");
       });
     }
 
@@ -5121,6 +5122,11 @@
             repulsorScore += 10;
             const scEl = document.getElementById('game-score-val');
             if (scEl) scEl.textContent = String(repulsorScore);
+            if (repulsorScore > repulsorBestScore) {
+              repulsorBestScore = repulsorScore;
+              const bestEl = document.getElementById('game-best-score-val');
+              if (bestEl) bestEl.textContent = String(repulsorBestScore);
+            }
           }
           const dx = d.x - shipX;
           const dy = d.y - (h - 18);
