@@ -1957,6 +1957,7 @@
       await workspaceWriteQueue;
       // Clear the previous identity and its workspace before persisting a different account.
       supabaseUserId = '';
+      supabaseUserEmail = '';
       supabaseAccessToken = '';
       supabaseSessionExpiresAt = 0;
       lockWorkspace();
@@ -2202,13 +2203,27 @@
         const nextProfiles = duplicate
           ? currentProfiles.map(item => item.id === duplicate.id ? profile : item)
           : [...currentProfiles, profile];
+        const previousProfiles = currentProfiles;
+        const previousActiveId = state.connectedApps.activeApiKeyProfileId || '';
         state.connectedApps.apiKeyProfiles = nextProfiles.slice(0, 5);
         state.connectedApps.activeApiKeyProfileId = profile.id;
-        saveAppsState();
-        await workspaceWriteQueue;
-        if (!workspaceReady || workspaceNamespace !== 'user_' + supabaseUserId) {
-          throw new Error('The encrypted workspace closed before the key save completed. Sign in again and verify the key.');
+        const saveNamespace = workspaceNamespace;
+        const encryptedSnapshot = JSON.parse(JSON.stringify(state.connectedApps));
+        workspaceWriteQueue = workspaceWriteQueue.then(async () => {
+          if (!workspaceReady || workspaceNamespace !== saveNamespace || saveNamespace !== 'user_' + supabaseUserId) {
+            throw new Error('Your authenticated account workspace changed before the key could be saved.');
+          }
+          await writeEncryptedWorkspace(saveNamespace, encryptedSnapshot);
+        });
+        try {
+          await workspaceWriteQueue;
+        } catch (saveError) {
+          state.connectedApps.apiKeyProfiles = previousProfiles;
+          state.connectedApps.activeApiKeyProfileId = previousActiveId;
+          renderApiKeyProfiles();
+          throw new Error('The client key was verified by Google but could not be saved to encrypted storage. No success was recorded. ' + (saveError?.message || ''));
         }
+        renderConnectedLists();
         if (clientApiKeyInput) clientApiKeyInput.value = '';
         if (clientApiClientName) clientApiClientName.value = '';
         renderApiKeyProfiles();
@@ -2282,6 +2297,7 @@
           ? 'Signed out. Account data and chat history are cleared from the screen; the separate guest workspace is active.'
           : 'Signed out. Account data is locked, but guest storage could not be opened.'));
     });
+    openAccessDesk();
     restoreJarvisSession();
 
     deleteAccountButton?.addEventListener('click', async () => {
@@ -2385,10 +2401,15 @@
         }
       }
     }
-    document.getElementById('open-vault-btn').addEventListener('click', () => {
-      playHudSound('chirp'); vaultModal.classList.remove('hidden'); vaultModal.classList.add('flex'); refreshGeminiServerStatus();
+    document.getElementById('open-vault-btn')?.addEventListener('click', () => {
+      playHudSound('chirp');
+      openAccessDesk();
+      refreshGeminiServerStatus();
     });
-    document.getElementById('close-vault-btn').addEventListener('click', () => { vaultModal.classList.add('hidden'); vaultModal.classList.remove('flex'); });
+    document.getElementById('close-vault-btn')?.addEventListener('click', () => closeAccessDesk());
+    vaultModal?.addEventListener('click', event => {
+      if (event.target === vaultModal) closeAccessDesk();
+    });
     document.getElementById('check-gemini-server-btn').addEventListener('click', () => refreshGeminiServerStatus());
     document.getElementById('clear-gemini-session-btn').addEventListener('click', () => {
       geminiSessionTurns = []; state.lastQueryContext = ''; playHudSound('chirp');
@@ -6275,7 +6296,7 @@
       aiStudioVaultBtn.addEventListener('click', () => {
         if (appHubModal) { appHubModal.classList.add('hidden'); appHubModal.classList.remove('flex');
           syncJarvisAdPlacement('closed'); }
-        if (vaultModal) { vaultModal.classList.remove('hidden'); vaultModal.classList.add('flex'); }
+        openAccessDesk();
         playHudSound('chirp');
       });
     }
