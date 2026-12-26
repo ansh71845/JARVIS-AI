@@ -117,3 +117,10 @@ test('the original exosuit canvas is interactive, keyboard-accessible, and local
   assert.match(html, /id="launch-enjoy-zone-btn"/);
   assert.match(app, /openHubModal\('enjoy'\)/);
 });
+
+
+test('sign-in status does not advertise removed client API key functionality', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  assert.doesNotMatch(app, /Sign in to attach a client key/i);
+  assert.match(app, /Sign in to access your private account workspace/);
+});
