@@ -80,7 +80,7 @@ test('privacy policy matches disabled provider behaviour and explains account wo
   assert.match(privacy, /does not activate an external generative-AI provider/i);
   assert.match(privacy, /does not collect or accept provider API keys/i);
   assert.match(privacy, /separate guest workspace/i);
-  assert.match(privacy, /not provide cross-device synchronization/i);
+  assert.match(privacy, /do not sync between devices/i);
   assert.doesNotMatch(privacy, /client-owned Google Gemini API key|Gemini API key|aistudio\.google\.com/i);
 });
 
