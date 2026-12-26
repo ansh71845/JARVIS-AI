@@ -59,7 +59,7 @@ test('startup opens the authentication and client-key access desk before workspa
   assert.match(app, /openAccessDesk\(\);\s*restoreJarvisSession\(\);/);
   assert.match(html, /id="vault-modal"[^>]*hidden/);
   assert.match(html, /CONTINUE AS GUEST/);
-  assert.match(html, /ENTER WORKSPACE/);
+  assert.match(app, /continueAccessButton\.textContent = signedIn \? 'ENTER WORKSPACE' : 'CONTINUE AS GUEST'/);
 });
 
 test('chat history is bounded and remains in page memory rather than local storage', () => {
