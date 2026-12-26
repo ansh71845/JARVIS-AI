@@ -591,7 +591,7 @@ main .cad-frame p,main .cad-frame span,main .cad-frame label {
     <!-- Honest Sandbox Notice + 3 Real Working Actions (OS Share Sheet, Copy Link, & Direct External Anchor) -->
     <div class="p-2.5 bg-slate-950 border border-cyan-500/30 rounded space-y-2">
       <div class="text-[10px] text-amber-300 leading-relaxed">
-         <strong>Note on Preview Sandbox:</strong> The Gemini chat preview runs in a restricted iframe that blocks external tab popups. Tap <strong> OPEN VIA PHONE SHARE SHEET</strong> or <strong> COPY LINK</strong> below - or play the live media results directly above!
+         <strong>Note on Preview Sandbox:</strong> External tabs may be restricted in previews. Use <strong>OPEN VIA PHONE SHARE SHEET</strong> or <strong>COPY LINK</strong> below, or play the live media results directly above!
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <button type="button" id="ext-os-share-btn" class="py-2 px-3 bg-emerald-500 hover:bg-emerald-400 text-black font-display-hud font-bold text-xs uppercase rounded transition shadow">
@@ -852,7 +852,7 @@ main .cad-frame p,main .cad-frame span,main .cad-frame label {
       <button id="download-app-btn" class="top-dock-tab px-2.5 py-1 text-amber-400 font-bold" title="Download Standalone Single-File HTML App">⬇ INSTALL .HTML</button>
       <button id="open-vault-btn" class="top-dock-tab px-2.5 py-1 text-amber-300 font-semibold flex items-center space-x-1">
         <span></span>
-        <span id="vault-status-label">GEMINI: SERVER CHECK</span>
+        <span id="vault-status-label">AI: LOCAL MODE</span>
       </button>
     </nav>
 
@@ -1433,7 +1433,7 @@ main .cad-frame p,main .cad-frame span,main .cad-frame label {
 
       <!-- Modal Navigation Tabs -->
       <div class="flex space-x-1.5 border-b border-cyan-500/20 pb-2 mb-3 font-mono-hud text-xs flex-wrap">
-        <button type="button" data-tab="smarthome" class="hub-tab-btn px-3 py-1.5 bg-cyan-400 text-black font-bold"> SMART ENV &amp; FOCUS</button><button type="button" data-tab="aistudio" class="hub-tab-btn hidden"> GOOGLE AI STUDIO BRIDGE</button>
+        <button type="button" data-tab="smarthome" class="hub-tab-btn px-3 py-1.5 bg-cyan-400 text-black font-bold"> SMART ENV &amp; FOCUS</button>
         <button type="button" data-tab="filelab" class="hub-tab-btn px-3 py-1.5 bg-slate-900 border border-cyan-500/30 text-emerald-300 font-bold"> AI FILE &amp; FINANCE LAB</button>
         <button type="button" data-tab="agents" class="hub-tab-btn px-3 py-1.5 bg-slate-900 border border-cyan-500/30 text-amber-300 font-bold"> LOCAL WORKFLOW PREVIEW</button>
         <button type="button" data-tab="webdev" class="hub-tab-btn px-3 py-1.5 bg-slate-900 border border-cyan-500/30 text-cyan-300 font-bold"> WEBSITE TEMPLATE STUDIO</button>
@@ -1647,12 +1647,11 @@ main .cad-frame p,main .cad-frame span,main .cad-frame label {
               </a>
             </div>
 
-            <!-- 4. Direct Google AI Studio, Gmail & Calendar Launchers -->
+            <!-- 4. Direct Google Workspace launchers -->
             <div class="p-4 bg-slate-950/90 border border-amber-500/35 rounded-lg space-y-2.5 flex flex-col justify-between">
-              <div class="text-amber-300 font-display-hud font-bold text-xs"> GOOGLE AI STUDIO &amp; WORKSPACE LINKS</div>
-              <p class="text-[11px] text-slate-400">Open Google AI Studio, Gmail, or Calendar externally in one tap:</p>
-              <div class="grid grid-cols-3 gap-2 pt-1">
-                <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer" class="py-2 bg-cyan-400 hover:bg-amber-400 text-black font-display-hud font-bold text-center text-[10px] rounded transition">AI STUDIO ↗</a>
+              <div class="text-amber-300 font-display-hud font-bold text-xs"> WORKSPACE LINKS</div>
+              <p class="text-[11px] text-slate-400">Open Gmail or Calendar externally in one tap:</p>
+              <div class="grid grid-cols-2 gap-2 pt-1">
                 <a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer" class="py-2 bg-amber-500 hover:bg-amber-400 text-black font-display-hud font-bold text-center text-[10px] rounded transition">GMAIL ↗</a>
                 <a href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer" class="py-2 bg-emerald-500 hover:bg-emerald-400 text-black font-display-hud font-bold text-center text-[10px] rounded transition">CALENDAR ↗</a>
               </div>
@@ -2174,71 +2173,6 @@ main .cad-frame p,main .cad-frame span,main .cad-frame label {
 
           </div>
 
-        </div>
-      </div>
-
-      <!-- TAB 15 (STEP 17): GOOGLE AI STUDIO BRIDGE, PROMPT EXPORTER & GEMINI 2.0 LIVE SYNC -->
-      <div id="hub-panel-aistudio" class="hub-panel hidden flex-1 overflow-y-auto space-y-4 font-mono-hud text-xs p-1">
-        <div class="p-4 bg-black/90 border border-amber-400/50 rounded-lg space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/30 pb-2.5">
-            <div>
-              <div class="font-display-hud text-sm text-amber-300 font-bold"> GOOGLE AI STUDIO // GEMINI DEVELOPER BRIDGE</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">Open <code class="text-cyan-300">aistudio.google.com</code> directly, export your J.A.R.V.I.S. System Prompt &amp; Code Bundle for AI Studio, or connect a free AI Studio API Key!</div>
-            </div>
-            <a href="https://aistudio.google.com/prompts/new_chat" target="_blank" rel="noopener noreferrer" class="px-4 py-2 bg-amber-400 hover:bg-cyan-400 text-black font-display-hud font-bold text-xs rounded uppercase transition shadow">
-               OPEN GOOGLE AI STUDIO ↗
-            </a>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <!-- Left (6 Cols): Google AI Studio project and server-side API configuration -->
-            <div class="lg:col-span-6 p-3.5 bg-slate-950 border border-cyan-500/35 rounded-lg space-y-3 flex flex-col justify-between">
-              <div class="space-y-2">
-                <div class="text-cyan-300 font-display-hud font-bold text-xs">1. DIRECT GOOGLE AI STUDIO LAUNCHERS</div>
-                <p class="text-[11px] text-slate-400 leading-relaxed">
-                  Open Google AI Studio to manage your Gemini project. Store the API key only as a Vercel server-side Secret. Never paste it into this page, browser console, or repository:
-                </p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                  <a href="https://aistudio.google.com/prompts/new_chat" target="_blank" rel="noopener noreferrer" class="py-2 px-3 bg-cyan-500 hover:bg-amber-400 text-black font-display-hud font-bold text-center text-[11px] rounded transition">
-                     NEW AI STUDIO CHAT ↗
-                  </a>
-                  <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="py-2 px-3 bg-emerald-500 hover:bg-amber-400 text-black font-display-hud font-bold text-center text-[11px] rounded transition">
-                     OPEN AI STUDIO KEY PAGE ↗
-                  </a>
-                  <a href="https://aistudio.google.com/live" target="_blank" rel="noopener noreferrer" class="py-2 px-3 bg-amber-500 hover:bg-cyan-400 text-black font-display-hud font-bold text-center text-[11px] rounded transition">
-                     AI STUDIO MULTIMODAL LIVE ↗
-                  </a>
-                  <button type="button" id="aistudio-open-vault-btn" class="py-2 px-3 bg-slate-900 border border-cyan-400 text-cyan-300 hover:bg-cyan-400 hover:text-black font-display-hud font-bold text-[11px] rounded transition">
-                     PASTE KEY IN RAM VAULT
-                  </button>
-                </div>
-              </div>
-
-              <div class="p-2.5 bg-black/80 border border-amber-500/30 rounded text-[11px] text-slate-300 leading-relaxed">
-                <strong class="text-amber-300">HOW TO RUN THIS APP IN AI STUDIO / CHROME:</strong><br>
-                1. Click <strong>⬇ INSTALL .HTML</strong> in the top bar to save <code class="text-cyan-300">jarvis_assistant.html</code>.<br>
-                2. Or click <strong> COPY FULL SOURCE CODE</strong> on the right and paste it into Google AI Studio's Build / Code Runner!
-              </div>
-            </div>
-
-            <!-- Right (6 Cols): J.A.R.V.I.S. System Prompt & Full Code Exporter for Google AI Studio -->
-            <div class="lg:col-span-6 p-3.5 bg-slate-950 border border-amber-500/35 rounded-lg space-y-2.5 flex flex-col justify-between">
-              <div class="flex items-center justify-between">
-                <span class="text-amber-300 font-display-hud font-bold text-xs">2. EXPORT SYSTEM PROMPT &amp; CODE TO AI STUDIO</span>
-                <span id="aistudio-copy-status" class="text-[10px] text-emerald-400">READY</span>
-              </div>
-              <textarea id="aistudio-system-prompt-box" rows="5" readonly class="w-full p-2.5 bg-black border border-cyan-500/40 rounded text-[11px] text-cyan-200 font-mono-hud focus:outline-none">SYSTEM INSTRUCTION FOR GOOGLE AI STUDIO:
-You are J.A.R.V.I.S., a practical personal AI assistant. Help with research, explanations, planning, calculations, writing, and coding. Distinguish verified facts from estimates and state when information is uncertain or outdated. Never claim access to a phone microphone, camera, GPS, CPU/RAM sensors, contacts, email inbox, calendar provider, smart-home devices, or external apps unless a real connected tool explicitly provides that access in the current session. Local JARVIS tasks, notes, and calendar entries are not automatically synced to Google or any other service. Do not claim to have launched apps, sent messages, made calls, changed device settings, or controlled physical equipment unless an actual action tool confirms success. Explain external data sharing before requesting sensitive information. Keep answers useful, clear, and concise.</textarea>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                <button type="button" id="copy-aistudio-prompt-btn" class="py-2 px-3 bg-cyan-500 hover:bg-amber-400 text-black font-display-hud font-bold text-[10px] rounded transition">
-                   COPY SYSTEM PROMPT
-                </button>
-                <button type="button" id="copy-full-html-btn" class="py-2 px-3 bg-amber-400 hover:bg-cyan-400 text-black font-display-hud font-bold text-[10px] rounded transition">
-                   COPY FULL APP .HTML CODE
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 
