@@ -46,5 +46,5 @@ test('entertainment panel includes an interactive game, soundboard, and local tr
   assert.match(html, /class="dj-pad-btn/);
   assert.match(html, /id="tell-joke-btn"/);
   assert.match(app, /function tellJarvisJokeOrTrivia\(\)/);
-  assert.match(app, /osc\.start\(\)/);
+  assert.match(app, /osc\.start\(now\)/);
 });
