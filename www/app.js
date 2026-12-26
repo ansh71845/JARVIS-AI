@@ -1357,6 +1357,7 @@
         }
       });
       syncJarvisAdPlacement(tabName);
+      syncEnjoyGameLoop();
     }
 
     document.querySelectorAll('.open-hub-tab').forEach(btn => {
@@ -1375,6 +1376,7 @@
       appHubModal.classList.add('hidden');
       appHubModal.classList.remove('flex');
       syncJarvisAdPlacement('home');
+      syncEnjoyGameLoop();
     });
 
     // Form Submissions inside Connected App Hub
@@ -5005,17 +5007,30 @@
       { x: 310, y: -110, vy: 2.5, r: 10 }
     ];
 
+    function moveRepulsorShip(clientX) {
+      if (!enjoyCanvas) return;
+      const rect = enjoyCanvas.getBoundingClientRect();
+      if (!rect.width) return;
+      const scale = enjoyCanvas.width / rect.width;
+      shipX = Math.max(14, Math.min(enjoyCanvas.width - 14, (clientX - rect.left) * scale));
+    }
+
     if (enjoyCanvas) {
-      enjoyCanvas.addEventListener('mousemove', (e) => {
-        const rect = enjoyCanvas.getBoundingClientRect();
-        shipX = ((e.clientX - rect.left) / rect.width) * enjoyCanvas.width;
-      });
-      enjoyCanvas.addEventListener('touchmove', (e) => {
-        if (e.touches[0]) {
-          const rect = enjoyCanvas.getBoundingClientRect();
-          shipX = ((e.touches[0].clientX - rect.left) / rect.width) * enjoyCanvas.width;
+      enjoyCanvas.addEventListener('pointermove', event => {
+        if (event.pointerType !== 'touch' || event.buttons > 0) {
+          moveRepulsorShip(event.clientX);
         }
-      }, { passive: true });
+      });
+      enjoyCanvas.addEventListener('pointerdown', event => {
+        moveRepulsorShip(event.clientX);
+        try { enjoyCanvas.setPointerCapture(event.pointerId); } catch (_) {}
+      });
+      enjoyCanvas.addEventListener('keydown', event => {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          shipX = Math.max(14, Math.min(enjoyCanvas.width - 14, shipX + (event.key === 'ArrowLeft' ? -18 : 18)));
+        }
+      });
     }
 
     const restartGameBtn = document.getElementById('restart-game-btn');
@@ -5030,7 +5045,40 @@
       });
     }
 
+    let enjoyLoopRunning = false;
+    let enjoyAnimationFrame = 0;
+
+    function syncEnjoyGameLoop() {
+      const panel = document.getElementById('hub-panel-enjoy');
+      const visible = Boolean(
+        enjoyCanvas &&
+        enjoyCtx &&
+        panel &&
+        appHubModal &&
+        !panel.classList.contains('hidden') &&
+        !appHubModal.classList.contains('hidden') &&
+        !document.hidden
+      );
+      if (visible && !enjoyLoopRunning) {
+        enjoyLoopRunning = true;
+        enjoyAnimationFrame = requestAnimationFrame(renderEnjoyGameLoop);
+      } else if (!visible && enjoyLoopRunning) {
+        enjoyLoopRunning = false;
+        cancelAnimationFrame(enjoyAnimationFrame);
+        enjoyAnimationFrame = 0;
+      }
+    }
+
+    document.addEventListener('visibilitychange', syncEnjoyGameLoop);
+    window.addEventListener('pagehide', () => {
+      enjoyLoopRunning = false;
+      if (enjoyAnimationFrame) cancelAnimationFrame(enjoyAnimationFrame);
+      enjoyAnimationFrame = 0;
+    });
+    window.addEventListener('pageshow', syncEnjoyGameLoop);
+
     function renderEnjoyGameLoop() {
+      if (!enjoyLoopRunning || document.hidden) return;
       if (enjoyCtx && enjoyCanvas) {
         const w = enjoyCanvas.width;
         const h = enjoyCanvas.height;
@@ -5079,9 +5127,13 @@
           enjoyCtx.fill();
         });
       }
-      requestAnimationFrame(renderEnjoyGameLoop);
+      if (enjoyLoopRunning && !document.hidden) {
+        enjoyAnimationFrame = requestAnimationFrame(renderEnjoyGameLoop);
+      } else {
+        enjoyLoopRunning = false;
+        enjoyAnimationFrame = 0;
+      }
     }
-    renderEnjoyGameLoop();
 
     // Tactical DJ Soundboard Pads
     document.querySelectorAll('.dj-pad-btn').forEach(btn => {
