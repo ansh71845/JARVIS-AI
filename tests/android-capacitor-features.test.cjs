@@ -127,8 +127,8 @@ test('system diagnostics check local capabilities without prompting for permissi
   assert.match(diagnostics, /localNotifications\.checkPermissions\(\)/);
   assert.match(diagnostics, /Notification\.permission/);
   assert.match(diagnostics, /localStorage\.setItem/);
-  assert.match(diagnostics, /fetch\(GEMINI_API_ENDPOINT/);
-  assert.match(diagnostics, /backend reachable/);
+  assert.match(diagnostics, /External generative AI: disabled in this build/);
+  assert.doesNotMatch(diagnostics, /fetch\(|generativelanguage\.googleapis\.com/);
   assert.doesNotMatch(diagnostics, /requestPermissions|getUserMedia/);
 });
 
@@ -161,10 +161,11 @@ test('static HTML buttons and forms have JavaScript wiring references', () => {
 });
 
 
-test('Gemini clients use the canonical Vercel API instead of the static hosting origin', () => {
-  assert.match(app, /const GEMINI_NATIVE_API_BASE = 'https:\/\/jarvis-ai-five-nu\.vercel\.app'/);
-  assert.match(app, /return GEMINI_NATIVE_API_BASE \+ '\/api\/gemini'/);
-  assert.doesNotMatch(app, /origin\.replace\([^\n]+\) \+ '\/api\/gemini'/);
+test('generative AI endpoints are disabled in the current source build', () => {
+  assert.doesNotMatch(app, /GEMINI_API_ENDPOINT|GEMINI_NATIVE_API_BASE|generativelanguage\.googleapis\.com|\/api\/gemini/);
+  const route = fs.readFileSync(path.join(root, 'api/gemini.mjs'), 'utf8');
+  assert.match(route, /AI_PROVIDER_DISABLED/);
+  assert.match(route, /status\(410\)/);
 });
 
 test('Android manifest does not request camera permission when no camera feature is implemented', () => { assert.equal(manifest.includes('android.permission.CAMERA'), false); });
