@@ -5047,6 +5047,7 @@
 
     let enjoyLoopRunning = false;
     let enjoyAnimationFrame = 0;
+    let lastEnjoyFrameAt = 0;
 
     function syncEnjoyGameLoop() {
       const panel = document.getElementById('hub-panel-enjoy');
@@ -5061,11 +5062,13 @@
       );
       if (visible && !enjoyLoopRunning) {
         enjoyLoopRunning = true;
+        lastEnjoyFrameAt = 0;
         enjoyAnimationFrame = requestAnimationFrame(renderEnjoyGameLoop);
       } else if (!visible && enjoyLoopRunning) {
         enjoyLoopRunning = false;
         cancelAnimationFrame(enjoyAnimationFrame);
         enjoyAnimationFrame = 0;
+        lastEnjoyFrameAt = 0;
       }
     }
 
@@ -5074,11 +5077,17 @@
       enjoyLoopRunning = false;
       if (enjoyAnimationFrame) cancelAnimationFrame(enjoyAnimationFrame);
       enjoyAnimationFrame = 0;
+      lastEnjoyFrameAt = 0;
     });
     window.addEventListener('pageshow', syncEnjoyGameLoop);
 
-    function renderEnjoyGameLoop() {
+    function renderEnjoyGameLoop(frameTime) {
       if (!enjoyLoopRunning || document.hidden) return;
+      const frameDeltaMs = lastEnjoyFrameAt
+        ? Math.min(32, Math.max(0, frameTime - lastEnjoyFrameAt))
+        : (1000 / 60);
+      lastEnjoyFrameAt = frameTime;
+      const frameScale = frameDeltaMs / (1000 / 60);
       if (enjoyCtx && enjoyCanvas) {
         const w = enjoyCanvas.width;
         const h = enjoyCanvas.height;
@@ -5105,7 +5114,7 @@
 
         // Incoming Red Drones
         enemyDrones.forEach(d => {
-          d.y += d.vy;
+          d.y += d.vy * frameScale;
           if (d.y > h + 15) {
             d.y = -15;
             d.x = 20 + Math.random() * (w - 40);
