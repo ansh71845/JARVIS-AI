@@ -11,7 +11,7 @@ test('arcade animation starts only when its panel and parent hub are visible', (
   assert.match(app, /!panel\.classList\.contains\('hidden'\)/);
   assert.match(app, /!appHubModal\.classList\.contains\('hidden'\)/);
   assert.match(app, /!document\.hidden/);
-  assert.match(app, /if \(visible && !enjoyLoopRunning\)\s*\{\s*enjoyLoopRunning = true;\s*enjoyAnimationFrame = requestAnimationFrame\(renderEnjoyGameLoop\);/);
+  assert.match(app, /if \(visible && !enjoyLoopRunning\)\s*\{\s*enjoyLoopRunning = true;\s*lastEnjoyFrameAt = 0;\s*enjoyAnimationFrame = requestAnimationFrame\(renderEnjoyGameLoop\);/);
   assert.match(app, /cancelAnimationFrame\(enjoyAnimationFrame\)/);
   assert.match(app, /const frameDeltaMs = lastEnjoyFrameAt[\s\S]*?frameTime - lastEnjoyFrameAt/);
   assert.match(app, /const frameScale = frameDeltaMs \/ \(1000 \/ 60\)/);
