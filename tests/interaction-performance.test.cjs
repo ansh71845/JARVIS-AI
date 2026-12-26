@@ -13,6 +13,10 @@ test('arcade animation starts only when its panel and parent hub are visible', (
   assert.match(app, /!document\.hidden/);
   assert.match(app, /if \(visible && !enjoyLoopRunning\)\s*\{\s*enjoyLoopRunning = true;\s*enjoyAnimationFrame = requestAnimationFrame\(renderEnjoyGameLoop\);/);
   assert.match(app, /cancelAnimationFrame\(enjoyAnimationFrame\)/);
+  assert.match(app, /const frameDeltaMs = lastEnjoyFrameAt[\s\S]*?frameTime - lastEnjoyFrameAt/);
+  assert.match(app, /const frameScale = frameDeltaMs \/ \(1000 \/ 60\)/);
+  assert.match(app, /d\.y \+= d\.vy \* frameScale/);
+  assert.match(app, /lastEnjoyFrameAt = 0/);
   assert.doesNotMatch(app, /\n\s*renderEnjoyGameLoop\(\);/);
 });
 
