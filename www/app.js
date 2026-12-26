@@ -398,7 +398,7 @@
     let supabaseSessionExpiresAt = 0;
     const SUPABASE_REFRESH_STORAGE_KEY = 'jarvis_supabase_refresh_token_v1';
     // Bound the live transcript DOM so long sessions do not accumulate hundreds of nodes.
-    // Gemini context remains independently limited to the latest eight turns.
+    // Chat transcript rendering is bounded independently from saved workspace data.
     const MAX_VISIBLE_CHAT_MESSAGES = 80;
     const state = {
       voiceEnabled: true,
@@ -1759,12 +1759,12 @@
       showToast('Playing Stark Telemetry Harmonic Chime');
     });
 
-    // SERVER-SIDE GEMINI BRIDGE STATUS AND EPHEMERAL CONTEXT CONTROLS
+    // ACCESS DESK AND LOCAL PROVIDER STATUS
     const maskedIpDisplay = document.getElementById('masked-ip-display');
     if (maskedIpDisplay) maskedIpDisplay.textContent = 'NOT DISPLAYED BY THIS APP';
     const vaultModal = document.getElementById('vault-modal');
     const aiProviderStatusLabel = document.getElementById('vault-status-label');
-    const geminiServerStatus = document.getElementById('gemini-server-status');
+    const providerStatusMessage = document.getElementById('ai-provider-status');
     if (aiProviderStatusLabel) aiProviderStatusLabel.textContent = 'AI: LOCAL MODE';
     const accountState = document.getElementById('jarvis-account-state');
     const authMessage = document.getElementById('jarvis-auth-message');
@@ -2529,18 +2529,6 @@
         startFocusTimer();
         const reply = "Arc Focus Reactor timer started for a 25-minute deep work sprint.";
         appendMessage('J.A.R.V.I.S.', reply, { source: 'FOCUS REACTOR' });
-        speakText(reply);
-        return;
-      }
-
-      // 1AAAA. Google AI Studio Direct Launch & Bridge ("open google ai studio", "ai studio")
-      if (lower.includes('ai studio') || lower.includes('aistudio')) {
-        state.isProcessing = false;
-        const url = 'https://aistudio.google.com/prompts/new_chat';
-        dispatchRealExternalApp('Google AI Studio', url, url, 'Opening Google AI Studio (aistudio.google.com)');
-        openHubModal('aistudio');
-        const reply = 'Opening Google AI Studio Bridge. You can tap Open Google AI Studio to launch aistudio.google.com in a new tab, or copy the full system prompt and HTML source code right here.';
-        appendMessage('J.A.R.V.I.S.', reply, { source: 'GOOGLE AI STUDIO', url });
         speakText(reply);
         return;
       }
@@ -5892,59 +5880,6 @@
 
 
     // =========================================================================
-    // STEP 17: GOOGLE AI STUDIO BRIDGE & ONE-CLICK PROMPT / CODE EXPORTER
-    // =========================================================================
-    const aiStudioVaultBtn = document.getElementById('aistudio-open-vault-btn');
-    if (aiStudioVaultBtn) {
-      aiStudioVaultBtn.addEventListener('click', () => {
-        if (appHubModal) { appHubModal.classList.add('hidden'); appHubModal.classList.remove('flex');
-          syncJarvisAdPlacement('closed'); }
-        openAccessDesk();
-        playHudSound('chirp');
-      });
-    }
-
-    const copyPromptBtn = document.getElementById('copy-aistudio-prompt-btn');
-    if (copyPromptBtn) {
-      copyPromptBtn.addEventListener('click', () => {
-        const box = document.getElementById('aistudio-system-prompt-box');
-        if (!box) return;
-        try {
-          navigator.clipboard.writeText(box.value);
-        } catch (e) {
-          box.select();
-          document.execCommand('copy');
-        }
-        playHudSound('confirm');
-        const st = document.getElementById('aistudio-copy-status');
-        if (st) st.textContent = 'PROMPT COPIED ';
-        showToast('System Prompt Copied for Google AI Studio!');
-      });
-    }
-
-    const copyFullHtmlBtn = document.getElementById('copy-full-html-btn');
-    if (copyFullHtmlBtn) {
-      copyFullHtmlBtn.addEventListener('click', () => {
-        const fullCode = buildPrivacySafeStandaloneHtml();
-        try {
-          navigator.clipboard.writeText(fullCode);
-        } catch (e) {
-          const ta = document.createElement('textarea');
-          ta.value = fullCode;
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-        }
-        playHudSound('confirm');
-        const st = document.getElementById('aistudio-copy-status');
-        if (st) st.textContent = 'FULL HTML COPIED ';
-        showToast('Full App HTML Code Copied to Clipboard!');
-      });
-    }
-
-
-    // =========================================================================
     // STEP 18: BIOMETRIC RETINAL LOCK, SMART ENVIRONMENT & FOCUS REACTOR
     // =========================================================================
     const bioOverlay = document.getElementById('biometric-lock-overlay');
@@ -6356,14 +6291,6 @@
       copyUrlBtn.onclick = (e) => {
         e.stopPropagation();
         realCopyTextToClipboard(lastDispatchedWebUrl, 'EXTERNAL APP URL');
-      };
-    }
-
-    if (copyPromptBtn) {
-      copyPromptBtn.onclick = (e) => {
-        e.stopPropagation();
-        const val = document.getElementById('aistudio-system-prompt-box')?.value || '';
-        realCopyTextToClipboard(val, 'AI STUDIO SYSTEM PROMPT');
       };
     }
 
