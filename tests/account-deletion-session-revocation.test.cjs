@@ -23,3 +23,9 @@ test('Supabase server dependencies are pinned to reviewed exact versions', () =>
   assert.match(source, /npm:@supabase\/supabase-js@2\.121\.0/);
   assert.match(workflow, /version: 2\.122\.1/);
 });
+
+
+test('account deletion failure does not falsely claim refresh sessions remain active', () => {
+  assert.match(source, /ACCOUNT_DELETION_FAILED[\\s\\S]*?Refresh sessions were revoked[\\s\\S]*?access token may remain valid until expiry/);
+  assert.doesNotMatch(source, /The account could not be deleted\\. Your session remains active/);
+});
