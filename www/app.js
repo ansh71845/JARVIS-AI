@@ -59,7 +59,7 @@
     // =========================================================================
     const LEGACY_LOCATION_KEY = 'jarvis_manual_location_v2';
     const LEGACY_COMMAND_HISTORY_KEY = 'jarvis_cmd_history_v1';
-    const defaultApps = { calendar: [], emails: [], tasks: [], notes: '', memories: [], macros: [], userContacts: [], location: null, commandHistory: [], apiKeyProfiles: [], activeApiKeyProfileId: '' };
+    const defaultApps = { calendar: [], emails: [], tasks: [], notes: '', memories: [], macros: [], userContacts: [], location: null, commandHistory: [] };
 
     // Workspace data is locked until a guest or authenticated account namespace is opened.
     // Android uses the native Keystore-backed plugin; browsers use a non-extractable WebCrypto
@@ -80,8 +80,11 @@
       if (!value || typeof value !== 'object' || Array.isArray(value)) {
         throw new Error('Saved workspace data is not a valid object. The original copy has been preserved.');
       }
+      const safeValue = { ...value };
+      delete safeValue.apiKeyProfiles;
+      delete safeValue.activeApiKeyProfileId;
       return {
-        ...defaultApps, ...value,
+        ...defaultApps, ...safeValue,
         calendar: Array.isArray(value.calendar) ? value.calendar : [],
         emails: Array.isArray(value.emails) ? value.emails : [],
         tasks: Array.isArray(value.tasks) ? value.tasks : [],
@@ -96,31 +99,6 @@
         commandHistory: Array.isArray(value.commandHistory)
           ? value.commandHistory.filter(item => typeof item === 'string' && item.trim()).slice(-100)
           : [],
-        apiKeyProfiles: Array.isArray(value.apiKeyProfiles)
-          ? value.apiKeyProfiles.filter(profile => profile && typeof profile === 'object' &&
-              typeof profile.id === 'string' && typeof profile.ownerId === 'string' &&
-              typeof profile.label === 'string' && typeof profile.key === 'string' &&
-              profile.key.length >= 20 && profile.key.length <= 512 &&
-              profile.provider === 'google-gemini' &&
-              /^gemini-[a-z0-9._-]{1,80}$/i.test(String(profile.model || '')) &&
-              /^[A-Za-z0-9_-]{8,128}$/.test(profile.ownerId))
-            .slice(0, 5)
-            .map(profile => ({
-              id: String(profile.id).slice(0, 80),
-              ownerId: String(profile.ownerId),
-              label: String(profile.label).trim().slice(0, 48),
-              provider: 'google-gemini',
-              key: String(profile.key),
-              keyHint: String(profile.keyHint || profile.key.slice(-4)).slice(-4),
-              model: String(profile.model),
-              verifiedAt: Number(profile.verifiedAt) || 0,
-              createdAt: Number(profile.createdAt) || 0
-            }))
-            .filter(profile => profile.id && profile.label)
-          : [],
-        activeApiKeyProfileId: typeof value.activeApiKeyProfileId === 'string'
-          ? value.activeApiKeyProfileId.slice(0, 80)
-          : ''
       };
     }
 
@@ -301,7 +279,7 @@
       workspaceNamespace = '';
       state.connectedApps = emptyWorkspace();
       // Clear account-scoped chat, contacts, memories, forms, and location context.
-      geminiSessionTurns = [];
+      
       if (messagesContainer) messagesContainer.replaceChildren();
       if (commandInput) commandInput.value = '';
       const notesArea = document.getElementById('lab-notes-area');
@@ -330,7 +308,6 @@
       if (typeof renderNeuralMemories === 'function') renderNeuralMemories();
       if (typeof renderCustomMacros === 'function') renderCustomMacros();
       if (typeof renderUserContactsList === 'function') renderUserContactsList();
-      if (typeof renderApiKeyProfiles === 'function') renderApiKeyProfiles();
     }
 
     async function openWorkspace(namespace) {
@@ -344,6 +321,10 @@
         if (generation !== workspaceGeneration) return false;
         const saved = await readEncryptedWorkspace(namespace);
         if (generation !== workspaceGeneration) return false;
+        const containsLegacyProviderKeys = Boolean(saved && (
+          (Array.isArray(saved.apiKeyProfiles) && saved.apiKeyProfiles.length) ||
+          saved.activeApiKeyProfileId
+        ));
         state.connectedApps = saved ? normalizeWorkspace(saved) : emptyWorkspace();
         state.location = state.connectedApps.location
           ? { ...state.connectedApps.location }
@@ -352,11 +333,13 @@
         workspaceNamespace = namespace;
         workspaceReady = true;
         workspaceSaveErrorShown = false;
+        if (containsLegacyProviderKeys) {
+          await writeEncryptedWorkspace(namespace, JSON.parse(JSON.stringify(state.connectedApps)));
+        }
         renderConnectedLists();
         if (typeof renderNeuralMemories === 'function') renderNeuralMemories();
         if (typeof renderCustomMacros === 'function') renderCustomMacros();
         if (typeof renderUserContactsList === 'function') renderUserContactsList();
-        if (typeof renderApiKeyProfiles === 'function') renderApiKeyProfiles();
         if (typeof autoDetectVisitorLocation === 'function') await autoDetectVisitorLocation(false);
         return true;
       } catch (error) {
@@ -408,25 +391,12 @@
         });
     }
 
-    // Gemini is hosted as a Vercel serverless function, not on Firebase Hosting.
-    // Always call the canonical Vercel backend from Firebase, Vercel, and Capacitor clients.
-    // The backend enforces its own CORS allowlist and validates the Supabase bearer token.
-    const GEMINI_NATIVE_API_BASE = 'https://jarvis-ai-five-nu.vercel.app';
-    const GEMINI_API_ENDPOINT = (() => {
-      const protocol = String(window.location.protocol || '');
-      if (protocol === 'https:' || protocol === 'http:' || protocol === 'capacitor:') {
-        return GEMINI_NATIVE_API_BASE + '/api/gemini';
-      }
-      return '';
-    })();
     const SUPABASE_URL = 'https://hweqbajbyavvtlrllatv.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_NPsdeoxVna1ynLhfAZHhFQ_HfqZyceq';
     let supabaseAccessToken = '';
     let supabaseRefreshToken = '';
     let supabaseSessionExpiresAt = 0;
-    let geminiSessionTurns = [];
     const SUPABASE_REFRESH_STORAGE_KEY = 'jarvis_supabase_refresh_token_v1';
-    const GEMINI_HISTORY_LIMIT = 8;
     // Bound the live transcript DOM so long sessions do not accumulate hundreds of nodes.
     // Gemini context remains independently limited to the latest eight turns.
     const MAX_VISIBLE_CHAT_MESSAGES = 80;
@@ -1793,8 +1763,9 @@
     const maskedIpDisplay = document.getElementById('masked-ip-display');
     if (maskedIpDisplay) maskedIpDisplay.textContent = 'NOT DISPLAYED BY THIS APP';
     const vaultModal = document.getElementById('vault-modal');
-    const geminiStatusLabel = document.getElementById('vault-status-label');
+    const aiProviderStatusLabel = document.getElementById('vault-status-label');
     const geminiServerStatus = document.getElementById('gemini-server-status');
+    if (aiProviderStatusLabel) aiProviderStatusLabel.textContent = 'AI: LOCAL MODE';
     const accountState = document.getElementById('jarvis-account-state');
     const authMessage = document.getElementById('jarvis-auth-message');
     const authEmail = document.getElementById('jarvis-auth-email');
@@ -1802,15 +1773,6 @@
     const signOutButton = document.getElementById('jarvis-signout-btn');
     const deleteAccountButton = document.getElementById('jarvis-delete-account-btn');
     const continueAccessButton = document.getElementById('continue-as-guest-btn');
-    const clientApiKeyForm = document.getElementById('client-api-key-form');
-    const clientApiClientName = document.getElementById('client-api-client-name');
-    const clientApiKeyInput = document.getElementById('client-api-key-input');
-    const clientApiSaveButton = document.getElementById('client-api-key-save-btn');
-    const clientApiIdentityState = document.getElementById('client-api-identity-state');
-    const clientApiVaultStatus = document.getElementById('client-api-vault-status');
-    const clientApiProfilesList = document.getElementById('client-api-profiles-list');
-    const clientApiProfileCount = document.getElementById('client-api-profile-count');
-
     function openAccessDesk() {
       if (!vaultModal) return;
       vaultModal.classList.remove('hidden');
@@ -1823,67 +1785,6 @@
       vaultModal.classList.remove('flex');
     }
 
-    function getActiveClientApiProfile() {
-      if (!workspaceReady || !supabaseUserId || workspaceNamespace !== 'user_' + supabaseUserId) return null;
-      const profiles = state.connectedApps.apiKeyProfiles || [];
-      return profiles.find(profile =>
-        profile.id === state.connectedApps.activeApiKeyProfileId &&
-        profile.ownerId === supabaseUserId &&
-        profile.provider === 'google-gemini' &&
-        typeof profile.key === 'string' && profile.key.length >= 20 &&
-        /^gemini-[a-z0-9._-]{1,80}$/i.test(profile.model)
-      ) || null;
-    }
-
-    function renderApiKeyProfiles() {
-      const signedInWorkspace = Boolean(
-        supabaseUserId && workspaceReady && workspaceNamespace === 'user_' + supabaseUserId
-      );
-      const profiles = signedInWorkspace && Array.isArray(state.connectedApps.apiKeyProfiles)
-        ? state.connectedApps.apiKeyProfiles.filter(profile => profile.ownerId === supabaseUserId)
-        : [];
-      if (clientApiIdentityState) {
-        clientApiIdentityState.textContent = signedInWorkspace
-          ? 'ACCOUNT VERIFIED'
-          : (supabaseAccessToken ? 'OPENING PRIVATE VAULT' : 'SIGN IN REQUIRED');
-        clientApiIdentityState.className = 'font-mono-hud text-[9px] ' + (signedInWorkspace ? 'text-emerald-300' : 'text-slate-400');
-      }
-      [clientApiClientName, clientApiKeyInput, clientApiSaveButton].forEach(control => {
-        if (control) control.disabled = !signedInWorkspace;
-      });
-      if (clientApiProfileCount) clientApiProfileCount.textContent = profiles.length + ' / 5';
-      if (geminiStatusLabel) {
-        const active = getActiveClientApiProfile();
-        geminiStatusLabel.textContent = active ? 'GEMINI: ' + active.label.slice(0, 22).toUpperCase() : 'GEMINI: CLIENT KEY REQUIRED';
-      }
-      if (!clientApiProfilesList) return;
-      if (!signedInWorkspace) {
-        clientApiProfilesList.innerHTML = '<p class="text-[10px] text-slate-500">Sign in and open your private workspace to view or manage its keys.</p>';
-        return;
-      }
-      if (!profiles.length) {
-        clientApiProfilesList.innerHTML = '<p class="text-[10px] text-slate-500">No verified client keys. Add your own Google Gemini key above.</p>';
-        if (clientApiVaultStatus) clientApiVaultStatus.textContent = 'Private encrypted vault is open. No client key is active.';
-        return;
-      }
-      const activeId = state.connectedApps.activeApiKeyProfileId;
-      clientApiProfilesList.innerHTML = profiles.map(profile => {
-        const active = profile.id === activeId;
-        return '<div class="flex flex-wrap items-center justify-between gap-2 border border-slate-700/70 bg-slate-950/80 p-2.5">' +
-          '<div class="min-w-0 flex-1"><div class="text-[11px] text-cyan-100 font-semibold">' + escapeHTML(profile.label) + '</div>' +
-          '<div class="font-mono-hud text-[9px] text-slate-500">GOOGLE GEMINI · ' + escapeHTML(profile.model) + ' · KEY ••••' + escapeHTML(profile.keyHint) + '</div></div>' +
-          '<div class="flex items-center gap-1.5"><span class="font-mono-hud text-[8px] ' + (active ? 'text-emerald-300' : 'text-slate-500') + '">' + (active ? 'ACTIVE' : 'SAVED') + '</span>' +
-          '<button type="button" data-client-api-activate="' + escapeHTML(profile.id) + '" class="px-2 py-1 border border-cyan-500/40 text-cyan-100 text-[9px]">' + (active ? 'ACTIVE' : 'USE KEY') + '</button>' +
-          '<button type="button" data-client-api-remove="' + escapeHTML(profile.id) + '" class="px-2 py-1 border border-rose-500/40 text-rose-200 text-[9px]">REMOVE</button></div></div>';
-      }).join('');
-      const activeProfile = getActiveClientApiProfile();
-      if (clientApiVaultStatus && activeProfile) {
-        clientApiVaultStatus.textContent = 'Verified with Google. Active profile: ' + activeProfile.label + ' · ' + activeProfile.model + '.';
-      } else if (clientApiVaultStatus) {
-        clientApiVaultStatus.textContent = 'Encrypted client profiles are ready. Select USE KEY to activate one.';
-      }
-    }
-
     function updateJarvisAccountState(signedIn, message) {
       if (accountState) accountState.textContent = signedIn ? 'SIGNED IN' : 'NOT SIGNED IN';
       if (signOutButton) signOutButton.disabled = !signedIn;
@@ -1893,7 +1794,6 @@
       if (continueAccessButton) continueAccessButton.className = signedIn
         ? 'px-4 py-2 bg-emerald-400 text-slate-950 font-display-hud text-[11px] font-bold'
         : 'px-4 py-2 bg-cyan-500 text-slate-950 font-display-hud text-[11px] font-bold';
-      renderApiKeyProfiles();
     }
 
     function isNativeAndroidJarvis() {
@@ -1941,7 +1841,7 @@
       supabaseUserEmail = '';
       supabaseAccessToken = '';
       supabaseSessionExpiresAt = 0;
-      geminiSessionTurns = [];
+      
       supabaseRefreshToken = '';
       await persistJarvisRefreshToken('');
     }
@@ -2115,7 +2015,7 @@
         );
         if (result.access_token && result.refresh_token) {
           await setJarvisSession(result);
-          geminiSessionTurns = [];
+          
           if (authPassword) authPassword.value = '';
           updateJarvisAccountState(true, workspaceReady
             ? 'Signed in. Your private account workspace is open on this device.'
@@ -2131,141 +2031,6 @@
         if (button) button.disabled = false;
       }
     }
-
-    clientApiKeyForm?.addEventListener('submit', async event => {
-      event.preventDefault();
-      if (!supabaseUserId || !workspaceReady || workspaceNamespace !== 'user_' + supabaseUserId) {
-        if (clientApiVaultStatus) clientApiVaultStatus.textContent = 'Sign in and verify your account before saving a client key.';
-        return;
-      }
-      const label = String(clientApiClientName?.value || '').trim();
-      const apiKey = String(clientApiKeyInput?.value || '').trim();
-      if (!label || label.length > 48) {
-        if (clientApiVaultStatus) clientApiVaultStatus.textContent = 'Enter a client/workspace name between 1 and 48 characters.';
-        return;
-      }
-      if (apiKey.length < 20 || apiKey.length > 512 || /\s/.test(apiKey)) {
-        if (clientApiVaultStatus) clientApiVaultStatus.textContent = 'The API key format is invalid. Paste the complete key without spaces.';
-        return;
-      }
-      const currentProfiles = Array.isArray(state.connectedApps.apiKeyProfiles) ? state.connectedApps.apiKeyProfiles : [];
-      const duplicate = currentProfiles.find(profile => profile.ownerId === supabaseUserId && profile.label.toLowerCase() === label.toLowerCase());
-      if (!duplicate && currentProfiles.filter(profile => profile.ownerId === supabaseUserId).length >= 5) {
-        if (clientApiVaultStatus) clientApiVaultStatus.textContent = 'This account already has five client profiles. Remove one before adding another.';
-        return;
-      }
-      if (clientApiSaveButton) clientApiSaveButton.disabled = true;
-      if (clientApiVaultStatus) clientApiVaultStatus.textContent = 'Checking this key directly with Google Gemini…';
-      try {
-        const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=100', {
-          method: 'GET',
-          headers: { 'x-goog-api-key': apiKey },
-          credentials: 'omit',
-          cache: 'no-store',
-          redirect: 'error',
-          signal: AbortSignal.timeout(12000)
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          const code = response.status === 401 || response.status === 403
-            ? 'Google rejected the key or its API restrictions.'
-            : (response.status === 429
-              ? 'Google rate-limited the verification request. Try again later.'
-              : 'Google could not verify this key (HTTP ' + response.status + ').');
-          throw new Error(code);
-        }
-        const models = Array.isArray(result.models) ? result.models : [];
-        const usableModels = models
-          .filter(model => model && typeof model.name === 'string' &&
-            /^models\/gemini-[a-z0-9._-]{1,80}$/i.test(model.name) &&
-            Array.isArray(model.supportedGenerationMethods) &&
-            model.supportedGenerationMethods.includes('generateContent'))
-          .map(model => model.name.replace(/^models\//, ''));
-        const preferred = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
-        const selectedModel = preferred.find(model => usableModels.includes(model)) ||
-          usableModels.find(model => /flash/i.test(model)) || usableModels[0];
-        if (!selectedModel) throw new Error('Google accepted the request but returned no Gemini model that supports generateContent for this key.');
-        if (!workspaceReady || workspaceNamespace !== 'user_' + supabaseUserId) {
-          throw new Error('Your account workspace changed during verification. No key was saved.');
-        }
-        const now = Date.now();
-        const profile = {
-          id: duplicate?.id || (window.crypto?.randomUUID ? crypto.randomUUID() : 'client-' + now + '-' + Math.random().toString(36).slice(2, 8)),
-          ownerId: supabaseUserId,
-          label,
-          provider: 'google-gemini',
-          key: apiKey,
-          keyHint: apiKey.slice(-4),
-          model: selectedModel,
-          verifiedAt: now,
-          createdAt: duplicate?.createdAt || now
-        };
-        const nextProfiles = duplicate
-          ? currentProfiles.map(item => item.id === duplicate.id ? profile : item)
-          : [...currentProfiles, profile];
-        const previousProfiles = currentProfiles;
-        const previousActiveId = state.connectedApps.activeApiKeyProfileId || '';
-        state.connectedApps.apiKeyProfiles = nextProfiles.slice(0, 5);
-        state.connectedApps.activeApiKeyProfileId = profile.id;
-        const saveNamespace = workspaceNamespace;
-        const encryptedSnapshot = JSON.parse(JSON.stringify(state.connectedApps));
-        workspaceWriteQueue = workspaceWriteQueue.then(async () => {
-          if (!workspaceReady || workspaceNamespace !== saveNamespace || saveNamespace !== 'user_' + supabaseUserId) {
-            throw new Error('Your authenticated account workspace changed before the key could be saved.');
-          }
-          await writeEncryptedWorkspace(saveNamespace, encryptedSnapshot);
-        });
-        try {
-          await workspaceWriteQueue;
-        } catch (saveError) {
-          state.connectedApps.apiKeyProfiles = previousProfiles;
-          state.connectedApps.activeApiKeyProfileId = previousActiveId;
-          renderApiKeyProfiles();
-          workspaceWriteQueue = workspaceWriteQueue.catch(() => {});
-          throw new Error('The client key was verified by Google but could not be saved to encrypted storage. No success was recorded. ' + (saveError?.message || ''));
-        }
-        renderConnectedLists();
-        if (clientApiKeyInput) clientApiKeyInput.value = '';
-        if (clientApiClientName) clientApiClientName.value = '';
-        renderApiKeyProfiles();
-        if (clientApiVaultStatus) clientApiVaultStatus.textContent = 'Verified with Google and saved to your encrypted account workspace. Active model: ' + selectedModel + '.';
-        showToast('Client API key verified and saved locally.');
-      } catch (error) {
-        if (clientApiKeyInput) clientApiKeyInput.value = '';
-        if (clientApiVaultStatus) clientApiVaultStatus.textContent = error?.name === 'TimeoutError'
-          ? 'Google key verification timed out. Check your connection and try again.'
-          : (error?.message || 'Google could not verify this client key. No key was saved.');
-      } finally {
-        if (clientApiSaveButton) clientApiSaveButton.disabled = !(
-          supabaseUserId && workspaceReady && workspaceNamespace === 'user_' + supabaseUserId
-        );
-      }
-    });
-
-    clientApiProfilesList?.addEventListener('click', event => {
-      const activate = event.target.closest('[data-client-api-activate]');
-      const remove = event.target.closest('[data-client-api-remove]');
-      if (!supabaseUserId || !workspaceReady || workspaceNamespace !== 'user_' + supabaseUserId) return;
-      if (activate) {
-        const profile = (state.connectedApps.apiKeyProfiles || []).find(item =>
-          item.id === activate.getAttribute('data-client-api-activate') && item.ownerId === supabaseUserId
-        );
-        if (!profile) return;
-        state.connectedApps.activeApiKeyProfileId = profile.id;
-        saveAppsState();
-        renderApiKeyProfiles();
-        showToast('Active Gemini client profile: ' + profile.label);
-      } else if (remove) {
-        const id = remove.getAttribute('data-client-api-remove');
-        const profile = (state.connectedApps.apiKeyProfiles || []).find(item => item.id === id && item.ownerId === supabaseUserId);
-        if (!profile || !window.confirm('Remove the saved key for "' + profile.label + '" from this encrypted workspace?')) return;
-        state.connectedApps.apiKeyProfiles = (state.connectedApps.apiKeyProfiles || []).filter(item => item.id !== id);
-        if (state.connectedApps.activeApiKeyProfileId === id) state.connectedApps.activeApiKeyProfileId = '';
-        saveAppsState();
-        renderApiKeyProfiles();
-        showToast('Client API key profile removed from this device.');
-      }
-    });
 
     continueAccessButton?.addEventListener('click', () => {
       closeAccessDesk();
@@ -2343,79 +2108,13 @@
       }
     });
 
-    async function refreshGeminiServerStatus() {
-      if (!GEMINI_API_ENDPOINT) {
-        if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: HOSTED APP REQUIRED';
-        if (geminiServerStatus) geminiServerStatus.textContent = 'The server bridge is unavailable in a standalone file export. Open the hosted app or installed Android app.';
-        return;
-      }
-      if (geminiServerStatus) geminiServerStatus.textContent = 'Checking the server bridge...';
-      try {
-        const response = await fetch(GEMINI_API_ENDPOINT, {
-          method: 'GET',
-          cache: 'no-store',
-          credentials: 'same-origin',
-          redirect: 'follow'
-        });
-        const contentType = response.headers.get('content-type') || '';
-        if (!response.ok) {
-          const error = new Error('The server returned HTTP ' + response.status + '.');
-          error.status = response.status;
-          throw error;
-        }
-        if (!contentType.toLowerCase().includes('application/json')) {
-          const error = new Error('The server returned a non-JSON response.');
-          error.status = response.status;
-          error.finalUrl = response.url;
-          error.isProtectedRedirect = Boolean(response.redirected && response.url !== GEMINI_API_ENDPOINT);
-          throw error;
-        }
-        const data = await response.json();
-        if (data.configured) {
-          if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: SERVER READY';
-          if (geminiServerStatus) geminiServerStatus.textContent = 'Server bridge reachable. Configured primary: ' + (data.model || 'configured') + '. Each chat reply identifies the model that actually generated it; a backup may be used if the primary times out.';
-        } else {
-          if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: SECRET REQUIRED';
-          if (geminiServerStatus) geminiServerStatus.textContent = 'Server is reachable, but GEMINI_API_KEY is not configured as a Vercel Secret. Add it in Project Settings → Environment Variables, then redeploy.';
-        }
-      } catch (error) {
-        const status = Number(error?.status || 0);
-        const finalUrl = String(error?.finalUrl || '');
-        const isVercelAuth = status === 401 || status === 403 || Boolean(error?.isProtectedRedirect)
-          || /vercel\.com\/login|vercel\.app\/.*login/i.test(finalUrl);
-        if (isVercelAuth) {
-          if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: DEPLOYMENT ACCESS BLOCKED';
-          if (geminiServerStatus) geminiServerStatus.textContent =
-            'The Gemini Preview endpoint is protected by Vercel team sign-in. This installed Android build cannot use a Vercel browser session. A public, authenticated production API is required; the app will not embed a Preview bypass token.';
-        } else if (status === 404) {
-          if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: API ROUTE NOT DEPLOYED';
-          if (geminiServerStatus) geminiServerStatus.textContent =
-            'The configured Production domain returned HTTP 404 for /api/gemini. The Gemini server function currently exists on the audit Preview, not on Production. Keep this build in testing until the backend is safely promoted.';
-        } else if (status > 0) {
-          if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: SERVER ERROR';
-          if (geminiServerStatus) geminiServerStatus.textContent =
-            'The Gemini bridge returned HTTP ' + status + '. Check the matching Vercel deployment and server logs.';
-        } else {
-          if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: NETWORK UNAVAILABLE';
-          if (geminiServerStatus) geminiServerStatus.textContent =
-            'Could not reach the Gemini server bridge. Check the device connection and the configured API domain.';
-        }
-      }
-    }
     document.getElementById('open-vault-btn')?.addEventListener('click', () => {
       playHudSound('chirp');
       openAccessDesk();
-      refreshGeminiServerStatus();
     });
     document.getElementById('close-vault-btn')?.addEventListener('click', () => closeAccessDesk());
     vaultModal?.addEventListener('click', event => {
       if (event.target === vaultModal) closeAccessDesk();
-    });
-    document.getElementById('check-gemini-server-btn').addEventListener('click', () => refreshGeminiServerStatus());
-    document.getElementById('clear-gemini-session-btn').addEventListener('click', () => {
-      geminiSessionTurns = []; state.lastQueryContext = ''; playHudSound('chirp');
-      if (geminiServerStatus) geminiServerStatus.textContent = 'Ephemeral AI conversation context cleared from this page session.';
-      showToast('AI session context cleared');
     });
     // =========================================================================
     // WORLD KNOWLEDGE & COMMAND ROUTER
@@ -2641,38 +2340,7 @@
       checks.push('Local workspace storage: ' + storageStatus);
       const noteCount = typeof state.connectedApps.notes === 'string' && state.connectedApps.notes.trim() ? 1 : 0;
       checks.push('Saved workspace: ' + (state.connectedApps.tasks.length + state.connectedApps.calendar.length + noteCount) + ' task, calendar or note item(s) checked');
-      checks.push('Gemini account: ' + (supabaseAccessToken ? 'session token held in app memory' : 'sign-in required'));
-      let geminiReachability = 'not configured in this runtime';
-      if (GEMINI_API_ENDPOINT) {
-        const controller = typeof AbortController === 'function' ? new AbortController() : null;
-        const timeoutId = controller ? setTimeout(() => controller.abort(), 6500) : null;
-        try {
-          const response = await fetch(GEMINI_API_ENDPOINT, {
-            method: 'GET',
-            headers: { Accept: 'application/json' },
-            credentials: 'omit',
-            cache: 'no-store',
-            redirect: 'error',
-            ...(controller ? { signal: controller.signal } : {})
-          });
-          let status = null;
-          try { status = await response.json(); } catch (_) {}
-          if (response.ok && status && status.authenticationRequired === true) {
-            geminiReachability = status.configured === true
-              ? 'backend reachable; server credential configured; authenticated model request not tested'
-              : 'backend reachable; server credential missing; authenticated model request not tested';
-          } else {
-            geminiReachability = 'endpoint responded with HTTP ' + response.status + '; backend health not confirmed';
-          }
-        } catch (error) {
-          geminiReachability = error?.name === 'AbortError'
-            ? 'backend health check timed out'
-            : 'backend unreachable or blocked by network/CORS policy';
-        } finally {
-          if (timeoutId !== null) clearTimeout(timeoutId);
-        }
-      }
-      checks.push('Gemini API: ' + geminiReachability);
+      checks.push('External generative AI: disabled in this build; no provider keys are collected.');
       checks.push('CPU, RAM and physical device power telemetry: not exposed by this browser interface');
 
       const report = 'LOCAL SYSTEM DIAGNOSTICS\n' + checks.map((item, index) => (index + 1) + '. ' + item).join('\n');
@@ -2761,72 +2429,6 @@
       state.lastQueryContext = q;
       const lower = q.toLowerCase();
 
-      // Client-owned Gemini credentials are scoped to the authenticated account workspace.
-      // There is deliberately no silent fallback to a shared J.A.R.V.I.S. server key.
-      const clientProfile = getActiveClientApiProfile();
-      if (!clientProfile) {
-        return {
-          text: 'No personal Gemini key is active. Open ACCESS DESK, sign in, verify your own Google Gemini API key, and select its client profile. J.A.R.V.I.S. will not silently use another client’s or an administrator’s key.',
-          source: 'GEMINI // CLIENT KEY REQUIRED',
-          url: null
-        };
-      }
-      if (!(await ensureJarvisSession())) {
-        return { text: 'Your J.A.R.V.I.S. account session could not be verified. Sign in again before using this client key.', source: 'GEMINI // ACCOUNT AUTH REQUIRED', url: null };
-      }
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 50000);
-      try {
-        const history = geminiSessionTurns.slice(-GEMINI_HISTORY_LIMIT).map(turn => ({ role: turn.role, text: turn.text }));
-        const contents = history.map(turn => ({ role: turn.role, parts: [{ text: turn.text }] }));
-        contents.push({ role: 'user', parts: [{ text: q }] });
-        const response = await fetch(
-          'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(clientProfile.model) + ':generateContent',
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': clientProfile.key },
-            credentials: 'omit',
-            cache: 'no-store',
-            redirect: 'error',
-            signal: controller.signal,
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: 'You are J.A.R.V.I.S., a precise and useful personal assistant. Distinguish verified facts from uncertainty and never claim to perform actions you have not performed.' }] },
-              contents,
-              generationConfig: { temperature: 0.6, maxOutputTokens: 900 }
-            })
-          }
-        );
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          if (response.status === 401 || response.status === 403) {
-            return { text: 'Google rejected this client key or its project restrictions. Open ACCESS DESK and verify the key again.', source: 'GEMINI // CLIENT KEY REJECTED', url: null };
-          }
-          if (response.status === 429) {
-            return { text: 'Google reported a quota or rate limit for this client’s API project. Check that project’s usage and limits.', source: 'GEMINI // CLIENT QUOTA', url: null };
-          }
-          if (response.status === 404) {
-            return { text: 'The selected Gemini model is no longer available for this key. Re-verify the profile to refresh the model selection.', source: 'GEMINI // MODEL UNAVAILABLE', url: null };
-          }
-          return { text: 'Google Gemini could not complete the request (HTTP ' + response.status + '). Check the client key, model access, and network.', source: 'GEMINI // PROVIDER ERROR', url: null };
-        }
-        const candidate = Array.isArray(data.candidates) ? data.candidates[0] : null;
-        const reply = candidate?.content?.parts?.map(part => typeof part.text === 'string' ? part.text : '').join('').trim() || '';
-        if (!reply) {
-          return { text: 'Google Gemini returned no text. Rephrase the prompt or check whether Google blocked the request.', source: 'GEMINI // EMPTY RESPONSE', url: null };
-        }
-        geminiSessionTurns.push({ role: 'user', text: q }, { role: 'model', text: reply });
-        if (geminiSessionTurns.length > GEMINI_HISTORY_LIMIT) geminiSessionTurns = geminiSessionTurns.slice(-GEMINI_HISTORY_LIMIT);
-        return {
-          text: reply,
-          source: 'GEMINI ' + clientProfile.model.replace(/^gemini-/i, '').replace(/-/g, ' ').toUpperCase() + ' // ' + clientProfile.label.toUpperCase(),
-          url: null
-        };
-      } catch (error) {
-        const detail = error?.name === 'AbortError' || error?.name === 'TimeoutError'
-          ? 'The Google Gemini request timed out. Check your connection and retry.'
-          : 'The browser could not reach Google Gemini. Check network access or whether this browser blocks the Google API request.';
-        return { text: detail, source: 'GEMINI // CLIENT CONNECTION ERROR', url: null };
-      } finally { clearTimeout(timeoutId); }
       // Do not forward user prompts or saved-memory context to an unconfigured AI provider.
       // Stage C: DuckDuckGo Instant Answer API
       const subject = extractCleanSubject(q);
@@ -3343,7 +2945,7 @@
     clearFeedBtn.addEventListener('click', () => {
       playHudSound('chirp');
       messagesContainer.innerHTML = '';
-      geminiSessionTurns = []; state.lastQueryContext = '';
+       state.lastQueryContext = '';
       appendMessage('J.A.R.V.I.S.', 'Neural command log cleared. All CAD telemetry and persistent app bridges remain online.', { source: 'SYSTEM RESET' });
       showToast('Command Log Cleared');
     });
@@ -3696,10 +3298,9 @@
       } else if (protoName === 'lockdown') {
         applyHudTheme(1); // Crimson Hulkbuster
         state.privacyMasked = true;
-        geminiSessionTurns = [];
+        
         state.lastQueryContext = '';
-        if (geminiStatusLabel) geminiStatusLabel.textContent = 'GEMINI: SESSION CLEARED';
-        const msg = "LOCAL PRIVACY MODE ENABLED: the HUD privacy display is active and in-memory Gemini conversation context has been cleared. This does not create a network firewall, change Android security settings, or control external services.";
+        const msg = "LOCAL PRIVACY MODE ENABLED: the HUD privacy display is active and the visible conversation context has been cleared. This does not create a network firewall, change Android security settings, or control external services.";
         appendMessage('J.A.R.V.I.S.', msg, { source: 'PROTOCOL // LOCKDOWN' });
         speakText(msg);
       }
@@ -3802,8 +3403,6 @@
         const targetNamespace = workspaceNamespace;
         const snapshot = JSON.parse(JSON.stringify(state.connectedApps));
         // API keys are credentials, not workspace content: never package them in portable backups.
-        snapshot.apiKeyProfiles = [];
-        snapshot.activeApiKeyProfileId = '';
         const passphrase = window.prompt('Create a backup passphrase (at least 12 characters). It is never sent to J.A.R.V.I.S.');
         if (!passphrase) return;
         if (passphrase.length < 12 || passphrase.length > 256) {
@@ -3854,16 +3453,7 @@
             return;
           }
           await workspaceWriteQueue;
-          const localApiKeyProfiles = supabaseUserId
-            ? (state.connectedApps.apiKeyProfiles || []).filter(profile => profile.ownerId === supabaseUserId)
-            : [];
-          const localActiveApiKeyProfileId = state.connectedApps.activeApiKeyProfileId || '';
           state.connectedApps = normalizeWorkspace(restored);
-          // Keep existing device-local credentials; ignore API keys contained in imported files.
-          state.connectedApps.apiKeyProfiles = localApiKeyProfiles;
-          state.connectedApps.activeApiKeyProfileId = localApiKeyProfiles.some(profile => profile.id === localActiveApiKeyProfileId)
-            ? localActiveApiKeyProfileId
-            : '';
           state.location = state.connectedApps.location || { city: '', lat: null, lon: null, country: '' };
           syncCommandHistoryFromWorkspace();
           saveAppsState();
@@ -3871,7 +3461,6 @@
           renderCustomMacros();
           renderNeuralMemories();
           renderUserContactsList();
-          renderApiKeyProfiles();
           await autoDetectVisitorLocation(false);
           playHudSound('confirm');
           showToast('Workspace backup restored into the currently open encrypted workspace.');
