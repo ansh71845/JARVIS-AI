@@ -36,7 +36,7 @@ test('mobile arcade input uses bounded pointer coordinates and canvas-local touc
 test('arcade canvas provides focused keyboard steering and an accessible instruction', () => {
   assert.match(app, /enjoyCanvas\.addEventListener\('keydown'/);
   assert.match(app, /event\.key === 'ArrowLeft' \|\| event\.key === 'ArrowRight'/);
-  assert.match(html, /id="enjoyGameCanvas"[^>]*tabindex="0"/);
+  assert.match(html, /id="enjoyGameCanvas"[^>]*tabindex="0"[^>]*role="application"/);
   assert.match(html, /aria-label="Repulsor drone dodger\. Move a finger or pointer horizontally to steer; use the left and right arrow keys when focused\."/);
 });
 
