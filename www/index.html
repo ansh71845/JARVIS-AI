@@ -281,6 +281,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
   #vault-modal { background:rgba(2,7,12,.88) !important; backdrop-filter:blur(12px); }
   #vault-modal > .cad-frame { max-width:560px !important; border-color:rgba(101,217,238,.38) !important; }
   #coreCanvas { filter:drop-shadow(0 0 16px rgba(53,193,220,.15)); }
+  #enjoyGameCanvas { touch-action:none; overscroll-behavior:contain; }
   #launch-enjoy-zone-btn { border-color:rgba(240,179,106,.65); }
   @media (prefers-reduced-motion:reduce) {
     button.jarvis-click-fx { animation:none !important; box-shadow:0 0 0 2px rgba(101,217,238,.55) !important; }
@@ -1960,7 +1961,7 @@ main .cad-frame p,main .cad-frame span,main .cad-frame label {
               <span class="font-display-hud text-cyan-300"> STARK REPULSOR DRONE DODGER (MOVE MOUSE / TAP)</span>
               <span>SCORE: <strong id="game-score-val" class="text-amber-400">0</strong></span>
             </div>
-            <canvas id="enjoyGameCanvas" width="380" height="200" class="w-full max-w-[380px] h-auto bg-[#03060c] border border-cyan-500/30 cursor-pointer"></canvas>
+            <canvas id="enjoyGameCanvas" width="380" height="200" tabindex="0" role="img" aria-label="Repulsor drone dodger. Move a finger or pointer horizontally to steer; use the left and right arrow keys when focused." class="w-full max-w-[380px] h-auto bg-[#03060c] border border-cyan-500/30 cursor-crosshair"></canvas>
             <div class="w-full flex items-center justify-between mt-1.5 text-[10px]">
               <span class="text-slate-400">Steer Mark VII Thruster with cursor to dodge red drones!</span>
               <button type="button" id="restart-game-btn" class="px-2.5 py-0.5 bg-cyan-500 hover:bg-amber-400 text-black font-bold">RESET SCORE</button>
