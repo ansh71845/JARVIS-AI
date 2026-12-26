@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://hweqbajbyavvtlrllatv.supabase.co https://jarvis-ai-five-nu.vercel.app https://api.duckduckgo.com https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.bigdatacloud.net https://nominatim.openstreetmap.org https://api.coingecko.com https://open.er-api.com https://itunes.apple.com https://api64.ipify.org https://speed.cloudflare.com; frame-src 'self' https:; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://hweqbajbyavvtlrllatv.supabase.co https://jarvis-ai-five-nu.vercel.app https://api.duckduckgo.com https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.bigdatacloud.net https://nominatim.openstreetmap.org https://api.coingecko.com https://open.er-api.com https://itunes.apple.com https://api64.ipify.org https://speed.cloudflare.com https://generativelanguage.googleapis.com; frame-src 'self' https:; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500;700&family=Saira+Condensed:wght@400;500;600;700&family=Teko:wght@400;500;600;700&display=swap">
@@ -200,6 +200,95 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
       body { background-size: 100% 100%, 48px 48px, 48px 48px, 8px 8px, 8px 8px; }
       .cad-frame { box-shadow: none; }
     }
+
+  /* JARVIS interaction and visual refresh: graphite surfaces, crisp edges, responsive controls. */
+  :root {
+    --cyan: #65d9ee;
+    --cyan-mid: #2faec7;
+    --cyan-dark: #0c3542;
+    --amber: #f0b36a;
+    --crimson: #ef6875;
+    --bg-void: #070b10;
+    --bg-card: #101923;
+  }
+  body {
+    background-color: var(--bg-void) !important;
+    background-image:
+      radial-gradient(ellipse at 50% 10%, rgba(53,151,179,.13), transparent 48%),
+      radial-gradient(ellipse at 80% 85%, rgba(220,145,73,.055), transparent 34%),
+      linear-gradient(180deg, #070b10 0%, #0a1118 55%, #080d13 100%) !important;
+    color: #e4eef3;
+  }
+  .cad-frame {
+    clip-path: none !important;
+    border: 1px solid rgba(118,177,196,.2) !important;
+    border-left: 2px solid rgba(240,179,106,.7) !important;
+    border-radius: 5px !important;
+    background: linear-gradient(145deg, rgba(19,30,42,.94), rgba(9,15,22,.96)) !important;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 12px 32px rgba(0,0,0,.18);
+  }
+  .cad-frame::before, .cad-frame::after { opacity:.22; }
+  .stark-launcher {
+    clip-path:none !important;
+    border-radius:3px;
+    background:linear-gradient(100deg,rgba(19,38,49,.94),rgba(11,22,31,.94));
+    border-left:2px solid rgba(240,179,106,.72);
+  }
+  .stark-launcher:hover { transform:translateX(2px) !important; }
+  .top-dock-tab {
+    clip-path:none !important;
+    border-radius:3px;
+    border:1px solid rgba(116,173,192,.18);
+    border-top:2px solid rgba(240,179,106,.62);
+    background:rgba(13,22,31,.92);
+  }
+  .top-dock-tab:hover, .top-dock-tab.active-tab {
+    color:#d8f7fc;
+    border-color:rgba(101,217,238,.55);
+    background:rgba(43,112,129,.22);
+  }
+  .font-display-hud { animation:none !important; letter-spacing:.075em !important; }
+  button {
+    position:relative;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+    transition:transform .12s ease, filter .12s ease, border-color .12s ease, box-shadow .12s ease;
+    transform-origin:center;
+  }
+  button:active { transform:translateY(1px) scale(.965); filter:brightness(1.22); }
+  button:focus-visible, canvas[role="button"]:focus-visible {
+    outline:2px solid #f0b36a;
+    outline-offset:3px;
+  }
+  button.jarvis-click-fx { animation:jarvis-button-bounce .28s cubic-bezier(.2,.9,.25,1.35); }
+  button.jarvis-click-fx::after {
+    content:"";
+    position:absolute;
+    inset:-40% -80%;
+    pointer-events:none;
+    background:linear-gradient(112deg,transparent 43%,rgba(255,255,255,.08) 47%,rgba(101,217,238,.7) 50%,rgba(255,255,255,.16) 52%,transparent 57%);
+    transform:translateX(-85%);
+    animation:jarvis-lightning-sweep .32s ease-out forwards;
+  }
+  @keyframes jarvis-button-bounce {
+    0% { transform:scale(1); box-shadow:0 0 0 rgba(101,217,238,0); }
+    35% { transform:translateY(1px) scale(.955); box-shadow:0 0 0 2px rgba(101,217,238,.3),0 0 20px rgba(101,217,238,.24); }
+    72% { transform:translateY(-1px) scale(1.025); }
+    100% { transform:scale(1); box-shadow:0 0 0 rgba(101,217,238,0); }
+  }
+  @keyframes jarvis-lightning-sweep { to { transform:translateX(85%); opacity:0; } }
+  #vault-modal { background:rgba(2,7,12,.88) !important; backdrop-filter:blur(12px); }
+  #vault-modal > .cad-frame { max-width:560px !important; border-color:rgba(101,217,238,.38) !important; }
+  #client-api-key-input { letter-spacing:.03em; }
+  #client-api-profiles-list button { min-height:32px; }
+  #coreCanvas { filter:drop-shadow(0 0 16px rgba(53,193,220,.15)); }
+  #launch-enjoy-zone-btn { border-color:rgba(240,179,106,.65); }
+  @media (prefers-reduced-motion:reduce) {
+    button.jarvis-click-fx { animation:none !important; box-shadow:0 0 0 2px rgba(101,217,238,.55) !important; }
+    button.jarvis-click-fx::after { display:none; }
+  }
+
 </style>
 <!-- OPENCLAW_ARCHER_HEAD_START -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
@@ -722,7 +811,7 @@ main .cad-frame p,main .cad-frame span,main .cad-frame label {
       <!-- ID Card & RAM Indicator -->
       <div class="border-r border-cyan-500/20 pr-3">
         <div class="flex items-center space-x-2">
-          <span class="font-display-hud text-xs font-bold tracking-wider text-cyan-300 glow-cyan">IRONMAN JARVIS</span>
+          <span class="font-display-hud text-xs font-bold tracking-wider text-cyan-300 glow-cyan">J.A.R.V.I.S. // SYSTEM CORE</span>
           <span class="text-[9px] font-mono-hud px-1.5 py-0.2 bg-amber-500/20 border border-amber-500/50 text-amber-300">S.H.I.E.L.D. OS</span>
         </div>
         <div class="flex items-center space-x-3 text-[10px] font-mono-hud text-slate-400 mt-0.5">
@@ -1082,7 +1171,11 @@ main .cad-frame p,main .cad-frame span,main .cad-frame label {
             </div>
 
             <!-- 1. Original High-Density Mark VII Armor Bust + Arc Reactor Canvas -->
-            <canvas id="coreCanvas" width="440" height="310" class="w-full max-w-[440px] h-auto cursor-pointer" title="Click Armor or Arc Reactor for Repulsor Telemetry Pulse"></canvas>
+            <canvas id="coreCanvas" width="440" height="310" class="w-full max-w-[440px] h-auto cursor-pointer" role="button" tabindex="0" aria-label="Interactive original AI exosuit schematic. Activate the core pulse." title="Tap the core to trigger a live reactor response"></canvas>
+            <div class="w-full max-w-[440px] flex flex-wrap items-center justify-between gap-2 px-1">
+              <span class="font-mono-hud text-[9px] text-cyan-200/75">AUTONOMOUS EXOSUIT // LIVE CORE RESPONSE</span>
+              <button type="button" id="launch-enjoy-zone-btn" class="px-3 py-1.5 bg-amber-500/15 border text-amber-200 font-display-hud text-[10px] font-bold">OPEN ARCADE + SOUND LAB</button>
+            </div>
 
             <!-- 2. OpenClaw Interactive 3D Three.js Icosahedron Orb & Particle System (Drag to Rotate!) -->
             <div id="threeOrbContainer" class="hidden w-full max-w-[440px] h-[290px] relative border border-cyan-500/30 bg-[#030710]/90 cursor-grab active:cursor-grabbing overflow-hidden rounded">
@@ -2416,42 +2509,86 @@ You are J.A.R.V.I.S., a practical personal AI assistant. Help with research, exp
 <p>© <span id="copyright-year">2026</span> J.A.R.V.I.S. Personal Assistant</p>
 <nav aria-label="Legal" class="flex flex-wrap gap-4"><a class="underline underline-offset-4 hover:text-cyan-200" href="./privacy.html">Privacy Policy</a><a class="underline underline-offset-4 hover:text-cyan-200" href="./terms.html">Terms and Conditions</a></nav>
 </div></footer>
-  <!-- SERVER-SIDE GEMINI STATUS PANEL -->
-  <div id="vault-modal" class="fixed inset-0 z-50 bg-black/85 hidden items-center justify-center p-4">
-    <div class="cad-frame max-w-md w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 border border-amber-400">
-      <div class="flex items-center justify-between border-b border-cyan-500/30 pb-2">
-        <h3 class="font-display-hud text-xs tracking-wider text-cyan-300">GEMINI SERVER BRIDGE</h3>
-        <button id="close-vault-btn" class="text-slate-400 hover:text-rose-400 font-mono-hud text-xs" aria-label="Close Gemini server status">[X]</button>
+  <!-- STARTUP ACCESS DESK: account identity, private client key profiles, and diagnostics -->
+  <div id="vault-modal" class="fixed inset-0 z-50 bg-black/85 hidden items-center justify-center p-3 sm:p-5">
+    <div class="cad-frame w-full max-w-xl max-h-[94vh] overflow-y-auto p-4 sm:p-5 space-y-4 border border-cyan-400/40">
+      <div class="flex items-start justify-between gap-3 border-b border-cyan-500/25 pb-3">
+        <div>
+          <p class="font-mono-hud text-[9px] tracking-[.2em] text-amber-300">SECURE ACCESS // PERSONAL WORKSPACE</p>
+          <h3 class="font-display-hud text-lg sm:text-xl tracking-wider text-cyan-100">J.A.R.V.I.S. ACCESS DESK</h3>
+          <p class="font-mono-hud text-[9px] text-slate-400">ACCOUNT IDENTITY · CLIENT API PROFILE · LOCAL ENCRYPTION</p>
+        </div>
+        <button id="close-vault-btn" class="px-2.5 py-1 border border-slate-600 text-slate-300 font-mono-hud text-xs" aria-label="Close access desk">CLOSE</button>
       </div>
-      <div class="space-y-2 text-xs text-slate-300 leading-relaxed">
-        <p class="text-amber-300 font-mono-hud text-[11px]">SERVER-SIDE CREDENTIAL MODE</p>
-        <p>The Gemini key is stored by Vercel as a server-side environment Secret. It is not entered into this page, sent by the browser, saved in local storage, or included in the app bundle.</p>
-        <p>Only the question and up to eight recent conversation messages are sent to the J.A.R.V.I.S. server function and then to Google Gemini. Workspace files and attachments are not automatically included. Workspace files, CVs, notes, contacts, and attachments are never added automatically.</p>
-      </div>
-      <section class="space-y-2 border border-cyan-500/25 bg-black/50 p-3" aria-labelledby="jarvis-account-heading">
+      <section class="space-y-2.5 border border-cyan-500/25 bg-black/35 p-3 sm:p-4" aria-labelledby="jarvis-account-heading">
         <div class="flex items-center justify-between gap-2">
-          <h4 id="jarvis-account-heading" class="font-display-hud text-[11px] text-amber-300">JARVIS AI ACCOUNT</h4>
-          <span id="jarvis-account-state" class="font-mono-hud text-[9px] text-slate-400">NOT SIGNED IN</span>
+          <h4 id="jarvis-account-heading" class="font-display-hud text-sm text-amber-300">01 // ACCOUNT AUTHENTICATION</h4>
+          <span id="jarvis-account-state" class="font-mono-hud text-[9px] text-slate-400">CHECKING SESSION</span>
         </div>
-        <p class="text-[10px] text-slate-400">Sign in to use Gemini. A short-lived access token stays in memory. On Android, the refresh token is encrypted with Android Keystore. Web/PWA sign-in uses browser storage. On shared devices, sign out and use your Android screen lock.</p>
-        <label for="jarvis-auth-email" class="block text-[10px] text-slate-300">Email</label>
-        <input id="jarvis-auth-email" type="email" autocomplete="email" maxlength="254" class="w-full bg-slate-950 border border-cyan-500/35 px-2 py-2 text-xs text-white" placeholder="you@example.com">
-        <label for="jarvis-auth-password" class="block text-[10px] text-slate-300">Password</label>
-        <input id="jarvis-auth-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" class="w-full bg-slate-950 border border-cyan-500/35 px-2 py-2 text-xs text-white" placeholder="At least 8 characters">
+        <p class="text-[11px] leading-relaxed text-slate-400">Sign in to unlock your separate encrypted workspace. Your J.A.R.V.I.S. account authenticates the person; the client name below is only a local profile label, not proof of identity.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <label class="block text-[10px] text-slate-300">Email
+            <input id="jarvis-auth-email" type="email" autocomplete="email" maxlength="254" class="mt-1 w-full bg-slate-950 border border-cyan-500/35 px-2.5 py-2 text-xs text-white" placeholder="you@example.com">
+          </label>
+          <label class="block text-[10px] text-slate-300">Password
+            <input id="jarvis-auth-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" class="mt-1 w-full bg-slate-950 border border-cyan-500/35 px-2.5 py-2 text-xs text-white" placeholder="8–128 characters">
+          </label>
+        </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" id="jarvis-signin-btn" class="px-3 py-2 bg-cyan-500 text-black font-display-hud text-[10px] font-bold">SIGN IN</button>
-          <button type="button" id="jarvis-signup-btn" class="px-3 py-2 bg-slate-900 border border-cyan-500/50 text-cyan-200 font-display-hud text-[10px]">CREATE ACCOUNT</button>
-          <button type="button" id="jarvis-signout-btn" class="px-3 py-2 bg-slate-900 border border-rose-500/40 text-rose-300 font-display-hud text-[10px]" disabled>SIGN OUT</button>
-          <button type="button" id="jarvis-delete-account-btn" class="px-3 py-2 bg-rose-950 border border-rose-500/60 text-rose-200 font-display-hud text-[10px]" disabled>DELETE ACCOUNT</button>
+          <button type="button" id="jarvis-signin-btn" class="px-3 py-2 bg-cyan-500 text-slate-950 font-display-hud text-[10px] font-bold">SIGN IN</button>
+          <button type="button" id="jarvis-signup-btn" class="px-3 py-2 bg-slate-900 border border-cyan-500/50 text-cyan-100 font-display-hud text-[10px]">CREATE ACCOUNT</button>
+          <button type="button" id="jarvis-signout-btn" class="px-3 py-2 bg-slate-900 border border-rose-500/40 text-rose-200 font-display-hud text-[10px]" disabled>SIGN OUT</button>
+          <button type="button" id="jarvis-delete-account-btn" class="px-3 py-2 bg-rose-950 border border-rose-500/60 text-rose-100 font-display-hud text-[10px]" disabled>DELETE ACCOUNT</button>
         </div>
-        <p id="jarvis-auth-message" class="text-[10px] text-slate-400" role="status" aria-live="polite">No account session is active.</p>
+        <p id="jarvis-auth-message" class="text-[10px] text-slate-400" role="status" aria-live="polite">Restoring or checking your account session…</p>
       </section>
-      <div id="gemini-server-status" class="p-3 bg-black border border-cyan-500/30 text-cyan-200 text-xs" role="status" aria-live="polite">Server status has not been checked.</div>
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-        <button id="clear-gemini-session-btn" class="px-3 py-1.5 bg-rose-950/60 border border-rose-500/50 text-rose-300 hover:bg-rose-900/60 font-mono-hud text-xs">CLEAR AI SESSION</button>
-        <button id="check-gemini-server-btn" class="px-4 py-1.5 bg-cyan-500 hover:bg-amber-400 text-black font-display-hud text-xs font-bold">CHECK SERVER</button>
+
+      <section class="space-y-3 border border-amber-500/25 bg-black/35 p-3 sm:p-4" aria-labelledby="client-api-heading">
+        <div class="flex items-center justify-between gap-2">
+          <h4 id="client-api-heading" class="font-display-hud text-sm text-amber-200">02 // YOUR GEMINI API KEY</h4>
+          <span id="client-api-identity-state" class="font-mono-hud text-[9px] text-slate-400">SIGN IN REQUIRED</span>
+        </div>
+        <p class="text-[11px] leading-relaxed text-slate-300">Add a Google Gemini API key owned by this client. J.A.R.V.I.S. verifies it against Google’s model list, then stores it inside this account’s encrypted local workspace. The key is sent directly from this device to Google when you use Gemini; it is not sent to the J.A.R.V.I.S. server or shared with other accounts.</p>
+        <form id="client-api-key-form" class="space-y-2">
+          <label for="client-api-client-name" class="block text-[10px] text-slate-300">Client / workspace name
+            <input id="client-api-client-name" type="text" maxlength="48" autocomplete="off" class="mt-1 w-full bg-slate-950 border border-cyan-500/35 px-2.5 py-2 text-xs text-white" placeholder="Example: Personal workspace" required>
+          </label>
+          <label for="client-api-key-input" class="block text-[10px] text-slate-300">Google Gemini API key
+            <input id="client-api-key-input" type="password" maxlength="512" minlength="20" autocomplete="new-password" autocapitalize="off" spellcheck="false" class="mt-1 w-full bg-slate-950 border border-amber-500/35 px-2.5 py-2 text-xs text-white font-mono-hud" placeholder="Paste your own key here" required>
+          </label>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="client-api-key-save-btn" type="submit" class="px-3.5 py-2 bg-amber-400 text-slate-950 font-display-hud text-[10px] font-bold">VERIFY + SAVE CLIENT KEY</button>
+            <span class="text-[9px] text-slate-500">No key is saved until Google accepts it.</span>
+          </div>
+        </form>
+        <p id="client-api-vault-status" class="text-[10px] text-slate-400" role="status" aria-live="polite">Sign in to bind a key profile to your authenticated account.</p>
+        <div class="border-t border-slate-700/70 pt-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono-hud text-[9px] text-cyan-200">SAVED CLIENT PROFILES</span>
+            <span id="client-api-profile-count" class="font-mono-hud text-[9px] text-slate-500">0 / 5</span>
+          </div>
+          <div id="client-api-profiles-list" class="space-y-2" aria-live="polite">
+            <p class="text-[10px] text-slate-500">No verified client key profiles yet.</p>
+          </div>
+        </div>
+        <p class="text-[9px] leading-relaxed text-slate-500">Security boundary: encrypted at rest does not protect a key while the app is unlocked from malicious same-origin scripts or a compromised device. Never paste a service-role key or another person’s credential here. Google may apply its own usage limits or billing to the key’s project.</p>
+      </section>
+
+      <section class="space-y-2 border border-slate-700/60 bg-black/25 p-3">
+        <div class="flex items-center justify-between gap-2">
+          <h4 class="font-display-hud text-[11px] text-slate-300">03 // LEGACY SERVER DIAGNOSTICS</h4>
+          <span class="font-mono-hud text-[9px] text-slate-500">NOT USED FOR CLIENT KEY CHAT</span>
+        </div>
+        <div id="gemini-server-status" class="p-2.5 bg-slate-950 border border-slate-700 text-cyan-200 text-[10px]" role="status" aria-live="polite">Server route diagnostics have not been checked.</div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button id="clear-gemini-session-btn" class="px-3 py-1.5 bg-slate-900 border border-rose-500/40 text-rose-200 font-mono-hud text-[10px]">CLEAR CHAT CONTEXT</button>
+          <button id="check-gemini-server-btn" class="px-3 py-1.5 bg-slate-800 border border-cyan-500/40 text-cyan-100 font-display-hud text-[10px] font-bold">CHECK LEGACY ROUTE</button>
+        </div>
+      </section>
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-cyan-500/20 pt-3">
+        <a class="text-[10px] text-slate-400 underline underline-offset-4 hover:text-cyan-200" href="./privacy.html">Privacy + credential handling</a>
+        <button type="button" id="continue-as-guest-btn" class="px-4 py-2 bg-cyan-500 text-slate-950 font-display-hud text-[11px] font-bold">CONTINUE AS GUEST</button>
       </div>
-      <p class="text-[10px] text-slate-500">For setup, add GEMINI_API_KEY as a Secret in Vercel Project Settings → Environment Variables, then redeploy. Do not paste the key into this panel.</p>
     </div>
   </div>
   <!-- TOAST NOTIFICATION -->
