@@ -14,7 +14,7 @@ test('Gemini client keys are entered explicitly and verified against Google befo
   assert.match(app, /fetch\('https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\?pageSize=100'/);
   assert.match(app, /'x-goog-api-key': apiKey/);
   assert.match(app, /supportedGenerationMethods\.includes\('generateContent'\)/);
-  assert.match(app, /client API key was verified/);
+  assert.match(app, /Verified with Google and saved to your encrypted account workspace/);
   assert.match(app, /apiKeyProfiles/);
   assert.match(app, /profile\.ownerId === supabaseUserId/);
   assert.match(app, /workspaceNamespace !== 'user_' \+ supabaseUserId/);
@@ -43,6 +43,9 @@ test('client key data is saved only into the authenticated encrypted workspace, 
   const app = fs.readFileSync('www/app.js', 'utf8');
   assert.match(app, /state\.connectedApps\.apiKeyProfiles = nextProfiles\.slice\(0, 5\)/);
   assert.match(app, /await writeEncryptedWorkspace\(saveNamespace, encryptedSnapshot\)/);
+  assert.match(app, /snapshot\.apiKeyProfiles = \[\]/);
+  assert.match(app, /snapshot\.activeApiKeyProfileId = ''/);
+  assert.match(app, /Keep existing device-local credentials; ignore API keys contained in imported files/);
   assert.match(app, /saveNamespace !== 'user_' \+ supabaseUserId/);
   assert.match(app, /state\.connectedApps\.activeApiKeyProfileId = profile\.id/);
   assert.match(app, /previousProfiles/);
