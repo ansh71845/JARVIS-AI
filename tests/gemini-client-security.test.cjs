@@ -1,78 +1,169 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
-test('provider key code is absent from browser assets',()=>{const a=fs.readFileSync('www/app.js','utf8'),h=fs.readFileSync('www/index.html','utf8');assert.equal(a.includes('ramApiKey'),false);assert.equal(a.includes('x-goog-api-key'),false);assert.equal(a.includes('generativelanguage.googleapis.com'),false);assert.equal(h.includes('api-key-input'),false);assert.equal((a.match(/credentials: 'same-origin'/g)||[]).length,2);assert.match(a,/body: JSON.stringify\(\{ prompt: q, history \}\)/);assert.match(a,/data\?\.model/);assert.match(a,/servedModel/);});
-test('chat history is bounded and not stored in local storage',()=>{const a=fs.readFileSync('www/app.js','utf8');assert.match(a,/GEMINI_HISTORY_LIMIT = 8/);assert.match(a,/geminiSessionTurns = \[\]/);});
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
 
-test('Gemini status distinguishes missing production API from protected Preview access',()=>{
-  const a=fs.readFileSync('www/app.js','utf8');
-  assert.match(a,/GEMINI: API ROUTE NOT DEPLOYED/);
-  assert.match(a,/GEMINI: DEPLOYMENT ACCESS BLOCKED/);
-  assert.match(a,/configured Production domain returned HTTP 404/);
-  assert.match(a,/public, authenticated production API is required/);
+test('Gemini client keys are entered explicitly and verified against Google before storage', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  const html = fs.readFileSync('www/index.html', 'utf8');
+  assert.match(html, /id="client-api-key-form"/);
+  assert.match(html, /id="client-api-client-name"/);
+  assert.match(html, /id="client-api-key-input" type="password"/);
+  assert.match(html, /id="jarvis-auth-email"/);
+  assert.match(html, /id="jarvis-auth-password"/);
+  assert.match(app, /fetch\('https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\?pageSize=100'/);
+  assert.match(app, /'x-goog-api-key': apiKey/);
+  assert.match(app, /supportedGenerationMethods\.includes\('generateContent'\)/);
+  assert.match(app, /client API key was verified/);
+  assert.match(app, /apiKeyProfiles/);
+  assert.match(app, /profile\.ownerId === supabaseUserId/);
+  assert.match(app, /workspaceNamespace !== 'user_' \+ supabaseUserId/);
+  assert.match(app, /No key was saved/);
+  assert.doesNotMatch(html, /AIza[0-9A-Za-z_-]{20,}/);
 });
 
-test('Android refresh tokens use Keystore-backed AES-GCM storage with legacy migration',()=>{
-  const a=fs.readFileSync('www/app.js','utf8');
-  const p=fs.readFileSync('android-template/src/main/java/com/stark/jarvis/os/SecureStoragePlugin.java','utf8');
-  const m=fs.readFileSync('android-template/src/main/java/com/stark/jarvis/os/MainActivity.java','utf8');
-  assert.match(a,/window\.Capacitor\?\.Plugins\?\.SecureStorage/);
-  assert.match(a,/readJarvisRefreshToken\(\)/);
-  assert.match(a,/localStorage\.removeItem\(SUPABASE_REFRESH_STORAGE_KEY\)/);
-  assert.match(a,/await nativeStorage\.set\(\{ key: SUPABASE_REFRESH_STORAGE_KEY, value: legacy \}\)/);
-  assert.match(a,/persistJarvisRefreshToken\(session\.refresh_token\)/);
-  assert.match(a,/grant_type=refresh_token/);
-  assert.match(a,/restoreJarvisSession\(\);/);
-  assert.match(a,/await clearJarvisSession\(\)/);
-  assert.match(p,/AndroidKeyStore/);
-  assert.match(p,/AES\/GCM\/NoPadding/);
-  assert.match(p,/setRandomizedEncryptionRequired\(true\)/);
-  assert.match(p,/Base64\.encodeToString\(packed\.array\(\), Base64\.NO_WRAP\)/);
-  assert.match(m,/registerPlugin\(SecureStoragePlugin\.class\)/);
-  assert.doesNotMatch(a,/localStorage\.setItem\([^\n]*access_token/);
+test('Gemini chat uses only the selected account-owned client key and sends requests directly to Google', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  const start = app.indexOf('async function queryExactWorldIntelligence(');
+  const end = app.indexOf('// Do not forward user prompts', start);
+  assert.ok(start >= 0 && end > start, 'Gemini request function should be identifiable');
+  const flow = app.slice(start, end);
+  assert.match(flow, /getActiveClientApiProfile\(\)/);
+  assert.match(flow, /generativelanguage\.googleapis\.com\/v1beta\/models/);
+  assert.match(flow, /'x-goog-api-key': clientProfile\.key/);
+  assert.match(flow, /credentials: 'omit'/);
+  assert.match(flow, /ensureJarvisSession\(\)/);
+  assert.doesNotMatch(flow, /GEMINI_API_ENDPOINT/);
+  assert.doesNotMatch(flow, /Authorization:\s*['"]Bearer/);
+  assert.match(flow, /There is deliberately no silent fallback to a shared J\.A\.R\.V\.I\.S\. server key/);
+  assert.match(flow, /GEMINI \/\/ CLIENT KEY REQUIRED/);
 });
-test('Gemini refreshes an expired session and retries one rejected bearer token',()=>{const a=fs.readFileSync('www/app.js','utf8');assert.match(a,/ensureJarvisSession\(\)/);assert.match(a,/if \(res\.status === 401\)/);assert.match(a,/if \(refreshed\) res = await sendGeminiRequest\(\)/);});
-test('Gemini bridge status distinguishes configured primary from actual per-reply model',()=>{const a=fs.readFileSync('www/app.js','utf8');assert.match(a,/Configured primary:/);assert.match(a,/Each chat reply identifies the model that actually generated it/);});
 
-test('privacy disclosures accurately describe local storage and the persistent refresh token',()=>{
-  const p=fs.readFileSync('www/privacy.html','utf8');
-  const h=fs.readFileSync('www/index.html','utf8');
-  assert.match(p,/on Android, the rotating Supabase refresh token is encrypted with AES-GCM/i);
-  assert.match(p,/on web\/PWA, it is encrypted with AES-GCM using a non-extractable WebCrypto key stored in IndexedDB/i);
-  assert.match(p,/malicious same-origin scripts/i);
-  assert.match(p,/up to eight recent conversation messages/i);
-  assert.match(h,/refresh token is encrypted with Android Keystore/i);
+test('client key data is saved only into the authenticated encrypted workspace, not a plain browser key slot', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  assert.match(app, /state\.connectedApps\.apiKeyProfiles = nextProfiles\.slice\(0, 5\)/);
+  assert.match(app, /await writeEncryptedWorkspace\(saveNamespace, encryptedSnapshot\)/);
+  assert.match(app, /saveNamespace !== 'user_' \+ supabaseUserId/);
+  assert.match(app, /state\.connectedApps\.activeApiKeyProfileId = profile\.id/);
+  assert.match(app, /previousProfiles/);
+  assert.match(app, /could not be saved to encrypted storage/);
+  assert.doesNotMatch(app, /localStorage\.setItem\([^\n]*(?:api.?key|gemini.?key)/i);
 });
-test('Vercel and Firebase send baseline browser security headers',()=>{
-  const v=JSON.parse(fs.readFileSync('vercel.json','utf8'));
-  const f=JSON.parse(fs.readFileSync('firebase.json','utf8'));
-  const required=['X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Permissions-Policy','Strict-Transport-Security'];
-  const vh=v.headers?.flatMap(x=>x.headers||[])||[];
-  const fh=f.hosting?.headers?.flatMap(x=>x.headers||[])||[];
-  for(const key of required){
-    assert.ok(vh.some(x=>x.key===key), 'Vercel missing '+key);
-    assert.ok(fh.some(x=>x.key===key), 'Firebase missing '+key);
+
+test('startup opens the authentication and client-key access desk before workspace entry', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  const html = fs.readFileSync('www/index.html', 'utf8');
+  assert.match(app, /openAccessDesk\(\);\s*restoreJarvisSession\(\);/);
+  assert.match(html, /id="vault-modal"[^>]*hidden/);
+  assert.match(html, /CONTINUE AS GUEST/);
+  assert.match(html, /ENTER WORKSPACE/);
+});
+
+test('chat history is bounded and remains in page memory rather than local storage', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  assert.match(app, /GEMINI_HISTORY_LIMIT = 8/);
+  assert.match(app, /geminiSessionTurns = \[\]/);
+  assert.doesNotMatch(app, /localStorage\.(?:getItem|setItem)\([^\n]*(?:gemini.*history|chat.*history)/i);
+});
+
+test('Android refresh tokens use Keystore-backed AES-GCM storage with legacy migration', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  const plugin = fs.readFileSync('android-template/src/main/java/com/stark/jarvis/os/SecureStoragePlugin.java', 'utf8');
+  const main = fs.readFileSync('android-template/src/main/java/com/stark/jarvis/os/MainActivity.java', 'utf8');
+  assert.match(app, /window\.Capacitor\?\.Plugins\?\.SecureStorage/);
+  assert.match(app, /readJarvisRefreshToken\(\)/);
+  assert.match(app, /localStorage\.removeItem\(SUPABASE_REFRESH_STORAGE_KEY\)/);
+  assert.match(app, /await nativeStorage\.set\(\{ key: SUPABASE_REFRESH_STORAGE_KEY, value: legacy \}\)/);
+  assert.match(app, /persistJarvisRefreshToken\(session\.refresh_token\)/);
+  assert.match(app, /grant_type=refresh_token/);
+  assert.match(app, /restoreJarvisSession\(\);/);
+  assert.match(app, /await clearJarvisSession\(\)/);
+  assert.match(plugin, /AndroidKeyStore/);
+  assert.match(plugin, /AES\/GCM\/NoPadding/);
+  assert.match(plugin, /setRandomizedEncryptionRequired\(true\)/);
+  assert.match(plugin, /Base64\.encodeToString\(packed\.array\(\), Base64\.NO_WRAP\)/);
+  assert.match(main, /registerPlugin\(SecureStoragePlugin\.class\)/);
+  assert.doesNotMatch(app, /localStorage\.setItem\([^\n]*access_token/);
+});
+
+test('privacy policy explains separate client API key, direct Google data flow, and local risk', () => {
+  const privacy = fs.readFileSync('www/privacy.html', 'utf8');
+  assert.match(privacy, /client-owned Google Gemini API key/i);
+  assert.match(privacy, /sent directly from the device to Google/i);
+  assert.match(privacy, /not routed through the J\.A\.R\.V\.I\.S\. server/i);
+  assert.match(privacy, /device-local and do not sync between devices/i);
+  assert.match(privacy, /malicious same-origin scripts/i);
+  assert.match(privacy, /Supabase session verifies which local account workspace may be opened/i);
+});
+
+test('Vercel and Firebase policies allow only the required direct Gemini API origin in connect-src', () => {
+  const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
+  const firebase = JSON.parse(fs.readFileSync('firebase.json', 'utf8'));
+  const html = fs.readFileSync('www/index.html', 'utf8');
+  const vercelHeaders = vercel.headers?.flatMap(item => item.headers || []) || [];
+  const firebaseHeaders = firebase.hosting?.headers?.flatMap(item => item.headers || []) || [];
+  for (const header of [...vercelHeaders, ...firebaseHeaders]) {
+    if (header.key === 'Content-Security-Policy') {
+      assert.match(header.value, /connect-src[^;]*https:\/\/generativelanguage\.googleapis\.com/);
+    }
+  }
+  assert.match(html, /connect-src[^;]*https:\/\/generativelanguage\.googleapis\.com/);
+});
+
+test('baseline browser security headers remain configured for both hosting targets', () => {
+  const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
+  const firebase = JSON.parse(fs.readFileSync('firebase.json', 'utf8'));
+  const required = ['X-Content-Type-Options', 'X-Frame-Options', 'Referrer-Policy', 'Permissions-Policy', 'Strict-Transport-Security'];
+  const vercelHeaders = vercel.headers?.flatMap(item => item.headers || []) || [];
+  const firebaseHeaders = firebase.hosting?.headers?.flatMap(item => item.headers || []) || [];
+  for (const key of required) {
+    assert.ok(vercelHeaders.some(item => item.key === key), 'Vercel missing ' + key);
+    assert.ok(firebaseHeaders.some(item => item.key === key), 'Firebase missing ' + key);
   }
 });
-test('server Gemini logs contain diagnostics only, not prompt or bearer-token fields',()=>{
-  const a=fs.readFileSync('api/gemini.mjs','utf8');
-  const edge=fs.readFileSync('supabase/functions/jarvis-gemini/index.ts','utf8');
-  for(const source of [a,edge]){
-    assert.match(source,/requestId/);
-    assert.doesNotMatch(source,/prompt:\s*(?:prompt|body\.prompt|checked\.contents)/);
-    assert.doesNotMatch(source,/authorization:\s*match\[1\]/);
+
+test('server Gemini sources do not intentionally log prompts or bearer tokens', () => {
+  const server = fs.readFileSync('api/gemini.mjs', 'utf8');
+  const edge = fs.readFileSync('supabase/functions/jarvis-gemini/index.ts', 'utf8');
+  for (const source of [server, edge]) {
+    assert.match(source, /requestId/);
+    assert.doesNotMatch(source, /prompt:\s*(?:prompt|body\.prompt|checked\.contents)/);
+    assert.doesNotMatch(source, /authorization:\s*match\[1\]/);
   }
 });
 
-test('dynamic desktop app labels are escaped before HTML insertion',()=>{
-  const a=fs.readFileSync('www/app.js','utf8');
-  assert.match(a,/noticeText\.innerHTML = ` <strong>\$\{escapeHTML\(appTitle\)\} Desktop App<\/strong>/);
-  assert.match(a,/click to install \$\{escapeHTML\(appTitle\)\} \/ open in Chrome/);
+test('button motion and audio respond immediately and respect reduced-motion settings', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  const html = fs.readFileSync('www/index.html', 'utf8');
+  assert.match(app, /document\.addEventListener\('pointerdown'/);
+  assert.match(app, /applyJarvisButtonFeedback/);
+  assert.match(app, /playHudSound\('chirp'\)/);
+  assert.match(html, /@keyframes jarvis-button-bounce/);
+  assert.match(html, /jarvis-lightning-sweep/);
+  assert.match(html, /prefers-reduced-motion:reduce/);
 });
-test('privacy policy identifies the live market data providers used by the app',()=>{
-  const a=fs.readFileSync('www/app.js','utf8');
-  const p=fs.readFileSync('www/privacy.html','utf8');
-  assert.match(a,/https:\/\/api\.coingecko\.com\/api\/v3\/simple\/price/);
-  assert.match(a,/https:\/\/open\.er-api\.com\/v6\/latest\/USD/);
-  assert.match(p,/<strong>CoinGecko:<\/strong>/);
-  assert.match(p,/<strong>ExchangeRate-API \(open\.er-api\.com\):<\/strong>/);
+
+test('the exosuit illustration is interactive, keyboard-accessible, and has no remote stock-image dependency', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  const html = fs.readFileSync('www/index.html', 'utf8');
+  assert.match(app, /function renderIronManBustAndReactor\(\)/);
+  assert.match(app, /function pulseCoreReactor\(\)/);
+  assert.match(app, /coreCanvas\.addEventListener\('keydown'/);
+  assert.match(html, /id="coreCanvas"[^>]*role="button"/);
+  assert.match(html, /id="launch-enjoy-zone-btn"/);
+});
+
+test('dynamic desktop app labels are escaped before HTML insertion', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  assert.match(app, /noticeText\.innerHTML = ` <strong>\$\{escapeHTML\(appTitle\)\} Desktop App<\/strong>/);
+  assert.match(app, /click to install \$\{escapeHTML\(appTitle\)\} \/ open in Chrome/);
+});
+
+test('privacy policy identifies the live market data providers used by the app', () => {
+  const app = fs.readFileSync('www/app.js', 'utf8');
+  const privacy = fs.readFileSync('www/privacy.html', 'utf8');
+  assert.match(app, /https:\/\/api\.coingecko\.com\/api\/v3\/simple\/price/);
+  assert.match(app, /https:\/\/open\.er-api\.com\/v6\/latest\/USD/);
+  assert.match(privacy, /<strong>CoinGecko:<\/strong>/);
+  assert.match(privacy, /<strong>ExchangeRate-API \(open\.er-api\.com\):<\/strong>/);
 });
