@@ -1972,7 +1972,7 @@
       }
       if (!supabaseRefreshToken) {
         await openGuestWorkspace();
-        updateJarvisAccountState(false, 'Guest workspace active. Sign in to attach a client key to an authenticated account.');
+        updateJarvisAccountState(false, 'Guest workspace active. Sign in to access your private account workspace.');
         return;
       }
       updateJarvisAccountState(false, 'Restoring your saved sign-in...');
