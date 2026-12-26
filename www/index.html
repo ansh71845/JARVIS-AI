@@ -1959,12 +1959,12 @@ main .cad-frame p,main .cad-frame span,main .cad-frame label {
           <div class="md:col-span-7 bg-black/90 border border-cyan-500/40 p-3 flex flex-col items-center">
             <div class="w-full flex items-center justify-between text-[11px] mb-1">
               <span class="font-display-hud text-cyan-300"> STARK REPULSOR DRONE DODGER (MOVE MOUSE / TAP)</span>
-              <span>SCORE: <strong id="game-score-val" class="text-amber-400">0</strong></span>
+              <span class="flex items-center gap-3"><span>SCORE: <strong id="game-score-val" class="text-amber-400" aria-live="polite">0</strong></span><span>BEST THIS SESSION: <strong id="game-best-score-val" class="text-emerald-300" aria-live="polite">0</strong></span></span>
             </div>
             <canvas id="enjoyGameCanvas" width="380" height="200" tabindex="0" role="application" aria-label="Repulsor drone dodger. Move a finger or pointer horizontally to steer; use the left and right arrow keys when focused." class="w-full max-w-[380px] h-auto bg-[#03060c] border border-cyan-500/30 cursor-crosshair"></canvas>
             <div class="w-full flex items-center justify-between mt-1.5 text-[10px]">
               <span class="text-slate-400">Steer Mark VII Thruster with cursor to dodge red drones!</span>
-              <button type="button" id="restart-game-btn" class="px-2.5 py-0.5 bg-cyan-500 hover:bg-amber-400 text-black font-bold">RESET SCORE</button>
+              <button type="button" id="restart-game-btn" class="px-2.5 py-0.5 bg-cyan-500 hover:bg-amber-400 text-black font-bold">RESET RUN</button>
             </div>
           </div>
 
