@@ -288,6 +288,12 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
     button.jarvis-click-fx::after { display:none; }
   }
 
+
+    /* Progressive 3D exosuit enhancement; 2D canvas remains the WebGL fallback. */
+    #coreSceneStage { isolation:isolate; contain:layout paint; }
+    #coreSceneStage #coreSceneCanvas { touch-action:pan-y; cursor:pointer; }
+    #coreSceneStage.jarvis-3d-ready #coreCanvas { visibility:hidden; }
+    #coreSceneStage.jarvis-3d-ready #coreSceneCanvas { opacity:1; }
 </style>
 <!-- OPENCLAW_ARCHER_HEAD_START -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
@@ -1170,7 +1176,10 @@ main .cad-frame p,main .cad-frame span,main .cad-frame label {
             </div>
 
             <!-- 1. Original High-Density Mark VII Armor Bust + Arc Reactor Canvas -->
-            <canvas id="coreCanvas" width="440" height="310" class="w-full max-w-[440px] h-auto cursor-pointer" role="button" tabindex="0" aria-label="Interactive original AI exosuit schematic. Activate the core pulse." title="Tap the core to trigger a live reactor response"></canvas>
+            <div id="coreSceneStage" class="w-full max-w-[440px] relative overflow-hidden" style="aspect-ratio:440 / 310;background:radial-gradient(ellipse at 50% 38%,rgba(42,93,111,.18),rgba(6,12,18,.12) 54%,rgba(3,8,13,.4));border:1px solid rgba(122,190,211,.16);border-radius:8px;">
+              <canvas id="coreCanvas" width="440" height="310" class="w-full h-full block" aria-hidden="true" tabindex="-1"></canvas>
+              <canvas id="coreSceneCanvas" width="440" height="310" class="absolute inset-0 w-full h-full block opacity-0" role="button" tabindex="0" aria-label="Interactive three-dimensional J.A.R.V.I.S. autonomous exosuit sculpture. Tap to pulse the power core." title="Tap to pulse the exosuit power core"></canvas>
+            </div>
             <div class="w-full max-w-[440px] flex flex-wrap items-center justify-between gap-2 px-1">
               <span class="font-mono-hud text-[9px] text-cyan-200/75">AUTONOMOUS EXOSUIT // LIVE CORE RESPONSE</span>
               <button type="button" id="launch-enjoy-zone-btn" class="px-3 py-1.5 bg-amber-500/15 border text-amber-200 font-display-hud text-[10px] font-bold">OPEN ARCADE + SOUND LAB</button>
@@ -2489,6 +2498,7 @@ main .cad-frame p,main .cad-frame span,main .cad-frame label {
     <script src="./daily-briefing.js" defer></script>
     <script src="./location-runtime.js" defer></script>
     <script src="./safe-math.js" defer></script>
+    <script src="./exosuit-3d.js" defer></script>
     <script src="./app.js" defer></script>
     <script src="./pwa-runtime.js" defer></script>
 </body>
