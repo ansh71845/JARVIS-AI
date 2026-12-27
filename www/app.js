@@ -688,189 +688,233 @@
       const h = coreCanvas.height;
       const cx = w / 2;
       coreCtx.clearRect(0, 0, w, h);
-      const targetSurge = state.isSpeaking ? 2.3 : (state.isProcessing ? 1.7 : 1.0);
-      reactorSurge += (targetSurge - reactorSurge) * 0.11;
-      const cyan = state.isSpeaking ? '#f0b36a' : '#65d9ee';
+      const targetSurge = state.isSpeaking ? 2.0 : (state.isProcessing ? 1.45 : 1.0);
+      reactorSurge += (targetSurge - reactorSurge) * 0.09;
+      const cyan = state.isSpeaking ? '#eab76b' : '#8ce8f5';
+      const metal = coreCtx.createLinearGradient(72, 30, 410, 315);
+      metal.addColorStop(0, '#60717a');
+      metal.addColorStop(.2, '#344752');
+      metal.addColorStop(.56, '#172630');
+      metal.addColorStop(1, '#0a141d');
       coreCtx.save();
 
-      // Original autonomous exosuit illustration: deliberately faceless and distinct from any film character.
-      const bg = coreCtx.createRadialGradient(cx, 145, 10, cx, 150, 230);
-      bg.addColorStop(0, 'rgba(33,92,109,.18)');
-      bg.addColorStop(1, 'rgba(3,9,15,0)');
-      coreCtx.fillStyle = bg;
+      // Original J.A.R.V.I.S. autonomous exosuit: restrained industrial design,
+      // realistic metal shading, no film-character mask or recognizable insignia.
+      const atmosphere = coreCtx.createRadialGradient(cx, 166, 18, cx, 166, 245);
+      atmosphere.addColorStop(0, 'rgba(64,132,148,.19)');
+      atmosphere.addColorStop(.62, 'rgba(17,39,51,.07)');
+      atmosphere.addColorStop(1, 'rgba(3,9,15,0)');
+      coreCtx.fillStyle = atmosphere;
       coreCtx.fillRect(0, 0, w, h);
 
-      coreCtx.strokeStyle = 'rgba(101,217,238,.12)';
+      coreCtx.strokeStyle = 'rgba(140,232,245,.10)';
       coreCtx.lineWidth = .7;
       coreCtx.beginPath();
-      coreCtx.moveTo(cx, 5); coreCtx.lineTo(cx, h - 8);
+      coreCtx.moveTo(cx, 8); coreCtx.lineTo(cx, h - 12);
       coreCtx.moveTo(18, 92); coreCtx.lineTo(w - 18, 92);
-      coreCtx.moveTo(12, 260); coreCtx.lineTo(w - 12, 260);
+      coreCtx.moveTo(18, 270); coreCtx.lineTo(w - 18, 270);
       coreCtx.stroke();
 
-      // Shoulder and torso silhouette.
-      const shell = coreCtx.createLinearGradient(95, 70, 345, 300);
-      shell.addColorStop(0, '#263743');
-      shell.addColorStop(.48, '#101d28');
-      shell.addColorStop(1, '#08121b');
-      coreCtx.fillStyle = shell;
-      coreCtx.strokeStyle = 'rgba(101,217,238,.83)';
-      coreCtx.lineWidth = 1.3;
-      coreCtx.shadowColor = 'rgba(65,190,215,.34)';
-      coreCtx.shadowBlur = 9;
+      // Rear silhouette and broad, articulated shoulder assembly.
+      coreCtx.shadowColor = 'rgba(0,0,0,.55)';
+      coreCtx.shadowBlur = 18;
+      coreCtx.fillStyle = '#0a141d';
+      coreCtx.strokeStyle = 'rgba(143,190,202,.65)';
+      coreCtx.lineWidth = 1.25;
       coreCtx.beginPath();
-      coreCtx.moveTo(cx - 28, 103);
-      coreCtx.lineTo(cx - 92, 121);
-      coreCtx.lineTo(cx - 154, 153);
-      coreCtx.lineTo(cx - 180, 221);
-      coreCtx.lineTo(cx - 148, 250);
-      coreCtx.lineTo(cx - 88, 229);
-      coreCtx.lineTo(cx - 63, 281);
-      coreCtx.lineTo(cx, 302);
-      coreCtx.lineTo(cx + 63, 281);
-      coreCtx.lineTo(cx + 88, 229);
-      coreCtx.lineTo(cx + 148, 250);
-      coreCtx.lineTo(cx + 180, 221);
-      coreCtx.lineTo(cx + 154, 153);
-      coreCtx.lineTo(cx + 92, 121);
-      coreCtx.lineTo(cx + 28, 103);
+      coreCtx.moveTo(cx - 34, 94);
+      coreCtx.lineTo(cx - 102, 112);
+      coreCtx.lineTo(cx - 165, 145);
+      coreCtx.lineTo(cx - 188, 205);
+      coreCtx.lineTo(cx - 158, 245);
+      coreCtx.lineTo(cx - 105, 235);
+      coreCtx.lineTo(cx - 80, 278);
+      coreCtx.lineTo(cx - 54, 300);
+      coreCtx.lineTo(cx + 54, 300);
+      coreCtx.lineTo(cx + 80, 278);
+      coreCtx.lineTo(cx + 105, 235);
+      coreCtx.lineTo(cx + 158, 245);
+      coreCtx.lineTo(cx + 188, 205);
+      coreCtx.lineTo(cx + 165, 145);
+      coreCtx.lineTo(cx + 102, 112);
+      coreCtx.lineTo(cx + 34, 94);
       coreCtx.closePath();
       coreCtx.fill(); coreCtx.stroke();
 
-      // Angular, faceless sensor cowl with a single horizontal optical array.
-      coreCtx.shadowBlur = 5;
-      coreCtx.fillStyle = '#101f2a';
-      coreCtx.strokeStyle = 'rgba(125,207,220,.9)';
+      // Helmet is a compact sensor housing, not a human face or superhero mask.
+      coreCtx.shadowBlur = 8;
+      coreCtx.fillStyle = metal;
+      coreCtx.strokeStyle = 'rgba(164,202,211,.88)';
+      coreCtx.lineWidth = 1.35;
       coreCtx.beginPath();
-      coreCtx.moveTo(cx - 43, 16);
-      coreCtx.lineTo(cx - 27, 6);
-      coreCtx.lineTo(cx + 20, 8);
-      coreCtx.lineTo(cx + 46, 28);
-      coreCtx.lineTo(cx + 42, 83);
-      coreCtx.lineTo(cx + 18, 109);
-      coreCtx.lineTo(cx - 20, 112);
-      coreCtx.lineTo(cx - 47, 84);
-      coreCtx.lineTo(cx - 52, 39);
+      coreCtx.moveTo(cx - 30, 17);
+      coreCtx.lineTo(cx - 17, 8);
+      coreCtx.lineTo(cx + 20, 11);
+      coreCtx.lineTo(cx + 39, 30);
+      coreCtx.lineTo(cx + 34, 79);
+      coreCtx.lineTo(cx + 18, 99);
+      coreCtx.lineTo(cx - 18, 99);
+      coreCtx.lineTo(cx - 39, 78);
+      coreCtx.lineTo(cx - 43, 34);
       coreCtx.closePath();
       coreCtx.fill(); coreCtx.stroke();
 
-      coreCtx.fillStyle = 'rgba(101,217,238,.16)';
-      coreCtx.strokeStyle = cyan;
-      coreCtx.lineWidth = 1.1;
+      // Single continuous smoked-glass sensor panel.
+      const glass = coreCtx.createLinearGradient(cx - 30, 35, cx + 28, 76);
+      glass.addColorStop(0, '#07131b');
+      glass.addColorStop(.48, '#152d39');
+      glass.addColorStop(1, '#08151e');
+      coreCtx.fillStyle = glass;
+      coreCtx.strokeStyle = 'rgba(140,232,245,.66)';
+      coreCtx.lineWidth = 1;
       coreCtx.beginPath();
-      coreCtx.moveTo(cx - 35, 49);
-      coreCtx.lineTo(cx - 16, 43);
-      coreCtx.lineTo(cx + 28, 47);
-      coreCtx.lineTo(cx + 38, 58);
-      coreCtx.lineTo(cx + 21, 69);
-      coreCtx.lineTo(cx - 25, 66);
+      coreCtx.moveTo(cx - 31, 39);
+      coreCtx.lineTo(cx - 18, 32);
+      coreCtx.lineTo(cx + 24, 35);
+      coreCtx.lineTo(cx + 31, 43);
+      coreCtx.lineTo(cx + 27, 68);
+      coreCtx.lineTo(cx + 12, 76);
+      coreCtx.lineTo(cx - 23, 72);
+      coreCtx.lineTo(cx - 31, 60);
       coreCtx.closePath();
       coreCtx.fill(); coreCtx.stroke();
-
-      // Central sensor nodes; no eyes or human face.
-      coreCtx.fillStyle = '#eafcff';
-      coreCtx.shadowColor = cyan;
-      coreCtx.shadowBlur = 11;
-      coreCtx.beginPath(); coreCtx.arc(cx - 19, 55, 2.5, 0, Math.PI * 2); coreCtx.fill();
-      coreCtx.beginPath(); coreCtx.arc(cx + 23, 57, 2.5, 0, Math.PI * 2); coreCtx.fill();
-      coreCtx.shadowBlur = 0;
-
-      // Signal fins and service ports give the cowl a unique silhouette.
-      coreCtx.strokeStyle = 'rgba(240,179,106,.9)';
-      coreCtx.lineWidth = 2;
+      coreCtx.strokeStyle = 'rgba(207,238,241,.35)';
+      coreCtx.lineWidth = .8;
       coreCtx.beginPath();
-      coreCtx.moveTo(cx - 48, 37); coreCtx.lineTo(cx - 61, 27); coreCtx.lineTo(cx - 64, 45);
-      coreCtx.moveTo(cx + 44, 33); coreCtx.lineTo(cx + 58, 22); coreCtx.lineTo(cx + 61, 43);
+      coreCtx.moveTo(cx - 20, 39); coreCtx.lineTo(cx + 18, 42);
       coreCtx.stroke();
-      coreCtx.strokeStyle = 'rgba(101,217,238,.72)';
-      coreCtx.lineWidth = .9;
+
+      // Small side sensor housings and service seams.
+      coreCtx.fillStyle = '#172a35';
+      coreCtx.strokeStyle = 'rgba(140,232,245,.55)';
       for (const dir of [-1, 1]) {
         coreCtx.beginPath();
-        coreCtx.moveTo(cx + dir * 34, 87); coreCtx.lineTo(cx + dir * 48, 98); coreCtx.lineTo(cx + dir * 38, 109);
+        coreCtx.moveTo(cx + dir * 39, 42);
+        coreCtx.lineTo(cx + dir * 51, 49);
+        coreCtx.lineTo(cx + dir * 46, 73);
+        coreCtx.lineTo(cx + dir * 35, 68);
+        coreCtx.closePath(); coreCtx.fill(); coreCtx.stroke();
+      }
+
+      // Layered shoulder caps with natural bevel highlights.
+      for (const dir of [-1, 1]) {
+        const shoulder = coreCtx.createLinearGradient(cx + dir * 75, 125, cx + dir * 175, 224);
+        shoulder.addColorStop(0, '#60727a');
+        shoulder.addColorStop(.22, '#344954');
+        shoulder.addColorStop(.68, '#182a35');
+        shoulder.addColorStop(1, '#0b1720');
+        coreCtx.fillStyle = shoulder;
+        coreCtx.strokeStyle = 'rgba(158,199,208,.72)';
+        coreCtx.lineWidth = 1.05;
+        coreCtx.beginPath();
+        coreCtx.moveTo(cx + dir * 45, 119);
+        coreCtx.lineTo(cx + dir * 99, 125);
+        coreCtx.lineTo(cx + dir * 166, 153);
+        coreCtx.lineTo(cx + dir * 179, 198);
+        coreCtx.lineTo(cx + dir * 151, 226);
+        coreCtx.lineTo(cx + dir * 104, 213);
+        coreCtx.lineTo(cx + dir * 78, 174);
+        coreCtx.closePath();
+        coreCtx.fill(); coreCtx.stroke();
+
+        coreCtx.strokeStyle = 'rgba(199,220,222,.42)';
+        coreCtx.lineWidth = 1;
+        coreCtx.beginPath();
+        coreCtx.moveTo(cx + dir * 64, 137);
+        coreCtx.lineTo(cx + dir * 111, 146);
+        coreCtx.lineTo(cx + dir * 151, 169);
+        coreCtx.stroke();
+
+        coreCtx.strokeStyle = 'rgba(234,183,107,.78)';
+        coreCtx.lineWidth = 2.2;
+        coreCtx.beginPath();
+        coreCtx.moveTo(cx + dir * 139, 179);
+        coreCtx.lineTo(cx + dir * 158, 193);
         coreCtx.stroke();
       }
 
-      // Layered shoulder plates and torso channels.
-      coreCtx.strokeStyle = 'rgba(101,217,238,.7)';
+      // Chest plates: overlapping machined panels and visible recessed seams.
+      coreCtx.fillStyle = metal;
+      coreCtx.strokeStyle = 'rgba(148,197,208,.68)';
       coreCtx.lineWidth = 1.15;
       coreCtx.beginPath();
-      coreCtx.moveTo(cx - 28, 111); coreCtx.lineTo(cx - 86, 132); coreCtx.lineTo(cx - 132, 171); coreCtx.lineTo(cx - 111, 207);
-      coreCtx.moveTo(cx + 28, 111); coreCtx.lineTo(cx + 86, 132); coreCtx.lineTo(cx + 132, 171); coreCtx.lineTo(cx + 111, 207);
-      coreCtx.moveTo(cx - 78, 226); coreCtx.lineTo(cx - 43, 248); coreCtx.lineTo(cx - 22, 284);
-      coreCtx.moveTo(cx + 78, 226); coreCtx.lineTo(cx + 43, 248); coreCtx.lineTo(cx + 22, 284);
+      coreCtx.moveTo(cx - 48, 105);
+      coreCtx.lineTo(cx - 88, 132);
+      coreCtx.lineTo(cx - 102, 208);
+      coreCtx.lineTo(cx - 64, 252);
+      coreCtx.lineTo(cx, 270);
+      coreCtx.lineTo(cx + 64, 252);
+      coreCtx.lineTo(cx + 102, 208);
+      coreCtx.lineTo(cx + 88, 132);
+      coreCtx.lineTo(cx + 48, 105);
+      coreCtx.closePath();
+      coreCtx.fill(); coreCtx.stroke();
+
+      coreCtx.strokeStyle = 'rgba(197,220,224,.48)';
+      coreCtx.lineWidth = 1;
+      coreCtx.beginPath();
+      coreCtx.moveTo(cx - 38, 119); coreCtx.lineTo(cx - 68, 153); coreCtx.lineTo(cx - 72, 203);
+      coreCtx.moveTo(cx + 38, 119); coreCtx.lineTo(cx + 68, 153); coreCtx.lineTo(cx + 72, 203);
+      coreCtx.moveTo(cx - 68, 216); coreCtx.lineTo(cx - 30, 244); coreCtx.lineTo(cx, 251);
+      coreCtx.lineTo(cx + 30, 244); coreCtx.lineTo(cx + 68, 216);
       coreCtx.stroke();
 
-      coreCtx.fillStyle = 'rgba(240,179,106,.12)';
-      coreCtx.strokeStyle = 'rgba(240,179,106,.78)';
-      coreCtx.beginPath();
-      coreCtx.moveTo(cx - 116, 160); coreCtx.lineTo(cx - 145, 188); coreCtx.lineTo(cx - 126, 218); coreCtx.lineTo(cx - 99, 198);
-      coreCtx.closePath(); coreCtx.fill(); coreCtx.stroke();
-      coreCtx.beginPath();
-      coreCtx.moveTo(cx + 116, 160); coreCtx.lineTo(cx + 145, 188); coreCtx.lineTo(cx + 126, 218); coreCtx.lineTo(cx + 99, 198);
-      coreCtx.closePath(); coreCtx.fill(); coreCtx.stroke();
-
-      // Hexagonal neural power cell, with motion reacting to voice and processing state.
-      const rcx = cx, rcy = 205;
-      const glow = coreCtx.createRadialGradient(rcx, rcy, 2, rcx, rcy, 58 * reactorSurge);
-      glow.addColorStop(0, 'rgba(255,255,255,.98)');
-      glow.addColorStop(.16, 'rgba(205,249,255,.94)');
-      glow.addColorStop(.42, 'rgba(65,196,221,.55)');
+      // Recessed central power module with a subtle cyan response glow.
+      const rcx = cx, rcy = 193;
+      const pulseRadius = 43 * Math.min(reactorSurge, 1.7);
+      const glow = coreCtx.createRadialGradient(rcx, rcy, 2, rcx, rcy, pulseRadius);
+      glow.addColorStop(0, 'rgba(219,250,252,.48)');
+      glow.addColorStop(.32, 'rgba(105,214,230,.22)');
       glow.addColorStop(1, 'rgba(65,196,221,0)');
       coreCtx.fillStyle = glow;
-      coreCtx.beginPath(); coreCtx.arc(rcx, rcy, 58 * reactorSurge, 0, Math.PI * 2); coreCtx.fill();
+      coreCtx.beginPath(); coreCtx.arc(rcx, rcy, pulseRadius, 0, Math.PI * 2); coreCtx.fill();
+
+      coreCtx.fillStyle = '#0a1821';
+      coreCtx.strokeStyle = 'rgba(140,232,245,.82)';
+      coreCtx.lineWidth = 1.2;
+      coreCtx.beginPath();
+      coreCtx.moveTo(rcx, rcy - 29);
+      coreCtx.lineTo(rcx + 26, rcy - 14);
+      coreCtx.lineTo(rcx + 26, rcy + 15);
+      coreCtx.lineTo(rcx, rcy + 30);
+      coreCtx.lineTo(rcx - 26, rcy + 15);
+      coreCtx.lineTo(rcx - 26, rcy - 14);
+      coreCtx.closePath(); coreCtx.fill(); coreCtx.stroke();
 
       coreCtx.save();
       coreCtx.translate(rcx, rcy);
-      coreCtx.rotate(tick * .22);
-      coreCtx.strokeStyle = 'rgba(101,217,238,.88)';
+      coreCtx.rotate(tick * .12);
+      coreCtx.strokeStyle = 'rgba(140,232,245,.55)';
       coreCtx.lineWidth = 1;
-      for (let i = 0; i < 12; i++) {
-        const angle = i * Math.PI / 6;
-        const r1 = i % 2 === 0 ? 35 : 39;
-        coreCtx.beginPath();
-        coreCtx.moveTo(Math.cos(angle) * r1, Math.sin(angle) * r1);
-        coreCtx.lineTo(Math.cos(angle) * 45, Math.sin(angle) * 45);
-        coreCtx.stroke();
-      }
       coreCtx.beginPath();
-      coreCtx.moveTo(0, -31); coreCtx.lineTo(27, -15); coreCtx.lineTo(27, 15);
-      coreCtx.lineTo(0, 31); coreCtx.lineTo(-27, 15); coreCtx.lineTo(-27, -15);
-      coreCtx.closePath(); coreCtx.stroke();
+      coreCtx.arc(0, 0, 19, 0, Math.PI * 2);
+      coreCtx.moveTo(-29, 0); coreCtx.lineTo(-21, 0);
+      coreCtx.moveTo(21, 0); coreCtx.lineTo(29, 0);
+      coreCtx.moveTo(0, -29); coreCtx.lineTo(0, -21);
+      coreCtx.moveTo(0, 21); coreCtx.lineTo(0, 29);
+      coreCtx.stroke();
       coreCtx.restore();
 
-      coreCtx.fillStyle = 'rgba(11,34,43,.88)';
-      coreCtx.strokeStyle = cyan;
-      coreCtx.lineWidth = 1.5;
-      coreCtx.beginPath();
-      coreCtx.moveTo(rcx, rcy - 21);
-      coreCtx.lineTo(rcx + 18, rcy - 10);
-      coreCtx.lineTo(rcx + 18, rcy + 10);
-      coreCtx.lineTo(rcx, rcy + 21);
-      coreCtx.lineTo(rcx - 18, rcy + 10);
-      coreCtx.lineTo(rcx - 18, rcy - 10);
-      coreCtx.closePath(); coreCtx.fill(); coreCtx.stroke();
-      coreCtx.fillStyle = '#f4fdff';
+      coreCtx.fillStyle = cyan;
       coreCtx.shadowColor = cyan;
-      coreCtx.shadowBlur = 14;
-      coreCtx.beginPath(); coreCtx.arc(rcx, rcy, 5.5 * Math.min(reactorSurge, 1.8), 0, Math.PI * 2); coreCtx.fill();
-      coreCtx.restore();
-
-      // Small instrumentation labels, useful rather than decorative text.
+      coreCtx.shadowBlur = 12 * Math.min(reactorSurge, 1.5);
+      coreCtx.beginPath(); coreCtx.arc(rcx, rcy, 5.2 * Math.min(reactorSurge, 1.5), 0, Math.PI * 2); coreCtx.fill();
       coreCtx.shadowBlur = 0;
-      coreCtx.fillStyle = 'rgba(167,207,218,.82)';
+
+      // Restrained instrumentation and edge highlights.
+      coreCtx.fillStyle = 'rgba(185,211,218,.72)';
       coreCtx.font = '8px monospace';
       coreCtx.textAlign = 'left';
-      coreCtx.fillText('SENSOR ARRAY', 12, 18);
-      coreCtx.fillText('ARMOR LINK: LIVE', 12, 30);
+      coreCtx.fillText('SENSOR HOUSING', 12, 18);
+      coreCtx.fillText('FRAME: ACTIVE', 12, 30);
       coreCtx.textAlign = 'right';
-      coreCtx.fillText('POWER CELL', w - 12, 18);
+      coreCtx.fillText('POWER MODULE', w - 12, 18);
       coreCtx.fillText(state.isProcessing ? 'PROCESSING' : (state.isSpeaking ? 'VOICE ACTIVE' : 'STANDBY'), w - 12, 30);
       coreCtx.textAlign = 'center';
-      coreCtx.fillStyle = 'rgba(240,179,106,.9)';
-      coreCtx.fillText('AUTONOMOUS EXOSUIT // J.A.R.V.I.S. CORE', cx, h - 5);
+      coreCtx.fillStyle = 'rgba(234,183,107,.86)';
+      coreCtx.fillText('J.A.R.V.I.S. // AUTONOMOUS EXOSUIT', cx, h - 5);
       coreCtx.restore();
     }
-
     function renderMechanicalTurbine() {
       const w = turbineCanvas.width;
       const h = turbineCanvas.height;
