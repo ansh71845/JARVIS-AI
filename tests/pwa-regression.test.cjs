@@ -133,13 +133,14 @@ test('PWA manifest includes a real mobile screenshot and Mark VIII mobile visual
   assert.match(html, /justify-content:flex-start !important/);
   assert.match(html, /main \.stark-launcher > span:first-child/);
   const worker = read('www/sw.js');
-  assert.match(worker, /jarvis-mark8-os-v12/);
+  assert.match(worker, /jarvis-mark8-os-v13/);
   assert.match(worker, /\.\/safe-math\.js/);
+  assert.match(worker, /\.\/exosuit-3d\.js/);
   assert.match(worker, /\.\/screenshots\/jarvis-home-mobile\.webp/);
 });
 
 test('PWA JavaScript assets parse without syntax errors', () => {
-  for (const relative of ['www/sw.js', 'www/pwa-runtime.js']) {
+  for (const relative of ['www/sw.js', 'www/pwa-runtime.js', 'www/exosuit-3d.js']) {
     assert.doesNotThrow(() => new vm.Script(read(relative), { filename: relative }), relative);
   }
 });
