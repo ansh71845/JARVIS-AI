@@ -1252,7 +1252,11 @@
       if (frameNow - lastMasterFrame < 33) { requestAnimationFrame(animateMasterLoop); return; }
       lastMasterFrame = frameNow;
       tick += 0.028;
-      renderAutonomousExosuitCore();
+      if (window.JarvisExosuit3D && window.JarvisExosuit3D.ready) {
+        window.JarvisExosuit3D.update(state.isSpeaking, state.isProcessing);
+      } else {
+        renderAutonomousExosuitCore();
+      }
       renderMechanicalTurbine();
       renderJarvisCornerRing();
       renderArmorBlueprints();
@@ -1264,16 +1268,30 @@
     // Interactive core image: pointer and keyboard users get the same immediate response.
     function pulseCoreReactor() {
       reactorSurge = 3.2;
+      if (window.JarvisExosuit3D && window.JarvisExosuit3D.ready) {
+        window.JarvisExosuit3D.pulse();
+      }
       playHudSound('pulse');
       showToast('Exosuit power cell pulse triggered.');
     }
-    coreCanvas.addEventListener('click', pulseCoreReactor);
-    coreCanvas.addEventListener('keydown', event => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        pulseCoreReactor();
-      }
-    });
+    const coreSceneStage = document.getElementById('coreSceneStage');
+    if (coreSceneStage) {
+      coreSceneStage.addEventListener('click', pulseCoreReactor);
+      coreSceneStage.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          pulseCoreReactor();
+        }
+      });
+    } else {
+      coreCanvas.addEventListener('click', pulseCoreReactor);
+      coreCanvas.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          pulseCoreReactor();
+        }
+      });
+    }
     turbineCanvas.addEventListener('click', () => {
       turbineBoost = 3.5;
       playHudSound('chirp');
