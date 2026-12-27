@@ -683,7 +683,7 @@
       }
     }
 
-    function renderIronManBustAndReactor() {
+    function renderAutonomousExosuitCore() {
       const w = coreCanvas.width;
       const h = coreCanvas.height;
       const cx = w / 2;
@@ -1252,7 +1252,7 @@
       if (frameNow - lastMasterFrame < 33) { requestAnimationFrame(animateMasterLoop); return; }
       lastMasterFrame = frameNow;
       tick += 0.028;
-      renderIronManBustAndReactor();
+      renderAutonomousExosuitCore();
       renderMechanicalTurbine();
       renderJarvisCornerRing();
       renderArmorBlueprints();
