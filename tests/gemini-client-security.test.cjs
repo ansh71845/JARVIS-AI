@@ -109,11 +109,22 @@ test('button interactions have immediate lightning/bounce feedback, optional sou
   assert.match(html, /prefers-reduced-motion:reduce/);
 });
 
-test('the original exosuit canvas is interactive, keyboard-accessible, and local-only', () => {
-  assert.match(app, /function renderIronManBustAndReactor\(\)/);
+test('the original 3D exosuit sculpture is detailed, accessible, reactive, and local-only', () => {
+  const sculpture = fs.readFileSync('www/exosuit-3d.js', 'utf8');
+  assert.match(app, /function renderAutonomousExosuitCore\(\)/);
   assert.match(app, /function pulseCoreReactor\(\)/);
-  assert.match(app, /coreCanvas\.addEventListener\('keydown'/);
-  assert.match(html, /id="coreCanvas"[^>]*role="button"/);
+  assert.match(app, /coreSceneStage\.addEventListener\('keydown'/);
+  assert.match(app, /window\.JarvisExosuit3D\.update\(state\.isSpeaking, state\.isProcessing\)/);
+  assert.match(html, /id="coreSceneStage"[^>]*role="button"[^>]*tabindex="0"/);
+  assert.match(html, /id="coreSceneCanvas"/);
+  assert.match(html, /src="\.\/exosuit-3d\.js" defer/);
+  assert.match(sculpture, /new THREE\.ExtrudeGeometry/);
+  assert.match(sculpture, /function buildHelmet\(\)/);
+  assert.match(sculpture, /function buildTorso\(\)/);
+  assert.match(sculpture, /function buildShoulderAndArm\(side\)/);
+  assert.match(sculpture, /function buildBackpack\(\)/);
+  assert.match(sculpture, /corePowerMaterial/);
+  assert.doesNotMatch(sculpture, /fetch\s*\(|XMLHttpRequest|WebSocket|new Worker/);
   assert.match(html, /id="launch-enjoy-zone-btn"/);
   assert.match(app, /openHubModal\('enjoy'\)/);
 });
