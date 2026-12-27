@@ -1,7 +1,8 @@
 /* J.A.R.V.I.S. original mechanical exosuit sculpture.
  * A custom Three.js model built from parametric geometry. Geometry is original;
  * NASA's Robonaut 2 materials were consulted only for real-world robotics cues.
- * No NASA/GM marks, film-character geometry, or external image payloads are used.
+ * Reference: https://science.nasa.gov/3d-resources/robonaut-2/
+ * No NASA/GM marks, model mesh, film-character geometry, or external image payloads are used.
  */
 (function (root) {
   'use strict';
@@ -60,6 +61,7 @@
     var glass = material(0x06131b, 0.78, 0.13, 0x0b5268, 0.18);
     var cyan = material(0x7ce5f3, 0.58, 0.24, 0x1689a5, 1.45);
     var cyanDim = material(0x2c91a5, 0.65, 0.34, 0x0a5268, 0.72);
+    var corePowerMaterial = material(0x7ce5f3, 0.58, 0.2, 0x1689a5, 1.45);
     var amber = material(0xe4ae69, 0.78, 0.3, 0x6a3510, 0.38);
     var whiteMetal = material(0xc1cbd0, 0.82, 0.28);
 
@@ -296,7 +298,7 @@
       torus(rig, 0, 0.39, 1.055, 0.238, 0.023, titaniumLight, 0);
       torus(rig, 0, 0.39, 1.074, 0.198, 0.010, cyanDim, 0);
       disc(rig, 0, 0.39, 1.075, 0.176, 0.045, glass);
-      coreLens = sphere(rig, 0, 0.39, 1.12, 0.09, 0.09, 0.035, cyan, 32);
+      coreLens = sphere(rig, 0, 0.39, 1.12, 0.09, 0.09, 0.035, corePowerMaterial, 32);
       coreLens.material = cyan;
 
       // Twelve indexed rim fasteners, small etched marks, and heat vents.
@@ -459,11 +461,11 @@
 
     function buildDisplayRig() {
       // Barely visible presentation ring gives the sculpture a studio footing.
-      torus(scene, 0, -1.74, 0, 0.98, 0.012, cyanDim, 0);
+      torus(scene, 0, -1.74, 0, 0.98, 0.012, cyanDim, Math.PI / 2);
       var pad = addMesh(scene, new THREE.CylinderGeometry(0.82, 0.94, 0.055, 64),
         graphite, 0, -1.77, 0);
       pad.receiveShadow = true;
-      torus(scene, 0, -1.735, 0, 0.85, 0.018, amber, 0);
+      torus(scene, 0, -1.735, 0, 0.85, 0.018, amber, Math.PI / 2);
     }
 
     function build() {
@@ -555,7 +557,7 @@
       var response = pulseEnergy > 0.001 ? pulseEnergy : 0;
       pulseEnergy *= 0.91;
       var glow = 1.0 + activity * 0.24 + response * 0.75;
-      if (coreLens) coreLens.material.emissiveIntensity = 1.45 * glow;
+      corePowerMaterial.emissiveIntensity = 1.45 * glow;
       coreRings.forEach(function (ring, index) {
         ring.rotation.z += (index % 2 ? -1 : 1) * dt * (0.12 + activity * 0.08);
       });
@@ -594,7 +596,7 @@
 
       api.pulse = function () {
         pulseEnergy = 1.0;
-        if (coreLens) coreLens.material.emissiveIntensity = 3.2;
+        corePowerMaterial.emissiveIntensity = 3.2;
       };
       api.update = function (speaking, processing) {
         activity = speaking ? 1.0 : (processing ? 0.55 : 0);
