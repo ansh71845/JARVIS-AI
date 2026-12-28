@@ -8,8 +8,8 @@ const path = require('node:path');
 const app = fs.readFileSync(path.join(__dirname, '..', 'www', 'app.js'), 'utf8');
 
 test('microphone errors never start the simulated command demo', () => {
-  const start = app.indexOf('activeRecognition.onerror = (err) => {');
-  const end = app.indexOf('activeRecognition.onend =', start);
+  const start = app.indexOf('recognition.onerror = (err) => {');
+  const end = app.indexOf('recognition.onend =', start);
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   const handler = app.slice(start, end);
@@ -30,8 +30,8 @@ test('wake mode dispatches only final transcripts with an explicit wake phrase',
 });
 
 test('one-shot speech executes only a non-empty final transcript', () => {
-  const start = app.indexOf('activeRecognition.onresult = (ev) => {');
-  const end = app.indexOf('activeRecognition.onerror =', start);
+  const start = app.indexOf('recognition.onresult = (ev) => {');
+  const end = app.indexOf('recognition.onerror =', start);
   const handler = app.slice(start, end);
   assert.match(handler, /if \(finalText\.trim\(\)\)/);
   assert.match(handler, /if \(!cleanCmd\)/);
