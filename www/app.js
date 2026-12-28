@@ -3148,27 +3148,32 @@
         return;
       }
 
-      if (isMicListening && activeRecognition) {
-        try { activeRecognition.stop(); } catch (e) {}
+      if (activeRecognition) {
+        const previousRecognition = activeRecognition;
+        activeRecognition = null;
+        try { previousRecognition.stop(); } catch (e) {}
         isMicListening = false;
-        setMicVisualState('idle');
+        setMicVisualState('idle', 'MIC: STOPPED');
         return;
       }
 
       try {
-        activeRecognition = new SpeechRecognition();
-        activeRecognition.lang = 'en-IN';
-        activeRecognition.continuous = false;
-        activeRecognition.interimResults = true;
+        const recognition = new SpeechRecognition();
+        activeRecognition = recognition;
+        recognition.lang = 'en-IN';
+        recognition.continuous = false;
+        recognition.interimResults = true;
 
-        activeRecognition.onstart = () => {
+        recognition.onstart = () => {
+          if (activeRecognition !== recognition) return;
           isMicListening = true;
           playHudSound('chirp');
           reactorSurge = 2.6;
           setMicVisualState('listening', 'MIC: LISTENING LIVE - SPEAK NOW...', 'Listening for your words...');
         };
 
-        activeRecognition.onresult = (ev) => {
+        recognition.onresult = (ev) => {
+          if (activeRecognition !== recognition) return;
           let interimText = '';
           let finalText = '';
           for (let i = ev.resultIndex; i < ev.results.length; i++) {
@@ -3194,7 +3199,8 @@
           }
         };
 
-        activeRecognition.onerror = (err) => {
+        recognition.onerror = (err) => {
+          if (activeRecognition !== recognition) return;
           isMicListening = false;
           activeRecognition = null;
           const errorCode = String(err?.error || 'unknown');
@@ -3202,15 +3208,18 @@
           showToast('Microphone unavailable (' + errorCode + '). No command was executed. Check Android microphone permission and speech recognition service.', 'error');
         };
 
-        activeRecognition.onend = () => {
+        recognition.onend = () => {
+          if (activeRecognition !== recognition) return;
+          activeRecognition = null;
           isMicListening = false;
           if (micLiveState && micLiveState.textContent.includes('LISTENING')) {
             setMicVisualState('idle', 'MIC: IDLE (Click to speak again)');
           }
         };
 
-        activeRecognition.start();
+        recognition.start();
       } catch (error) {
+        activeRecognition = null;
         isMicListening = false;
         setMicVisualState('blocked', 'MIC START FAILED - NO COMMAND SENT');
         showToast('Could not start browser speech recognition. Check microphone access and try again.', 'error');
