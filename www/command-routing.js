@@ -4,7 +4,7 @@
   function stripWakePhrase(value) {
     return String(value || '')
       .trim()
-      .replace(/^(?:hey|ok)?\\s*jarvis[\\s,:-]*/i, '')
+      .replace(/^(?:hey|ok)?\s*jarvis[\s,:-]*/i, '')
       .trim()
       .replace(/[.!?]+$/, '')
       .trim();
@@ -15,17 +15,17 @@
     if (!value) return '';
 
     const patterns = [
-      /^(?:please\\s+)?(?:open|launch|start|go\\s+to)\\s+(?:the\\s+)?youtube(?:\\s+app)?[.!?]*$/i,
-      /^youtube(?:\\s+app)?[.!?]*$/i
+      /^(?:please\s+)?(?:open|launch|start|go\s+to)\s+(?:the\s+)?youtube(?:\s+app)?[.!?]*$/i,
+      /^youtube(?:\s+app)?[.!?]*$/i
     ];
     if (patterns.some(pattern => pattern.test(value))) return '';
 
     const queryPatterns = [
-      /^(?:please\\s+)?(?:search|find|look\\s+up)\\s+(?:on\\s+)?youtube\\s+(?:for\\s+)?(.+)$/i,
-      /^(?:please\\s+)?(?:open|launch|go\\s+to)\\s+youtube(?:\\s+app)?(?:\\s+and)?\\s+(?:search|find|look\\s+up)\\s+(?:for\\s+)?(.+)$/i,
-      /^youtube(?:\\s+app)?(?:\\s+and)?\\s+(?:search|find|look\\s+up)\\s+(?:for\\s+)?(.+)$/i,
-      /^(?:play|watch)\\s+(.+?)\\s+on\\s+youtube$/i,
-      /^youtube\\s+(?:for\\s+)?(.+)$/i
+      /^(?:please\s+)?(?:search|find|look\s+up)\s+(?:on\s+)?youtube\s+(?:for\s+)?(.+)$/i,
+      /^(?:please\s+)?(?:open|launch|go\s+to)\s+youtube(?:\s+app)?(?:\s+and)?\s+(?:search|find|look\s+up)\s+(?:for\s+)?(.+)$/i,
+      /^youtube(?:\s+app)?(?:\s+and)?\s+(?:search|find|look\s+up)\s+(?:for\s+)?(.+)$/i,
+      /^(?:play|watch)\s+(.+?)\s+on\s+youtube$/i,
+      /^youtube\s+(?:for\s+)?(.+)$/i
     ];
     for (const pattern of queryPatterns) {
       const match = value.match(pattern);
@@ -33,10 +33,10 @@
     }
 
     return value
-      .replace(/^(?:please\\s+)?(?:open|launch|start|go\\s+to|play|watch|search|find)\\s+/i, '')
-      .replace(/\\b(?:the\\s+)?youtube(?:\\s+app)?\\b/ig, '')
-      .replace(/\\b(?:and\\s+)?(?:search|find|look\\s+up)\\s+(?:for\\s+)?/ig, '')
-      .replace(/^\\s*(?:and|for)\\s+/i, '')
+      .replace(/^(?:please\s+)?(?:open|launch|start|go\s+to|play|watch|search|find)\s+/i, '')
+      .replace(/\b(?:the\s+)?youtube(?:\s+app)?\b/ig, '')
+      .replace(/\b(?:and\s+)?(?:search|find|look\s+up)\s+(?:for\s+)?/ig, '')
+      .replace(/^\s*(?:and|for)\s+/i, '')
       .trim();
   }
 
@@ -45,19 +45,19 @@
     if (!value) return '';
 
     const noQueryPatterns = [
-      /^(?:please\\s+)?(?:open|launch|start|go\\s+to)\\s+(?:(?:google\\s+)?chrome|google\\s+browser|browser)[.!?]*$/i,
-      /^(?:google\\s+)?chrome[.!?]*$/i,
+      /^(?:please\s+)?(?:open|launch|start|go\s+to)\s+(?:(?:google\s+)?chrome|google\s+browser|browser)[.!?]*$/i,
+      /^(?:google\s+)?chrome[.!?]*$/i,
       /^google[.!?]*$/i,
       /^browser[.!?]*$/i
     ];
     if (noQueryPatterns.some(pattern => pattern.test(value))) return '';
 
     const queryPatterns = [
-      /^(?:please\\s+)?(?:search|find|look\\s+up)\\s+(?:(?:on|in)\\s+)?(?:google\\s+)?chrome\\s+(?:for\\s+)?(.+)$/i,
-      /^(?:please\\s+)?(?:open|launch|go\\s+to)\\s+(?:(?:google\\s+)?chrome|browser)(?:\\s+and)?\\s+(?:search|find)\\s+(?:for\\s+)?(.+)$/i,
-      /^(?:search|find)\\s+(?:google|the\\s+web)\\s+(?:for\\s+)?(.+)$/i,
-      /^(?:browse|search)\\s+(.+)$/i,
-      /^(.+?)\\s+(?:in|using)\\s+(?:(?:google\\s+)?chrome|the\\s+browser)$/i
+      /^(?:please\s+)?(?:search|find|look\s+up)\s+(?:(?:on|in)\s+)?(?:google\s+)?chrome\s+(?:for\s+)?(.+)$/i,
+      /^(?:please\s+)?(?:open|launch|go\s+to)\s+(?:(?:google\s+)?chrome|browser)(?:\s+and)?\s+(?:search|find)\s+(?:for\s+)?(.+)$/i,
+      /^(?:search|find)\s+(?:google|the\s+web)\s+(?:for\s+)?(.+)$/i,
+      /^(?:browse|search)\s+(.+)$/i,
+      /^(.+?)\s+(?:in|using)\s+(?:(?:google\s+)?chrome|the\s+browser)$/i
     ];
     for (const pattern of queryPatterns) {
       const match = value.match(pattern);
@@ -65,12 +65,12 @@
     }
 
     return value
-      .replace(/^(?:please\\s+)?(?:open|launch|start|go\\s+to|browse|search|find)\\s+/i, '')
-      .replace(/\\b(?:google\\s+)?chrome\\b/ig, '')
-      .replace(/\\bgoogle\\b/ig, '')
-      .replace(/\\bbrowser\\b/ig, '')
-      .replace(/\\b(?:and\\s+)?(?:search|find|look\\s+up)\\s+(?:for\\s+)?/ig, '')
-      .replace(/^\\s*(?:and|for)\\s+/i, '')
+      .replace(/^(?:please\s+)?(?:open|launch|start|go\s+to|browse|search|find)\s+/i, '')
+      .replace(/\b(?:google\s+)?chrome\b/ig, '')
+      .replace(/\bgoogle\b/ig, '')
+      .replace(/\bbrowser\b/ig, '')
+      .replace(/\b(?:and\s+)?(?:search|find|look\s+up)\s+(?:for\s+)?/ig, '')
+      .replace(/^\s*(?:and|for)\s+/i, '')
       .trim();
   }
 
