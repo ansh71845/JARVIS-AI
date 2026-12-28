@@ -74,7 +74,38 @@
       .trim();
   }
 
-  const api = Object.freeze({ stripWakePhrase, extractYouTubeQuery, extractChromeQuery });
+
+  function extractSpotifyQuery(input) {
+    const value = stripWakePhrase(input);
+    if (!value) return '';
+
+    const appOnlyPatterns = [
+      /^(?:please\s+)?(?:open|launch|start|go\s+to|play)\s+(?:the\s+)?spotify(?:\s+app)?[.!?]*$/i,
+      /^(?:please\s+)?(?:open|launch|start|go\s+to|play)\s+(?:the\s+)?music(?:\s+app)?[.!?]*$/i,
+      /^spotify(?:\s+app)?[.!?]*$/i
+    ];
+    if (appOnlyPatterns.some(pattern => pattern.test(value))) return '';
+
+    const queryPatterns = [
+      /^(?:please\s+)?(?:search|find|look\s+up)\s+spotify\s+(?:for\s+)?(.+)$/i,
+      /^(?:please\s+)?(?:open|launch|go\s+to)\s+spotify(?:\s+app)?(?:\s+and)?\s+(?:search|find|look\s+up)\s+(?:for\s+)?(.+)$/i,
+      /^(?:play|listen\s+to|stream)\s+(.+?)\s+on\s+spotify$/i,
+      /^spotify\s+(?:for\s+)?(.+)$/i
+    ];
+    for (const pattern of queryPatterns) {
+      const match = value.match(pattern);
+      if (match) return match[match.length - 1].trim();
+    }
+
+    return value
+      .replace(/^(?:please\s+)?(?:search|find|play|listen\s+to|stream)\s+/i, '')
+      .replace(/\bspotify\b/ig, '')
+      .replace(/\b(?:and\s+)?(?:search|find|look\s+up)\s+(?:for\s+)?/ig, '')
+      .replace(/^\s*(?:and|for)\s+/i, '')
+      .trim();
+  }
+
+  const api = Object.freeze({ stripWakePhrase, extractYouTubeQuery, extractChromeQuery, extractSpotifyQuery });
   if (root) root.JarvisCommandRouting = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
