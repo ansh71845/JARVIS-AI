@@ -3060,10 +3060,12 @@
     }
 
     let nativeSpeechCaptureId = 0;
+    let nativeSpeechCapturePending = false;
 
     async function startNativeSpeechCapture(nativeSpeech) {
-      if (isMicListening) {
+      if (nativeSpeechCapturePending || isMicListening) {
         nativeSpeechCaptureId += 1;
+        nativeSpeechCapturePending = false;
         try { await nativeSpeech.stop(); } catch (error) {}
         isMicListening = false;
         setMicVisualState('idle', 'MIC: STOPPED');
@@ -3071,17 +3073,21 @@
       }
 
       const captureId = ++nativeSpeechCaptureId;
+      nativeSpeechCapturePending = true;
       try {
         setMicVisualState('listening', 'MIC: CHECKING ANDROID SPEECH SERVICE...');
         const availability = await nativeSpeech.available();
+        if (captureId !== nativeSpeechCaptureId) return;
         if (!availability?.available) {
           throw new Error('Android speech recognition is unavailable. Check that a speech recognition service is installed and enabled on your device.');
         }
 
         let permissions = await nativeSpeech.checkPermissions();
+        if (captureId !== nativeSpeechCaptureId) return;
         if (permissions?.speechRecognition !== 'granted') {
           setMicVisualState('listening', 'MIC: REQUESTING MICROPHONE ACCESS...');
           permissions = await nativeSpeech.requestPermissions();
+          if (captureId !== nativeSpeechCaptureId) return;
         }
         if (permissions?.speechRecognition !== 'granted') {
           throw new Error('Microphone permission is not granted. Enable Microphone access for JARVIS in Android Settings. Notification permission is not required for Speak.');
@@ -3121,6 +3127,8 @@
         const message = String(error?.message || 'Android speech recognition failed.');
         setMicVisualState('blocked', 'MIC ERROR - NO COMMAND SENT', message);
         showToast(message, 'error');
+      } finally {
+        if (captureId === nativeSpeechCaptureId) nativeSpeechCapturePending = false;
       }
     }
 
