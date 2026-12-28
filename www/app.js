@@ -2722,7 +2722,8 @@
         speakText(parsedWa.spokenReply);
         return;
       }
-      if (lower.includes('youtube') || lower.startsWith('play ') || lower.startsWith('watch ')) {
+      const spotifyAppOnlyCommand = /^(?:please\s+)?(?:open|launch|start|play)\s+(?:the\s+)?music(?:\s+app)?[.!?]*$/i.test(q);
+      if (lower.includes('youtube') || (lower.startsWith('play ') && !lower.includes('spotify') && !spotifyAppOnlyCommand) || lower.startsWith('watch ')) {
         state.isProcessing = false;
         const yq = window.JarvisCommandRouting?.extractYouTubeQuery(q) || '';
         const webUrl = yq
@@ -2755,13 +2756,15 @@
         speakText(reply);
         return;
       }
-      if (lower.includes('spotify') || lower.includes('music')) {
+      if (lower.includes('spotify') || spotifyAppOnlyCommand) {
         state.isProcessing = false;
-        const mq = q.replace(/^(open|launch|spotify|music|play)\s*/gi, '').trim();
-        const webUrl = mq ? `https://open.spotify.com/search/${encodeURIComponent(mq)}` : `https://open.spotify.com`;
-        const nativeUri = mq ? `spotify:search:${encodeURIComponent(mq)}` : `spotify:`;
-        const reply = `Launching the external Spotify application${mq ? ' for ' + mq : ''}.`;
-        dispatchRealExternalApp('Spotify', webUrl, nativeUri, 'Opening external Spotify app');
+        const mq = window.JarvisCommandRouting?.extractSpotifyQuery(q) || '';
+        const webUrl = mq ? 'https://open.spotify.com/search/' + encodeURIComponent(mq) : 'https://open.spotify.com';
+        const nativeUri = mq ? 'spotify:search:' + encodeURIComponent(mq) : 'spotify:';
+        const reply = mq
+          ? 'Launching Spotify and searching for ' + mq + '.'
+          : 'Launching the external Spotify application now, Commander.';
+        dispatchRealExternalApp('Spotify', webUrl, nativeUri, mq ? 'Opening Spotify search for ' + mq : 'Opening external Spotify app');
         appendMessage('J.A.R.V.I.S.', reply, { source: 'EXTERNAL SPOTIFY APP', url: webUrl });
         speakText(reply);
         return;
@@ -6504,7 +6507,8 @@
         let q = '';
         if (webUrl.includes('search_query=')) q = decodeURIComponent(webUrl.split('search_query=')[1].split('&')[0]);
         else if (webUrl.includes('/search/')) q = decodeURIComponent(webUrl.split('/search/')[1].split('?')[0]);
-        fetchAndRenderLiveMediaResults(q || 'Synthwave', appName);
+        if (q) fetchAndRenderLiveMediaResults(q, appName);
+        else if (box) box.classList.add('hidden');
       } else if (box) {
         box.classList.add('hidden');
       }
