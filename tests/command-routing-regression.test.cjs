@@ -78,6 +78,18 @@ test('shared button groups have delegated or class-based event handlers', () => 
   }
 });
 
+test('native speech capture cannot create concurrent recognition sessions', () => {
+  assert.match(app, /let nativeSpeechCapturePending = false/);
+  assert.match(app, /if \(nativeSpeechCapturePending \|\| isMicListening\)/);
+  assert.match(app, /if \(captureId !== nativeSpeechCaptureId\) return/);
+  assert.match(app, /finally \{\s*if \(captureId === nativeSpeechCaptureId\) nativeSpeechCapturePending = false;/);
+});
+
+test('browser speech capture stops and invalidates the prior session before starting another', () => {
+  assert.match(app, /if \(activeRecognition\) \{\s*const previousRecognition = activeRecognition;\s*activeRecognition = null;\s*try \{ previousRecognition\.stop\(\); \}/);
+  assert.match(app, /recognition\.onresult = \(ev\) => \{\s*if \(activeRecognition !== recognition\) return;/);
+  assert.match(app, /recognition\.onend = \(\) => \{\s*if \(activeRecognition !== recognition\) return;\s*activeRecognition = null;/);
+});
 test('YouTube open-only commands do not search for the word YouTube', () => {
   assert.equal(routing.extractYouTubeQuery('open YouTube'), '');
   assert.equal(routing.extractYouTubeQuery('Hey Jarvis, open YouTube'), '');
