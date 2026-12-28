@@ -5469,7 +5469,7 @@
         linkEl.target = '_blank';
         linkEl.rel = 'noopener noreferrer';
         linkEl.onclick = null;
-        linkEl.textContent = \`OPEN \${appName.toUpperCase()} IN BROWSER ↗\`;
+        linkEl.textContent = `OPEN ${appName.toUpperCase()} IN BROWSER ↗`;
       }
       setOmniFeedback(reason || (appName + ' native app handoff is unavailable. Tap the browser link to continue.'));
     }
@@ -5482,7 +5482,8 @@
         return false;
       }
 
-      nativeAssistant.openExternalApp({ appName, webUrl, nativeUri: nativeUri || webUrl })
+      Promise.resolve()
+        .then(() => nativeAssistant.openExternalApp({ appName, webUrl, nativeUri: nativeUri || webUrl }))
         .then(result => {
           const status = result?.status;
           if (status === 'LAUNCHED_NATIVE') {
@@ -5512,7 +5513,7 @@
       lastDispatchedWebUrl = webUrl;
       lastDispatchedNativeUri = nativeUri || webUrl;
       lastDispatchedText = sharePayloadText || description;
-      lastDispatchedTitle = \`J.A.R.V.I.S. // \${appName}\`;
+      lastDispatchedTitle = `J.A.R.V.I.S. // ${appName}`;
 
       if (appHubModal) {
         appHubModal.classList.add('hidden');
@@ -5530,7 +5531,7 @@
       const nativeEl = document.getElementById('ext-native-uri-link');
 
       if (banner && titleEl && descEl && linkEl) {
-        titleEl.textContent = \` EXTERNAL \${appName.toUpperCase()} READY\`;
+        titleEl.textContent = ` EXTERNAL ${appName.toUpperCase()} READY`;
         descEl.textContent = description;
         linkEl.href = isAndroid && nativeBridgeReady ? '#launch-native-app' : webUrl;
         linkEl.target = '_blank';
@@ -5542,8 +5543,8 @@
             }
           : null;
         linkEl.textContent = isAndroid && nativeBridgeReady
-          ? \`OPEN \${appName.toUpperCase()} ↗\`
-          : \`OPEN \${appName.toUpperCase()} IN BROWSER ↗\`;
+          ? `OPEN ${appName.toUpperCase()} ↗`
+          : `OPEN ${appName.toUpperCase()} IN BROWSER ↗`;
         if (nativeEl) nativeEl.href = nativeUri || webUrl;
         banner.classList.remove('hidden');
         banner.classList.add('flex');
@@ -7249,8 +7250,8 @@
         // Log into OpenClaw Memory Timeline
         openClawMemories.unshift({
           day: 'TODAY',
-          title: \`## \${clean.slice(0, 44)}\`,
-          detail: \`Executed at \${new Date().toLocaleTimeString()}\`
+          title: `## ${clean.slice(0, 44)}`,
+          detail: `Executed at ${new Date().toLocaleTimeString()}`
         });
         if (openClawMemories.length > 25) openClawMemories.pop();
         renderOpenClawMemoryTimeline();
@@ -7266,8 +7267,8 @@
           if (unit.startsWith('min')) totalSec = val * 60;
           else if (unit.startsWith('h')) totalSec = val * 3600;
           appendMessage('USER', clean);
-          const tObj = createArcherCountdownTimer(totalSec, \`\${val} \${unit}\`);
-          appendMessage('J.A.R.V.I.S.', \` **ARCHER COUNTDOWN STARTED**: Set for **\${tObj.totalSec} seconds** (\${tObj.label}). Live progress bar is active in the Center HUD.\`, 'ARCHER TIMER ENGINE');
+          const tObj = createArcherCountdownTimer(totalSec, `${val} ${unit}`);
+          appendMessage('J.A.R.V.I.S.', ` **ARCHER COUNTDOWN STARTED**: Set for **${tObj.totalSec} seconds** (${tObj.label}). Live progress bar is active in the Center HUD.`, 'ARCHER TIMER ENGINE');
           enforceOpenClawChatLimit();
           return;
         }
