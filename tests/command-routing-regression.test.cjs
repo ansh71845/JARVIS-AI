@@ -97,6 +97,20 @@ test('Chrome open-only commands launch the browser without searching its app nam
   assert.equal(routing.extractChromeQuery('open browser'), '');
 });
 
+test('explicit Spotify launch commands are separated from YouTube commands', () => {
+  assert.equal(routing.extractSpotifyQuery('open Spotify'), '');
+  assert.equal(routing.extractSpotifyQuery('open music'), '');
+  assert.equal(routing.extractSpotifyQuery('search Spotify for ambient focus'), 'ambient focus');
+  assert.equal(routing.extractSpotifyQuery('open Spotify and search for jazz'), 'jazz');
+  assert.equal(routing.extractSpotifyQuery('play jazz on Spotify'), 'jazz');
+});
+
+test('app routes Spotify explicitly and never launches a default unrelated media search', () => {
+  assert.match(app, /lower\.includes\('youtube'\)[\s\S]{0,180}?!lower\.includes\('spotify'\)/);
+  assert.match(app, /extractSpotifyQuery\(q\)/);
+  assert.match(app, /if \(q\) fetchAndRenderLiveMediaResults\(q, appName\)/);
+  assert.doesNotMatch(app, /fetchAndRenderLiveMediaResults\(q \|\| 'Synthwave'/);
+});
 test('Chrome search commands extract the actual user query', () => {
   assert.equal(routing.extractChromeQuery('search Google for weather Surat'), 'weather Surat');
   assert.equal(routing.extractChromeQuery('open Chrome and search for school timetable'), 'school timetable');
