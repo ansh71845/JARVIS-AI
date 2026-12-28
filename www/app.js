@@ -73,6 +73,9 @@
     let workspaceGeneration = 0;
     let workspaceWriteQueue = Promise.resolve();
     let workspaceSaveErrorShown = false;
+    // Initialized before workspace open/lock functions can synchronize command history.
+    let archerCmdHistory = [];
+    let archerHistoryIdx = 0;
 
     function emptyWorkspace() { return JSON.parse(JSON.stringify(defaultApps)); }
 
@@ -2556,7 +2559,7 @@
       if (matchedMacro) {
         state.isProcessing = false;
         appendMessage('J.A.R.V.I.S.', `Custom Macro "${matchedMacro.trigger}" triggered  Executing "${matchedMacro.action}"`, { source: 'CUSTOM MACRO' });
-        processCommand(matchedMacro.action);
+        await processCommand(matchedMacro.action);
         return;
       }
 
@@ -2721,7 +2724,7 @@
       }
       if (lower.includes('youtube') || lower.startsWith('play ') || lower.startsWith('watch ')) {
         state.isProcessing = false;
-        const yq = q.replace(/^(hey jarvis|jarvis)?\s*(open|launch|youtube|and|search|for|play|watch)\s*/gi, '').trim();
+        const yq = window.JarvisCommandRouting?.extractYouTubeQuery(q) || '';
         const webUrl = yq
           ? `https://www.youtube.com/results?search_query=${encodeURIComponent(yq)}`
           : `https://www.youtube.com`;
@@ -2739,7 +2742,7 @@
       }
       if (lower.includes('chrome') || lower.includes('google') || lower.includes('browser') || lower.startsWith('browse ')) {
         state.isProcessing = false;
-        const bq = q.replace(/^(hey jarvis|jarvis)?\s*(open|launch|google|chrome|browser|and|search|for|browse)\s*/gi, '').trim();
+        const bq = window.JarvisCommandRouting?.extractChromeQuery(q) || '';
         const webUrl = bq
           ? `https://www.google.com/search?q=${encodeURIComponent(bq)}`
           : `https://www.google.com`;
@@ -5459,11 +5462,24 @@
       showToast(msg);
     }
 
+    function setExternalAppWebFallback(appName, webUrl, reason) {
+      const linkEl = document.getElementById('ext-banner-link');
+      if (linkEl) {
+        linkEl.href = webUrl;
+        linkEl.target = '_blank';
+        linkEl.rel = 'noopener noreferrer';
+        linkEl.onclick = null;
+        linkEl.textContent = \`OPEN \${appName.toUpperCase()} IN BROWSER ↗\`;
+      }
+      setOmniFeedback(reason || (appName + ' native app handoff is unavailable. Tap the browser link to continue.'));
+    }
+
     function launchOnAndroid(appName, webUrl, nativeUri) {
       const nativeAssistant = window.Capacitor?.Plugins?.NativeAssistant;
       if (!nativeAssistant?.openExternalApp) {
-        setOmniFeedback('Native Android app handoff is unavailable in this browser/session.');
-        return;
+        setExternalAppWebFallback(appName, webUrl,
+          appName + ' native Android handoff is unavailable. Tap OPEN ' + appName.toUpperCase() + ' IN BROWSER.');
+        return false;
       }
 
       nativeAssistant.openExternalApp({ appName, webUrl, nativeUri: nativeUri || webUrl })
@@ -5483,8 +5499,11 @@
         })
         .catch(error => {
           console.error('Android app handoff failed:', error);
-          setOmniFeedback(appName + ' could not be opened: ' + (error?.message || 'unknown Android error'));
+          setExternalAppWebFallback(appName, webUrl,
+            appName + ' could not open natively: ' + (error?.message || 'unknown Android error') +
+            '. Tap OPEN ' + appName.toUpperCase() + ' IN BROWSER to continue.');
         });
+      return true;
     }
 
     function dispatchRealExternalApp(appName, webUrl, nativeUri, description, sharePayloadText = '') {
@@ -5493,15 +5512,17 @@
       lastDispatchedWebUrl = webUrl;
       lastDispatchedNativeUri = nativeUri || webUrl;
       lastDispatchedText = sharePayloadText || description;
-      lastDispatchedTitle = `J.A.R.V.I.S. // ${appName}`;
+      lastDispatchedTitle = \`J.A.R.V.I.S. // \${appName}\`;
 
       if (appHubModal) {
         appHubModal.classList.add('hidden');
         appHubModal.classList.remove('flex');
-          syncJarvisAdPlacement('closed');
+        syncJarvisAdPlacement('closed');
       }
 
       const isAndroid = /Android/i.test(navigator.userAgent);
+      const nativeAssistant = window.Capacitor?.Plugins?.NativeAssistant;
+      const nativeBridgeReady = Boolean(nativeAssistant?.openExternalApp);
       const banner = document.getElementById('external-launch-banner');
       const titleEl = document.getElementById('ext-banner-title');
       const descEl = document.getElementById('ext-banner-desc');
@@ -5509,23 +5530,29 @@
       const nativeEl = document.getElementById('ext-native-uri-link');
 
       if (banner && titleEl && descEl && linkEl) {
-        titleEl.textContent = ` EXTERNAL ${appName.toUpperCase()} READY`;
+        titleEl.textContent = \` EXTERNAL \${appName.toUpperCase()} READY\`;
         descEl.textContent = description;
-        linkEl.href = isAndroid ? '#launch-native-app' : webUrl;
-        linkEl.onclick = event => {
-          if (isAndroid) {
-            event.preventDefault();
-            launchOnAndroid(appName, webUrl, nativeUri);
-          }
-        };
-        linkEl.textContent = `OPEN ${appName.toUpperCase()} ↗`;
+        linkEl.href = isAndroid && nativeBridgeReady ? '#launch-native-app' : webUrl;
+        linkEl.target = '_blank';
+        linkEl.rel = 'noopener noreferrer';
+        linkEl.onclick = isAndroid && nativeBridgeReady
+          ? event => {
+              event.preventDefault();
+              launchOnAndroid(appName, webUrl, nativeUri);
+            }
+          : null;
+        linkEl.textContent = isAndroid && nativeBridgeReady
+          ? \`OPEN \${appName.toUpperCase()} ↗\`
+          : \`OPEN \${appName.toUpperCase()} IN BROWSER ↗\`;
         if (nativeEl) nativeEl.href = nativeUri || webUrl;
         banner.classList.remove('hidden');
         banner.classList.add('flex');
       }
 
       if (isAndroid) {
-        launchOnAndroid(appName, webUrl, nativeUri);
+        if (nativeBridgeReady) launchOnAndroid(appName, webUrl, nativeUri);
+        else setExternalAppWebFallback(appName, webUrl,
+          'Native Android app handoff is unavailable in this session. Tap OPEN ' + appName.toUpperCase() + ' IN BROWSER.');
       } else {
         window.open(webUrl, '_blank', 'noopener,noreferrer');
       }
@@ -6844,10 +6871,10 @@
     }
 
     // 5. ABDULBASIT ARCHER UP/DOWN COMMAND HISTORY NAVIGATION (`ArrowUp` / `ArrowDown`)
-    let archerCmdHistory = Array.isArray(state.connectedApps.commandHistory)
+    archerCmdHistory = Array.isArray(state.connectedApps.commandHistory)
       ? state.connectedApps.commandHistory.slice(-100)
       : [];
-    let archerHistoryIdx = archerCmdHistory.length;
+    archerHistoryIdx = archerCmdHistory.length;
 
     function syncCommandHistoryFromWorkspace() {
       archerCmdHistory = Array.isArray(state.connectedApps.commandHistory)
@@ -7206,61 +7233,79 @@
 
     const origProcessCommandOpenClaw = processCommand;
     processCommand = async function(rawInput) {
-      const clean = (rawInput || '').trim();
+      const clean = String(rawInput || '').trim();
       if (!clean) return;
-      recordCommandInArcherHistory(clean);
-      setOpenClawAgentState('THINKING');
 
-      // Log into OpenClaw Memory Timeline
-      openClawMemories.unshift({
-        day: 'TODAY',
-        title: `## ${clean.slice(0, 44)}`,
-        detail: `Executed at ${new Date().toLocaleTimeString()}`
-      });
-      if (openClawMemories.length > 25) openClawMemories.pop();
-      renderOpenClawMemoryTimeline();
-
-      const lower = clean.toLowerCase();
-
-      // A. Archer Voice/Text Timer Commands: "set timer for 2 minutes", "timer 45 seconds"
-      const timerMatch = lower.match(/(?:set\s+timer\s+for|timer\s+for|start\s+timer\s+for|timer)\s+(\d+)\s*(second|seconds|sec|secs|minute|minutes|min|mins|hour|hours|hr|hrs)?/i);
-      if (timerMatch) {
-        const val = parseInt(timerMatch[1], 10);
-        const unit = (timerMatch[2] || 'seconds').toLowerCase();
-        let totalSec = val;
-        if (unit.startsWith('min')) totalSec = val * 60;
-        else if (unit.startsWith('h')) totalSec = val * 3600;
-        appendMessage('USER', clean);
-        const tObj = createArcherCountdownTimer(totalSec, `${val} ${unit}`);
-        appendMessage('J.A.R.V.I.S.', ` **ARCHER COUNTDOWN STARTED**: Set for **${tObj.totalSec} seconds** (${tObj.label}). Live progress bar is active in the Center HUD.`, 'ARCHER TIMER ENGINE');
-        enforceOpenClawChatLimit();
+      // Do not let a rejected second command clear the busy state of the first one.
+      if (state.isProcessing) {
+        await origProcessCommandOpenClaw(rawInput);
         return;
       }
 
-      // B. OpenClaw 3D Orb / Visualizer / Power Save Voice Commands
-      if (lower.includes('openclaw') || lower.includes('3d orb') || lower.includes('three.js orb')) {
-        appendMessage('USER', clean);
-        switchCenterCoreMode('orb3d');
-        openHubModal('openclaw');
-        const msg = 'OpenClaw 3D Three.js Orb and HUD Control Panel are now active, Sir.';
-        appendMessage('J.A.R.V.I.S.', msg, 'OPENCLAW HUD v1.0.3');
-        speakText(msg);
-        enforceOpenClawChatLimit();
-        return;
-      }
+      try {
+        recordCommandInArcherHistory(clean);
+        setOpenClawAgentState('THINKING');
 
-      // C. Archer Natural-Language "weather in <city>" Command
-      const cityWeatherMatch = clean.match(/weather\s+in\s+([a-zA-Z\s,]{2,35})/i);
-      if (cityWeatherMatch && typeof searchAndSyncGlobalCity === 'function') {
-        const targetCity = cityWeatherMatch[1].trim();
-        appendMessage('USER', clean);
-        await searchAndSyncGlobalCity(targetCity);
-        enforceOpenClawChatLimit();
-        return;
-      }
+        // Log into OpenClaw Memory Timeline
+        openClawMemories.unshift({
+          day: 'TODAY',
+          title: \`## \${clean.slice(0, 44)}\`,
+          detail: \`Executed at \${new Date().toLocaleTimeString()}\`
+        });
+        if (openClawMemories.length > 25) openClawMemories.pop();
+        renderOpenClawMemoryTimeline();
 
-      await origProcessCommandOpenClaw(rawInput);
-      enforceOpenClawChatLimit();
+        const lower = clean.toLowerCase();
+
+        // A. Archer Voice/Text Timer Commands: "set timer for 2 minutes", "timer 45 seconds"
+        const timerMatch = lower.match(/(?:set\s+timer\s+for|timer\s+for|start\s+timer\s+for|timer)\s+(\d+)\s*(second|seconds|sec|secs|minute|minutes|min|mins|hour|hours|hr|hrs)?/i);
+        if (timerMatch) {
+          const val = parseInt(timerMatch[1], 10);
+          const unit = (timerMatch[2] || 'seconds').toLowerCase();
+          let totalSec = val;
+          if (unit.startsWith('min')) totalSec = val * 60;
+          else if (unit.startsWith('h')) totalSec = val * 3600;
+          appendMessage('USER', clean);
+          const tObj = createArcherCountdownTimer(totalSec, \`\${val} \${unit}\`);
+          appendMessage('J.A.R.V.I.S.', \` **ARCHER COUNTDOWN STARTED**: Set for **\${tObj.totalSec} seconds** (\${tObj.label}). Live progress bar is active in the Center HUD.\`, 'ARCHER TIMER ENGINE');
+          enforceOpenClawChatLimit();
+          return;
+        }
+
+        // B. OpenClaw 3D Orb / Visualizer / Power Save Voice Commands
+        if (lower.includes('openclaw') || lower.includes('3d orb') || lower.includes('three.js orb')) {
+          appendMessage('USER', clean);
+          switchCenterCoreMode('orb3d');
+          openHubModal('openclaw');
+          const msg = 'OpenClaw 3D Three.js Orb and HUD Control Panel are now active, Sir.';
+          appendMessage('J.A.R.V.I.S.', msg, 'OPENCLAW HUD v1.0.3');
+          speakText(msg);
+          enforceOpenClawChatLimit();
+          return;
+        }
+
+        // C. Archer Natural-Language "weather in <city>" Command
+        const cityWeatherMatch = clean.match(/weather\s+in\s+([a-zA-Z\s,]{2,35})/i);
+        if (cityWeatherMatch && typeof searchAndSyncGlobalCity === 'function') {
+          const targetCity = cityWeatherMatch[1].trim();
+          appendMessage('USER', clean);
+          await searchAndSyncGlobalCity(targetCity);
+          enforceOpenClawChatLimit();
+          return;
+        }
+
+        await origProcessCommandOpenClaw(rawInput);
+        enforceOpenClawChatLimit();
+      } catch (error) {
+        console.error('J.A.R.V.I.S. command pipeline failed:', error);
+        const message = String(error?.message || 'Unexpected command execution error.').slice(0, 220);
+        appendMessage('J.A.R.V.I.S.', 'I could not complete that command. Please retry after checking the connection or the requested service.');
+        showToast('Command failed: ' + message, 'error');
+      } finally {
+        state.isProcessing = false;
+        if (waveformMode) waveformMode.textContent = 'STANDBY';
+        if (openClawAgentState === 'THINKING') setOpenClawAgentState('IDLE');
+      }
     };
     // <!-- OPENCLAW_ARCHER_INTEGRATION_END -->
 
