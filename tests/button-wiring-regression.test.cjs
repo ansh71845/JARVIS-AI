@@ -8,13 +8,13 @@ const html = fs.readFileSync('www/index.html', 'utf8');
 const app = fs.readFileSync('www/app.js', 'utf8');
 
 function buttonTags(source) {
-  return [...source.matchAll(/<button\\b[^>]*>/gi)].map(match => match[0]);
+  return [...source.matchAll(/<button\b[^>]*>/gi)].map(match => match[0]);
 }
 
 test('every ID-addressable button is referenced by the application controller', () => {
   const buttons = buttonTags(html);
   const ids = buttons
-    .map(button => button.match(/\\bid=["']([^"']+)["']/i)?.[1])
+    .map(button => button.match(/\bid=["']([^"']+)["']/i)?.[1])
     .filter(Boolean);
   assert.ok(ids.length > 0, 'expected ID-addressable buttons');
   assert.equal(new Set(ids).size, ids.length, 'button IDs must be unique');
@@ -27,7 +27,7 @@ test('actionable data attributes are consumed by application logic', () => {
   const buttons = buttonTags(html);
   const attributes = new Set();
   for (const button of buttons) {
-    for (const match of button.matchAll(/\\b(data-[\\w-]+)=/g)) {
+    for (const match of button.matchAll(/\b(data-[\w-]+)=/g)) {
       attributes.add(match[1]);
     }
   }
@@ -55,16 +55,16 @@ test('core controls retain explicit actions and platform-safe fallbacks', () => 
     assert.ok(app.includes(selector), 'missing action: ' + selector);
   }
 
-  assert.match(app, /function startNativeSpeechCapture\\(/);
-  assert.match(app, /function startJarvisPhoneCall\\(/);
-  assert.match(app, /function buildPrivacySafeStandaloneHtml\\(/);
-  assert.match(app, /function runSimulatedVoiceDemo\\(/);
+  assert.match(app, /function startNativeSpeechCapture\(/);
+  assert.match(app, /function startJarvisPhoneCall\(/);
+  assert.match(app, /function buildPrivacySafeStandaloneHtml\(/);
+  assert.match(app, /function runSimulatedVoiceDemo\(/);
   assert.match(html, /id="coreCanvas"/);
   assert.match(html, /id="coreSceneCanvas"/);
 });
 
 test('simulated device controls remain explicitly identified as simulations', () => {
-  assert.match(html, /SMART ENVIRONMENT[\\s\\S]{0,100}SIMULATOR/i);
+  assert.match(html, /SMART ENVIRONMENT[\s\S]{0,100}SIMULATOR/i);
   assert.match(app, /VOICE SIMULATOR/);
   assert.match(app, /SYNTHETIC TACTICAL RADAR/);
 });
