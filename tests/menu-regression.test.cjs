@@ -1,0 +1,65 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'www/index.html'), 'utf8');
+const app = fs.readFileSync(path.join(root, 'www/app.js'), 'utf8');
+
+const unique = values => [...new Set(values)];
+
+test('every menu destination resolves to an existing hub panel', () => {
+  const destinations = unique([...html.matchAll(/data-hub=["']([^"']+)["']/g)].map(match => match[1]));
+  const panels = unique([...html.matchAll(/id=["']hub-panel-([^"']+)["']/g)].map(match => match[1]));
+  assert.ok(destinations.length >= 15, 'expected the full application menu');
+  assert.deepEqual(destinations.filter(destination => !panels.includes(destination)), []);
+});
+
+test('every in-hub tab resolves to an existing hub panel', () => {
+  const tabs = unique([...html.matchAll(/data-tab=["']([^"']+)["']/g)].map(match => match[1]));
+  const panels = unique([...html.matchAll(/id=["']hub-panel-([^"']+)["']/g)].map(match => match[1]));
+  assert.ok(tabs.length >= 15, 'expected all in-hub tabs');
+  assert.deepEqual(tabs.filter(tab => !panels.includes(tab)), []);
+});
+
+test('menu buttons and tab buttons have delegated application handlers', () => {
+  assert.match(app, /querySelectorAll\('\.open-hub-tab'\)[\s\S]{0,250}openHubModal\(btn\.getAttribute\('data-hub'\)/);
+  assert.match(app, /querySelectorAll\('\.hub-tab-btn'\)[\s\S]{0,300}switchHubTab\(btn\.getAttribute\('data-tab'\)\)/);
+  assert.match(app, /function openHubModal\(tabName = 'calendar'\)/);
+  assert.match(app, /function switchHubTab\(tabName\)/);
+  assert.match(app, /getElementById\(\`hub-panel-\$\{tabName\}\`\)/);
+});
+
+test('mobile menu control has an accessible toggle and a real target', () => {
+  assert.match(html, /id="mobile-menu-toggle"/);
+  assert.match(html, /id="primary-dock"/);
+  assert.match(app, /mobile-menu-toggle/);
+  assert.match(app, /primary-dock/);
+  assert.match(app, /aria-expanded/);
+});
+
+test('quick-access shortcuts resolve to the same real hub destinations', () => {
+  const quick = [...html.matchAll(/<button\b([^>]*data-hub=["']([^"']+)["'][^>]*)>([\s\S]*?)<\/button>/gi)];
+  assert.ok(quick.length >= 25, 'primary menu and quick-access shortcuts should be present');
+  const panels = new Set([...html.matchAll(/id=["']hub-panel-([^"']+)["']/g)].map(match => match[1]));
+  for (const match of quick) assert.ok(panels.has(match[2]), 'missing panel for ' + match[2]);
+});
+
+test('AI-disabled build does not market local previews as autonomous AI or full-stack generation', () => {
+  assert.match(html, /WEBSITE BUILDER/);
+  assert.match(html, /LOCAL WORKFLOW PREVIEW/);
+  assert.match(html, /FILE &amp; FINANCE LAB/);
+  assert.doesNotMatch(html, /AI WEB DEV|AUTONOMOUS MULTI-AGENT AI SWARM|AI WEB DEVELOPMENT & FULL-STACK CODE GENERATOR/i);
+  assert.match(app, /This build does not run independent AI agents/);
+  assert.match(app, /LOCAL TEMPLATE PREVIEW READY/);
+  assert.match(app, /It has not been published/);
+});
+
+test('all hub panel IDs are unique', () => {
+  const ids = [...html.matchAll(/id=["']([^"']+)["']/g)].map(match => match[1]);
+  const duplicates = unique(ids.filter((id, index) => ids.indexOf(id) !== index));
+  assert.deepEqual(duplicates, []);
+});
