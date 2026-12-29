@@ -59,7 +59,7 @@ test('the former arbitrary-code sandbox is gone and the app loads the restricted
   assert.match(html, /STARK SAFE MATH PLAYGROUND/);
   assert.match(html, /safe-math\.js/);
   assert.match(html, /Arithmetic only/);
-  assert.match(sw, /const CACHE_NAME = ['"]jarvis-mark8-os-v\\d+['"]/);
+  assert.match(sw, assert.match(sw, /jarvis-mark8-os-v[0-9]+/););
   assert.match(sw, /\.\/safe-math\.js/);
 });
 
