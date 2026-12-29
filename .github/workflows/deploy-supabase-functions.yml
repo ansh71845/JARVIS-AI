@@ -39,12 +39,12 @@ jobs:
         with:
           version: 2.122.1
 
-      - name: Deploy Gemini function
+      - name: Deploy Gemini function with platform JWT verification enabled
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy jarvis-gemini --project-ref hweqbajbyavvtlrllatv --no-verify-jwt
+        run: supabase functions deploy jarvis-gemini --project-ref hweqbajbyavvtlrllatv
 
-      - name: Deploy account deletion function
+      - name: Deploy account deletion function with platform JWT verification enabled
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy jarvis-delete-account --project-ref hweqbajbyavvtlrllatv --no-verify-jwt
+        run: supabase functions deploy jarvis-delete-account --project-ref hweqbajbyavvtlrllatv
