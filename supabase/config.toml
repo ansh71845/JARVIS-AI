@@ -1,7 +1,7 @@
 project_id = "hweqbajbyavvtlrllatv"
 
 [functions.jarvis-gemini]
-verify_jwt = false
+verify_jwt = true
 
 [functions.jarvis-delete-account]
-verify_jwt = false
+verify_jwt = true
