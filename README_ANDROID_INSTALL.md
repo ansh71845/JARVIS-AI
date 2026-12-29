@@ -1,19 +1,29 @@
 # J.A.R.V.I.S. Mark VII — Android installation and build guide
 
-This guide covers the current Capacitor Android workflow. The generated APK is a **debug build for testing**, not a Play Store release.
+This guide covers the current Capacitor Android workflow. The published v7.0.0-beta.1 APK is a **debug prerelease for testing**, not a release-signed Play Store build.
 
-## Option A — Download the GitHub Actions APK
+## Option A — Download the published GitHub Release APK
+
+1. Open the [J.A.R.V.I.S. Mark VII v7.0.0-beta.1 release](https://github.com/ansh71845/JARVIS-AI/releases/tag/v7.0.0-beta.1).
+2. Under **Assets**, download `JARVIS-Mark-VII-e01a890-debug.apk`. Use the direct [APK download link](https://github.com/ansh71845/JARVIS-AI/releases/download/v7.0.0-beta.1/JARVIS-Mark-VII-e01a890-debug.apk) if preferred.
+3. Confirm the downloaded file name and size (approximately 11.1 MB).
+4. Open the APK on the Android device and follow Android's installation prompt. Android may ask you to allow installation from the app used to open the APK. Grant that permission only to the trusted app used for this install, then revoke it when no longer needed.
+5. Launch J.A.R.V.I.S. and follow the on-screen Access Desk options.
+
+This is a beta debug build. Install it for testing only. Do not treat a passing CI build as proof that account migration, encryption, voice capture, or native app handoff works on a physical phone.
+
+## Option B — Download a GitHub Actions artifact
+
+Use this only if the published Release asset is unavailable or you need an artifact from a newer successful workflow run.
 
 1. Open the [J.A.R.V.I.S. Android APK workflow](https://github.com/ansh71845/JARVIS-AI/actions/workflows/build-android-apk.yml).
-2. Select a successful run for branch `integration/jarvis-mark-vii-snapshot`, which carries the current changes in [Draft PR #3](https://github.com/ansh71845/JARVIS-AI/pull/3).
+2. Select a successful run for the intended branch and commit. The current development snapshot is tracked in [Draft PR #3](https://github.com/ansh71845/JARVIS-AI/pull/3).
 3. Confirm the run completed successfully. Do not use an artifact from a failed, cancelled, or older run.
 4. Open the run's **Artifacts** section and download `JARVIS-Mark-VII-Android-APK`.
 5. Extract the ZIP and locate `app-debug.apk`.
-6. Transfer the APK to the Android device and install it. Android may ask you to allow installation from the app used to open the APK. Grant that permission only to the trusted app you used for this install, then revoke it when finished if it is no longer needed.
+6. Transfer the APK to the Android device and install it.
 
-Do not treat a passing CI build as proof that account migration, encryption, or Gemini works on a physical phone. Those still require device testing.
-
-## Option B — Build locally
+## Option C — Build locally
 
 ### Requirements
 
@@ -27,7 +37,7 @@ Do not treat a passing CI build as proof that account migration, encryption, or 
 Run from the repository root:
 
 ```bash
-npm install
+npm ci
 npx cap add android
 cp android-template/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
 mkdir -p android/app/src/main/java/com/stark/jarvis/os
@@ -39,7 +49,7 @@ cd android
 
 The APK is generated at `android/app/build/outputs/apk/debug/app-debug.apk`. On Windows, use PowerShell's `Copy-Item` and create the destination directory before copying the manifest and Java sources.
 
-## Option C — Use the web/PWA preview
+## Option D — Use the web/PWA preview
 
 Use the Vercel preview associated with [Draft PR #3](https://github.com/ansh71845/JARVIS-AI/pull/3). A preview is a test environment, not production.
 
@@ -52,24 +62,10 @@ For local development, serve the `www/` directory over localhost or HTTPS. Brows
 - Test migration from an older build with existing workspace data. Confirm legacy data is migrated into the separate guest workspace and the plaintext source is removed only after encrypted storage succeeds.
 - Test Android Keystore storage and restore on a physical device. Verify that missing or corrupted secure storage fails closed and does not overwrite the previous encrypted copy.
 - Test web/PWA storage in a supported browser. Confirm encrypted workspace records and refresh-token ciphertext are stored separately from the non-extractable IndexedDB key.
-- Test encrypted backup export/import, including wrong passphrase, and verify that legacy plaintext imports show a warning.
-- Test voice input and speech output separately. Browser speech recognition support differs by device.
-- Test app launch with an installed app and with an app that is not installed.
-- Test GPS only after choosing **Request GPS** and reviewing the location disclosure.
-- Use the network panel's public IP and speed-test controls only after reviewing the provider/data-transfer confirmation.
-- Verify offline launch and online update after the PWA service worker has been installed.
+- Test encrypted backup export/import, including wrong-passphrase handling.
+- Test voice capture, speech output, command routing, native app handoff, touch controls, background/foreground transitions, and offline behavior.
+- External generative-AI providers are disabled in this build. Do not configure provider API keys or expect generative-AI prompts to be sent.
 
-## Privacy and security notes
+## Release status
 
-- Account workspaces are namespaced by Supabase account ID; guest data is stored separately and is never automatically assigned to the first account that signs in.
-- Android workspace records and refresh tokens use AES-GCM with an Android Keystore-backed key. Supported web/PWA builds use AES-GCM with a non-extractable WebCrypto key persisted in IndexedDB. The ciphertext is stored locally.
-- Local workspaces do **not** sync across devices. Losing the device/browser encryption key can make local data unrecoverable.
-- Encryption at rest does not protect data while the app is unlocked, against malicious same-origin JavaScript, or on a compromised device.
-- Workspace backup exports are encrypted with a passphrase-derived AES-GCM key. The passphrase is processed locally and is not sent to a server. Keep it separate; it cannot be recovered.
-- Standalone HTML exports clear live messages, notes, contacts, memories, tasks, account fields, and location labels before creating the file.
-- Gemini requires a Supabase Auth session. The submitted question and up to eight recent text turns are sent to the J.A.R.V.I.S. server and forwarded to Google Gemini. Workspace notes, contacts, files, and memories are not attached automatically. Do not paste passwords, API keys, or highly sensitive information into chat.
-- GPS coordinates are sent to disclosed geocoding and weather providers after a user-approved GPS request. A GPS fix is session-only; manually selected location is stored in the encrypted workspace.
-- The debug APK is for testing. Do not treat it as a signed production release.
-- PR #3 remains draft. No production deployment, database migration, merge, APK distribution, or public release is authorized by that PR.
-
-Read the [Privacy Policy](www/privacy.html), [Terms](www/terms.html), and [Security Notes](SECURITY.md) before distributing builds.
+The current public download is a debug prerelease. A stable release requires physical-device acceptance testing, completion of the remaining security and compatibility review, a release-signed build, and separate approval before production distribution.
