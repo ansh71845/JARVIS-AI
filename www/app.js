@@ -6557,36 +6557,9 @@
       }
     }
 
-    // 2. 6-COLOR HSL HUE-ROTATION PALETTE & 3D ORB POWER SAVE MODE
+    // 2. 3D ORB POWER SAVE MODE. Global hue rotation was removed because
+    // it recolored the entire interface and did not behave as a useful theme control.
     let openClawPowerSave = localStorage.getItem('jarvis_openclaw_powersave') === 'true';
-    const savedHue = localStorage.getItem('jarvis_openclaw_hue') || '0';
-
-    function applyOpenClawHue(hueDeg) {
-      document.documentElement.style.setProperty('--openclaw-hue', `${hueDeg}deg`);
-      if (String(hueDeg) === '0') {
-        document.body.classList.remove('openclaw-hue-active');
-      } else {
-        document.body.classList.add('openclaw-hue-active');
-      }
-      localStorage.setItem('jarvis_openclaw_hue', String(hueDeg));
-      document.querySelectorAll('.openclaw-hue-btn').forEach(btn => {
-        if (btn.getAttribute('data-hue') === String(hueDeg)) {
-          btn.classList.add('ring-2', 'ring-white', 'scale-110');
-        } else {
-          btn.classList.remove('ring-2', 'ring-white', 'scale-110');
-        }
-      });
-    }
-    applyOpenClawHue(savedHue);
-
-    document.querySelectorAll('.openclaw-hue-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const hue = btn.getAttribute('data-hue') || '0';
-        applyOpenClawHue(hue);
-        if (typeof playHudSfx === 'function') playHudSfx('click');
-      });
-    });
-
     const powerSaveBtn = document.getElementById('power-save-toggle-btn');
     function updatePowerSaveUI() {
       if (openClawPowerSave) {
