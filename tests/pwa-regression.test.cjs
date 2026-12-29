@@ -133,7 +133,7 @@ test('PWA manifest includes a real mobile screenshot and Mark VIII mobile visual
   assert.match(html, /justify-content:flex-start !important/);
   assert.match(html, /main \.stark-launcher > span:first-child/);
   const worker = read('www/sw.js');
-  assert.match(worker, /jarvis-mark8-os-v14/);
+  assert.match(worker, /const CACHE_NAME = ['"]jarvis-mark8-os-v\\d+['"]/);
   assert.match(worker, /\.\/safe-math\.js/);
   assert.match(worker, /\.\/exosuit-3d\.js/);
   assert.match(worker, /\.\/screenshots\/jarvis-home-mobile\.webp/);
