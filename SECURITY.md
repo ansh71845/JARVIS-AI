@@ -1,38 +1,37 @@
 # Security policy and current security posture
 
 **Project:** J.A.R.V.I.S. Mark VII  
-**Reviewed branch:** integration/jarvis-mark-vii-snapshot  
-**Reviewed commit:** 1b72c156728f8117c08b9b090b256ab10b3ade81  
-**Status:** Experimental preview. Not approved for public release.
+**Reviewed branch:** `integration/jarvis-mark-vii-snapshot`  
+**Reviewed commit:** `e01a8905487541cf4a49dfca9940a8a458deb7eb`  
+**Status:** Public beta prerelease for testing only. Not approved as a stable public release.
 
 ## Current controls
 
-- Gemini requests are sent to the Vercel server function at /api/gemini. The Google API key is read from the server-side GEMINI_API_KEY environment variable and must never be placed in frontend code or the Android package.
-- The Gemini endpoint verifies the Supabase access token against Supabase Auth and consumes a per-user daily quota before contacting Google. Browser Origin checks are an additional browser control, not authentication.
-- The prompt and up to eight bounded recent conversation messages are sent to the server and Google Gemini when the user submits a request. Workspace files, notes, contacts, and attachments are not automatically included.
-- Account workspaces are keyed by the verified Supabase user ID. Guest data is stored in a separate namespace. Switching/signing out is designed to lock and clear active account data from the page before opening the guest workspace.
-- Android workspace and refresh-token values use AES-GCM with an Android Keystore key and app-private storage. Android backup is disabled. Web/PWA values use AES-GCM with a non-extractable WebCrypto key stored in IndexedDB; ciphertext is stored in browser local storage.
-- Android cleartext traffic and WebView debugging are disabled in the checked-in native template. The web response policy includes CSP and standard security headers.
-- The service worker caches same-origin app resources, skips API routes, and uses a short-lived one-time share handoff. Shared content is shown for review and is not automatically sent to Gemini.
-- The arithmetic playground no longer evaluates arbitrary JavaScript. The supported expression parser has bounded input, token count, nesting, and numeric range.
+- External generative-AI providers are disabled in this build. The app does not accept provider API keys or send prompts to a generative-AI provider.
+- The legacy Vercel `/api/gemini` route and Supabase `jarvis-gemini` Edge Function return HTTP 410 (`AI_PROVIDER_DISABLED`) and do not contact an upstream provider.
+- The J.A.R.V.I.S. sign-in is for account identity and access to an account-isolated local workspace. It is not an external AI-provider credential.
+- Guest and account workspaces use separate namespaces. An account workspace is opened only after Supabase verifies the signed-in user identity.
+- Android workspace data uses AES-GCM with a non-exportable Android Keystore key. Web/PWA workspace data uses AES-GCM with a non-extractable WebCrypto key held in IndexedDB.
+- Refresh-token persistence is encrypted on supported platforms. The app clears the active in-memory account workspace when signing out; encrypted local workspace records are not automatically erased by sign-out.
+- Android cleartext traffic and WebView debugging are disabled in the checked-in Capacitor configuration.
+- The service worker uses versioned caches, removes obsolete caches, restricts runtime caching to same-origin app resources, and excludes API routes.
+- The arithmetic utility uses a bounded expression parser rather than evaluating arbitrary JavaScript.
+- The JavaScript utility runs in a disposable Web Worker with a time limit. This is not a hardened sandbox for hostile code.
 
-## Important limitations
+## Important limitations and release blockers
 
-- Encryption at rest does not protect against malicious same-origin JavaScript, an XSS flaw, a compromised device, malware with sufficient privileges, or someone using an already-unlocked app session.
-- Android Keystore keys are non-exportable through the app API, but hardware-backed protection is device-dependent and is not asserted here.
+- Encryption at rest does not protect data from malicious same-origin JavaScript, XSS, a compromised device, malware with sufficient privileges, or someone using an already-unlocked app session.
+- Android Keystore hardware-backed protection is device-dependent and is not asserted for every device.
 - WebCrypto/IndexedDB availability and key persistence vary by browser. Clearing site data or losing the key may make encrypted data unrecoverable.
-- Workspaces are device-local; cross-device synchronization and server-side workspace backup are not implemented.
-- Signing out does not erase local workspace data. Account deletion removes the Supabase Auth account but does not automatically erase local workspace records or data held by Google and other providers.
-- The account-deletion server flow now revokes refresh-token sessions globally before deleting the Auth user. Supabase access JWTs already issued remain valid until their expiry; refresh-token revocation is not instant access-token revocation. The quota RPC's foreign key to auth.users prevents deleted-user quota consumption after deletion.
-- Gemini prompt/context is processed by Google under the API project's applicable settings. Do not submit passwords, API keys, government identifiers, or confidential records.
-- The Vercel endpoint has a daily per-user quota, but this is not a complete abuse-prevention system. Provider/project-level quotas and platform protections remain relevant.
-- The Web Worker used by any remaining developer utility is not claimed to be a hardened sandbox for arbitrary hostile code.
-- The current Android artifact is a debug APK. It is not release-signed, has not passed a physical-device acceptance test, and must not be distributed publicly.
-- CI tests and static scans are not a penetration test or proof that every UI control, backend setting, database policy, provider secret, or deployment is correct.
-- Supabase leaked-password protection was previously observed disabled and must be enabled in the Supabase Auth dashboard before release.
-- The package manifest combines Capacitor CLI 8.7.1 with Capacitor Android/Core 6.x. CI compiles, but this cross-major combination remains a compatibility review item and a release blocker until versions are aligned or officially verified.
-- The account-deletion Edge Function now pins @supabase/supabase-js to 2.121.0, and the Supabase deployment workflow pins the CLI to 2.122.1. The Deno/npm dependency graph still needs a committed lockfile for fully reproducible Edge Function bundles.
-- A generated package-lock.json was produced by CI but is not yet committed. Builds currently regenerate dependencies with npm install; reproducible npm ci builds remain a release blocker.
+- Workspaces are device-local. Cross-device synchronization and server-side workspace backup are not implemented.
+- Signing out locks and clears the active workspace from the app session, but does not erase the encrypted local workspace records. Account deletion does not automatically erase local workspace data or information retained by external providers.
+- Supabase access JWTs already issued may remain valid until expiry even after refresh-token revocation. Do not describe refresh-token revocation as instant access-token revocation.
+- User-initiated non-AI lookups send the requested search term to the selected external search provider. Other optional integrations are described in the Privacy Policy.
+- Supabase leaked-password protection was previously reported as disabled. Its current dashboard setting has not been independently verified; check it before stable release.
+- The package manifest uses Capacitor CLI 8.7.1 with Capacitor Android/Core 6.x. CI currently compiles, but this cross-major combination needs compatibility review and should be resolved or formally validated before stable release.
+- The Supabase Edge Function dependency graph still needs a committed Deno lockfile for fully reproducible function bundles.
+- The current downloadable Android package is a debug APK, not a release-signed production package. The published GitHub release is explicitly a prerelease.
+- CI tests and static scans are not a penetration test, device acceptance test, or proof that every UI control, backend setting, database policy, provider configuration, or deployment is correct.
 
 ## Reporting
 
