@@ -300,13 +300,6 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
 <!-- OPENCLAW_ARCHER_HEAD_START -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
   <style>
-    :root {
-      --openclaw-hue: 0deg;
-    }
-    body.openclaw-hue-active {
-      filter: hue-rotate(var(--openclaw-hue));
-      transition: filter 0.35s ease;
-    }
     body.power-save-mode .laser-scanner {
       animation: none !important;
       display: none !important;
@@ -406,7 +399,7 @@ body .stark-launcher:hover {
   background:linear-gradient(112deg,rgba(25,72,88,.94),rgba(19,42,56,.96)) !important;
   box-shadow:none !important;
 }
-body button:not(.openclaw-hue-btn) {
+body button {
   border-radius:5px !important;
   transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease;
 }
@@ -572,6 +565,45 @@ main .cad-frame p,main .cad-frame span,main .cad-frame label {
   main > section { gap:.85rem !important; }
   main .stark-launcher { min-height:42px; }
   main .cad-frame button { min-height:38px; }
+}
+
+/* Mark VIII navigation usability pass: compact two/three-column menu tiles. */
+@media (max-width:1279px) {
+  #primary-dock:not(.hidden) {
+    display:grid !important;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    align-items:stretch;
+    gap:.4rem !important;
+    width:100%;
+    max-height:min(48vh,390px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    padding:.55rem !important;
+    border:1px solid rgba(125,184,207,.2);
+    border-radius:7px;
+    background:rgba(7,15,24,.98);
+  }
+  #primary-dock .top-dock-tab {
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    width:100%;
+    min-width:0;
+    min-height:38px;
+    padding:.48rem .55rem !important;
+    font-size:9px !important;
+    line-height:1.2;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    text-align:left;
+  }
+}
+@media (max-width:767px) {
+  #primary-dock:not(.hidden) { grid-template-columns:repeat(2,minmax(0,1fr)); max-height:44vh; }
+  #mobile-menu-toggle { min-height:38px; text-align:center; letter-spacing:.12em; }
+}
+@media (min-width:768px) and (max-width:1279px) {
+  #primary-dock:not(.hidden) { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 </style>
 </head>
@@ -837,8 +869,8 @@ main .cad-frame p,main .cad-frame span,main .cad-frame label {
       </div>
     </div>
 
-    <!-- Center Top Search & Trapezoidal Dock Tabs (ALWAYS VISIBLE ON ALL SCREEN WIDTHS) -->
-    <button type="button" id="mobile-menu-toggle" class="xl:hidden px-3 py-2 border border-cyan-500/50 bg-slate-950 text-cyan-200 text-xs font-mono-hud" aria-controls="primary-dock" aria-expanded="false">MENU</button>
+    <!-- Compact primary navigation: responsive tile grid on phones and tablets. -->
+    <button type="button" id="mobile-menu-toggle" class="xl:hidden px-3 py-2 border border-cyan-500/50 bg-slate-950 text-cyan-200 text-xs font-mono-hud" aria-controls="primary-dock" aria-expanded="false" aria-label="Toggle system navigation">SYSTEM MENU</button>
     <nav id="primary-dock" aria-label="Primary navigation" class="hidden xl:flex w-full xl:w-auto flex-wrap items-center gap-1 font-mono-hud text-[10px] py-1">
       <button data-hub="phone" class="open-hub-tab top-dock-tab px-2.5 py-1 text-emerald-300 font-bold border border-emerald-500/40"> PHONE // CALLS</button>
       <button data-hub="enjoy" class="open-hub-tab top-dock-tab px-2.5 py-1 text-amber-300 font-bold border border-amber-500/40"> ENJOYING ZONE</button>
@@ -1210,20 +1242,29 @@ main .cad-frame p,main .cad-frame span,main .cad-frame label {
               <canvas id="openclawAudioVizCanvas" width="410" height="235" class="w-full h-full"></canvas>
             </div>
 
-            <!-- OpenClaw 6-Color HSL Hue Palette + Archer Quick Timer & Command History Strip -->
-            <div class="w-full flex flex-wrap items-center justify-between gap-1.5 px-1 pt-1 border-t border-cyan-500/15 font-mono-hud text-[9px]">
-              <div class="flex items-center space-x-1">
-                <span class="text-slate-400"> HUE:</span>
-                <button type="button" data-hue="0" class="openclaw-hue-btn w-3.5 h-3.5 rounded-sm bg-cyan-400 border border-white" title="Cyan (Default 0°)"></button>
-                <button type="button" data-hue="165" class="openclaw-hue-btn w-3.5 h-3.5 rounded-sm bg-rose-500 border border-slate-700" title="Crimson Red"></button>
-                <button type="button" data-hue="195" class="openclaw-hue-btn w-3.5 h-3.5 rounded-sm bg-amber-500 border border-slate-700" title="Stark Orange"></button>
-                <button type="button" data-hue="290" class="openclaw-hue-btn w-3.5 h-3.5 rounded-sm bg-emerald-400 border border-slate-700" title="Emerald Green"></button>
-                <button type="button" data-hue="35" class="openclaw-hue-btn w-3.5 h-3.5 rounded-sm bg-blue-500 border border-slate-700" title="Deep Cobalt Blue"></button>
-                
+            <!-- Compact System Quick Access replaces the non-functional global hue filter. -->
+            <div class="w-full space-y-1.5 px-1 pt-2 border-t border-cyan-500/15 font-mono-hud">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[9px] tracking-widest text-slate-400">SYSTEM QUICK ACCESS</span>
+                <span class="text-[8px] text-emerald-300">LOCAL MODULES</span>
               </div>
-              <div class="flex items-center space-x-1.5">
-                <button type="button" id="quick-timer-30s-btn" class="px-1.5 py-0.5 bg-amber-500/20 border border-amber-400/60 text-amber-300 hover:bg-amber-400 hover:text-black rounded-sm transition" title="Start 30s Archer HUD Countdown Timer"> +30s TIMER</button>
-                <button type="button" data-hub="openclaw" class="open-hub-tab px-1.5 py-0.5 bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 hover:bg-emerald-400 hover:text-black rounded-sm font-bold transition"> OPENCLAW HUD</button>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <button type="button" data-hub="hololab" class="open-hub-tab px-2 py-2 text-left border border-cyan-500/25 bg-slate-950/80 text-cyan-200 hover:border-cyan-300" title="Open interactive 3D Holo Lab">
+                  <span class="block text-[9px] font-bold">3D HOLO-LAB</span><span class="block text-[8px] text-slate-500">CAD VIEW</span>
+                </button>
+                <button type="button" data-hub="agents" class="open-hub-tab px-2 py-2 text-left border border-cyan-500/25 bg-slate-950/80 text-cyan-200 hover:border-cyan-300" title="Open local agent workspace">
+                  <span class="block text-[9px] font-bold">AGENT BAY</span><span class="block text-[8px] text-slate-500">WORKSPACE</span>
+                </button>
+                <button type="button" data-hub="neuralmem" class="open-hub-tab px-2 py-2 text-left border border-cyan-500/25 bg-slate-950/80 text-cyan-200 hover:border-cyan-300" title="Open encrypted local neural memory">
+                  <span class="block text-[9px] font-bold">NEURAL MEMORY</span><span class="block text-[8px] text-slate-500">LOCAL VAULT</span>
+                </button>
+                <button type="button" data-hub="appbridge" class="open-hub-tab px-2 py-2 text-left border border-cyan-500/25 bg-slate-950/80 text-cyan-200 hover:border-cyan-300" title="Open app connectors and external handoff">
+                  <span class="block text-[9px] font-bold">APP BRIDGE</span><span class="block text-[8px] text-slate-500">CONNECTORS</span>
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <button type="button" id="quick-timer-30s-btn" class="px-2 py-1 bg-amber-500/15 border border-amber-400/45 text-amber-200 hover:bg-amber-400 hover:text-black text-[9px]" title="Start a 30-second countdown">+30s TIMER</button>
+                <button type="button" data-hub="openclaw" class="open-hub-tab px-2 py-1 bg-emerald-500/15 border border-emerald-400/45 text-emerald-200 hover:bg-emerald-400 hover:text-black text-[9px] font-bold">OPENCLAW HUD</button>
               </div>
             </div>
 
