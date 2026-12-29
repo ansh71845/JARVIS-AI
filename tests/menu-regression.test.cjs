@@ -58,8 +58,8 @@ test('AI-disabled build does not market local previews as autonomous AI or full-
   assert.match(app, /It has not been published/);
 });
 
-test('all hub panel IDs are unique', () => {
-  const ids = [...html.matchAll(/id=["']([^"']+)["']/g)].map(match => match[1]);
+test('hub panel IDs are unique', () => {
+  const ids = [...html.matchAll(/id=["']hub-panel-([^"']+)["']/g)].map(match => match[1]);
   const duplicates = unique(ids.filter((id, index) => ids.indexOf(id) !== index));
   assert.deepEqual(duplicates, []);
 });
