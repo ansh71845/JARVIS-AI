@@ -58,6 +58,16 @@ test('AI-disabled build does not market local previews as autonomous AI or full-
   assert.match(app, /It has not been published/);
 });
 
+
+test('file lab describes its local inspector accurately and has no dead demo instruction', () => {
+  assert.match(html, /LOCAL DOCUMENT, CSV &amp; IMAGE INSPECTOR/);
+  assert.match(html, /No AI model is used/);
+  assert.match(html, /No file inspected yet/);
+  assert.doesNotMatch(html, /RUN DEMO SCAN|AI structural analysis|AI FILE &amp; FINANCE LAB/i);
+  assert.match(app, /source: 'LOCAL DOCUMENT INSPECTOR'/);
+  assert.doesNotMatch(app, /source: 'AI DOCUMENT SCANNER'/);
+});
+
 test('hub panel IDs are unique', () => {
   const ids = [...html.matchAll(/id=["']hub-panel-([^"']+)["']/g)].map(match => match[1]);
   const duplicates = unique(ids.filter((id, index) => ids.indexOf(id) !== index));
