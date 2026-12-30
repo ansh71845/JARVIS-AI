@@ -2612,7 +2612,7 @@
       if (lower.includes('scan file') || lower.includes('file scanner') || lower.includes('analyze document')) {
         state.isProcessing = false;
         openHubModal('filelab');
-        const reply = "Opened AI Document, CSV, and Image Scanner. Select any file or tap Run Demo Telemetry Scan.";
+        const reply = "Opened the local document, CSV, and image inspector. Select a supported file to view basic metadata and a short text preview.";
         appendMessage('J.A.R.V.I.S.', reply, { source: 'AI FILE SCANNER' });
         speakText(reply);
         return;
@@ -5946,7 +5946,7 @@
         if (!file) return;
         if (file.size > 20 * 1024 * 1024) { showToast('File exceeds the 20 MB inspection limit.', 'error'); e.target.value = ''; return; }
         playHudSound('pulse');
-        if (scanBadge) scanBadge.textContent = 'ANALYZING...';
+        if (scanBadge) scanBadge.textContent = 'INSPECTING...';
         const kb = (file.size / 1024).toFixed(1);
 
         if (file.type.startsWith('image/')) {
@@ -5985,7 +5985,7 @@
               scanOutBox.innerHTML = `<strong class="text-amber-300">DOCUMENT ANALYSIS // ${escapeHTML(file.name.toUpperCase())}:</strong><br>Lines: ${lines.length} | Words: ${wordCount} | Size: ${kb} KB<br><span class="text-cyan-200 mt-1 block">Preview: "${escapeHTML(previewSnippet)}..."</span>`;
             }
             if (scanBadge) scanBadge.textContent = 'DOC ANALYZED ';
-            appendMessage('J.A.R.V.I.S.', summary, { source: 'AI DOCUMENT SCANNER' });
+            appendMessage('J.A.R.V.I.S.', summary, { source: 'LOCAL DOCUMENT INSPECTOR' });
             speakText(summary);
           };
           reader.readAsText(file);
