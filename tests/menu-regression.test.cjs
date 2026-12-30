@@ -72,8 +72,8 @@ test('file lab describes its local inspector accurately and has no dead demo ins
 });
 
 test('unconditional direct event-listener targets exist in the HTML', () => {
-  const targets = [...app.matchAll(/getElementById\\(['"]([^'"]+)['"]\\)\\.addEventListener\\(['"]([^'"]+)['"]/g)];
-  const htmlIds = new Set([...html.matchAll(/\\bid=['"]([^'"]+)['"]/g)].map(match => match[1]));
+  const targets = [...app.matchAll(/getElementById\(['"]([^'"]+)['"]\)\.addEventListener\(['"]([^'"]+)['"]/g)];
+  const htmlIds = new Set([...html.matchAll(/\bid=['"]([^'"]+)['"]/g)].map(match => match[1]));
   const missing = targets.map(match => match[1]).filter(id => !htmlIds.has(id));
   assert.deepEqual(missing, []);
 });
