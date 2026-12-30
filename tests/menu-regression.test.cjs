@@ -91,6 +91,14 @@ test('ICS event titles are escaped and filenames are sanitized', () => {
   assert.match(app, /SUMMARY:\\$\\{icsTitle\\}/);
   assert.match(app, /a\\.download = `\\$\\{safeFilename\\}\\.ics`/);
 });
+test('camera and microphone streams are released when the app backgrounds or unloads', () => {
+  assert.match(app, /function stopMediaCaptureOnBackground\\(\\)/);
+  assert.match(app, /camStream\\.getTracks\\(\\)\\.forEach\\(track => track\\.stop\\(\\)\\)/);
+  assert.match(app, /micStream\\.getTracks\\(\\)\\.forEach\\(track => track\\.stop\\(\\)\\)/);
+  assert.match(app, /window\\.addEventListener\\('pagehide', stopMediaCaptureOnBackground\\)/);
+  assert.match(app, /if \\(document\\.hidden\\) \\{\\s*stopMediaCaptureOnBackground\\(\\)/);
+});
+
 test('hub panel IDs are unique', () => {
   const ids = [...html.matchAll(/id=["']hub-panel-([^"']+)["']/g)].map(match => match[1]);
   const duplicates = unique(ids.filter((id, index) => ids.indexOf(id) !== index));
