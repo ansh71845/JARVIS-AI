@@ -66,6 +66,9 @@ test('file lab describes its local inspector accurately and has no dead demo ins
   assert.doesNotMatch(html, /RUN DEMO SCAN|AI structural analysis|AI FILE &amp; FINANCE LAB|AI Analytics Dashboard/i);
   assert.match(app, /source: 'LOCAL DOCUMENT INSPECTOR'/);
   assert.doesNotMatch(app, /source: 'AI DOCUMENT SCANNER'/);
+  assert.match(app, /supportedTextExtensions/);
+  assert.match(app, /Unsupported file type/);
+  assert.match(app, /reader\.onerror/);
 });
 
 test('hub panel IDs are unique', () => {
