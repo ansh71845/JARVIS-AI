@@ -7435,9 +7435,48 @@
       }
     });
 
+    // Release camera and microphone resources whenever the app leaves the foreground.
+    function stopMediaCaptureOnBackground() {
+      if (camStream) {
+        camStream.getTracks().forEach(track => track.stop());
+        camStream = null;
+      }
+      camActive = false;
+      if (opticalVideo) {
+        opticalVideo.srcObject = null;
+        opticalVideo.classList.add('hidden');
+      }
+      const cameraButton = document.getElementById('start-cam-btn');
+      if (cameraButton) cameraButton.textContent = ' ENABLE LIVE CAMERA';
+      const visionCaption = document.getElementById('vision-telemetry-caption');
+      if (visionCaption && visionCaption.firstElementChild) {
+        visionCaption.firstElementChild.textContent = 'OPTICS: SYNTHETIC TACTICAL RADAR';
+      }
+      if (micStream) {
+        micStream.getTracks().forEach(track => track.stop());
+        micStream = null;
+      }
+      if (synthFftTimer) {
+        clearInterval(synthFftTimer);
+        synthFftTimer = null;
+      }
+      micFftActive = false;
+      micAnalyser = null;
+      micDataArray = null;
+      if (micSpectrumBtn) {
+        micSpectrumBtn.textContent = ' LIVE MIC FFT';
+        micSpectrumBtn.classList.remove('text-amber-400');
+      }
+      setMicVisualState('idle', 'MEDIA CAPTURE PAUSED IN BACKGROUND');
+    }
+    window.addEventListener('pagehide', stopMediaCaptureOnBackground);
+
     // Suspend expensive canvas work in background tabs and resume only active views.
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) return;
+      if (document.hidden) {
+        stopMediaCaptureOnBackground();
+        return;
+      }
       animateMasterLoop();
       renderHolo3DCad();
       renderVisionHud();
