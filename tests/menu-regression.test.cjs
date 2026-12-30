@@ -63,7 +63,7 @@ test('file lab describes its local inspector accurately and has no dead demo ins
   assert.match(html, /LOCAL DOCUMENT, CSV &amp; IMAGE INSPECTOR/);
   assert.match(html, /No AI model is used/);
   assert.match(html, /No file inspected yet/);
-  assert.doesNotMatch(html, /RUN DEMO SCAN|AI structural analysis|AI FILE &amp; FINANCE LAB/i);
+  assert.doesNotMatch(html, /RUN DEMO SCAN|AI structural analysis|AI FILE &amp; FINANCE LAB|AI Analytics Dashboard/i);
   assert.match(app, /source: 'LOCAL DOCUMENT INSPECTOR'/);
   assert.doesNotMatch(app, /source: 'AI DOCUMENT SCANNER'/);
 });
