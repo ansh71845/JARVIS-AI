@@ -71,6 +71,26 @@ test('file lab describes its local inspector accurately and has no dead demo ins
   assert.match(app, /reader\.onerror/);
 });
 
+test('unconditional direct event-listener targets exist in the HTML', () => {
+  const targets = [...app.matchAll(/getElementById\\(['"]([^'"]+)['"]\\)\\.addEventListener\\(['"]([^'"]+)['"]/g)];
+  const htmlIds = new Set([...html.matchAll(/\\bid=['"]([^'"]+)['"]/g)].map(match => match[1]));
+  const missing = targets.map(match => match[1]).filter(id => !htmlIds.has(id));
+  assert.deepEqual(missing, []);
+});
+
+test('external calendar and mail actions are staged, not falsely reported as synced', () => {
+  assert.match(app, /status: 'LOCAL STAGED'/);
+  assert.match(app, /Review and save it in Google Calendar/);
+  assert.match(app, /Review and send it in Gmail/);
+  assert.doesNotMatch(app, /Calendar Event .* Synced!/);
+});
+
+test('ICS event titles are escaped and filenames are sanitized', () => {
+  assert.match(app, /const icsTitle = title/);
+  assert.match(app, /const safeFilename = title/);
+  assert.match(app, /SUMMARY:\\$\\{icsTitle\\}/);
+  assert.match(app, /a\\.download = `\\$\\{safeFilename\\}\\.ics`/);
+});
 test('hub panel IDs are unique', () => {
   const ids = [...html.matchAll(/id=["']hub-panel-([^"']+)["']/g)].map(match => match[1]);
   const duplicates = unique(ids.filter((id, index) => ids.indexOf(id) !== index));
