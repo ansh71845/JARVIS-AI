@@ -88,7 +88,7 @@ test('external calendar and mail actions are staged, not falsely reported as syn
 test('ICS event titles are escaped and filenames are sanitized', () => {
   assert.match(app, /const icsTitle = title/);
   assert.match(app, /const safeFilename = title/);
-  assert.match(app, /SUMMARY:\\$\\{icsTitle\\}/);
+  assert.match(app, /SUMMARY:\$\{icsTitle\}/);
   assert.match(app, /a\\.download = `\\$\\{safeFilename\\}\\.ics`/);
 });
 test('camera and microphone streams are released when the app backgrounds or unloads', () => {
