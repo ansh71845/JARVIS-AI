@@ -5944,16 +5944,38 @@
       fileScannerInput.addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
-        if (file.size > 20 * 1024 * 1024) { showToast('File exceeds the 20 MB inspection limit.', 'error'); e.target.value = ''; return; }
+        if (file.size > 20 * 1024 * 1024) {
+          showToast('File exceeds the 20 MB inspection limit.', 'error');
+          if (scanBadge) scanBadge.textContent = 'FILE TOO LARGE';
+          e.target.value = '';
+          return;
+        }
+        const extension = String(file.name.split('.').pop() || '').toLowerCase();
+        const isImage = file.type.startsWith('image/') || ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(extension);
+        const supportedTextExtensions = new Set(['txt', 'csv', 'json', 'md', 'py', 'js', 'html', 'css', 'xml', 'yml', 'yaml']);
+        if (!isImage && !supportedTextExtensions.has(extension)) {
+          showToast('Unsupported file type. Choose a listed text format or a common image.', 'error');
+          if (scanBadge) scanBadge.textContent = 'UNSUPPORTED FILE';
+          e.target.value = '';
+          return;
+        }
         playHudSound('pulse');
         if (scanBadge) scanBadge.textContent = 'INSPECTING...';
         const kb = (file.size / 1024).toFixed(1);
 
-        if (file.type.startsWith('image/')) {
+        if (isImage) {
           const reader = new FileReader();
+          reader.onerror = () => {
+            if (scanBadge) scanBadge.textContent = 'READ ERROR';
+            showToast('Image file could not be read. Try another image.', 'error');
+          };
           reader.onload = (ev) => {
             const dataUrl = ev.target.result;
             const img = new Image();
+            img.onerror = () => {
+              if (scanBadge) scanBadge.textContent = 'INVALID IMAGE';
+              showToast('The selected file is not a readable image.', 'error');
+            };
             img.onload = () => {
               if (imgWrap && imgThumb && imgMeta) {
                 imgThumb.src = dataUrl;
@@ -5974,6 +5996,10 @@
         } else {
           if (imgWrap) { imgWrap.classList.add('hidden'); imgWrap.classList.remove('flex'); }
           const reader = new FileReader();
+          reader.onerror = () => {
+            if (scanBadge) scanBadge.textContent = 'READ ERROR';
+            showToast('Text file could not be read. Try another file.', 'error');
+          };
           reader.onload = (ev) => {
             const text = String(ev.target.result || '');
             const lines = text.split(/\r?\n/).filter(Boolean);
