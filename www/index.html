@@ -703,7 +703,239 @@ body button:active { transform:translateY(1px) !important; filter:brightness(1.0
   *,*::before,*::after { animation:none !important; transition:none !important; }
 }
 </style>
-\n</head>
+\n<!-- JARVIS MOTION SYSTEM: restrained ambient depth, responsive launcher grid, and contextual feedback. -->
+
+<!-- JARVIS MOTION SYSTEM: restrained ambient depth, responsive launcher grid, and contextual feedback. -->
+<style>
+/* Mark VIII Motion System: animated depth without adding visual noise. */
+:root {
+  --jarvis-motion-fast: 160ms;
+  --jarvis-motion-ui: 240ms;
+  --jarvis-motion-enter: 520ms;
+  --jarvis-brass: #c4a477;
+  --jarvis-steel: #aebbc4;
+  --jarvis-motion-curve: cubic-bezier(.2,.75,.25,1);
+}
+body::before {
+  content:"";
+  position:fixed;
+  inset:-18%;
+  z-index:0;
+  pointer-events:none;
+  opacity:.42;
+  background:
+    radial-gradient(ellipse at 22% 28%,rgba(196,164,119,.095),transparent 32%),
+    radial-gradient(ellipse at 78% 62%,rgba(126,157,174,.085),transparent 36%),
+    radial-gradient(ellipse at 52% 100%,rgba(196,164,119,.045),transparent 34%);
+  background-size:140% 140%;
+  animation:jarvis-atmosphere 26s ease-in-out infinite alternate;
+  transform:translateZ(0);
+}
+#bgMotionCanvas {
+  opacity:.14 !important;
+  filter:saturate(.55) sepia(.18);
+}
+main { position:relative; z-index:10; }
+main > section > .cad-frame {
+  animation:jarvis-panel-arrive var(--jarvis-motion-enter) var(--jarvis-motion-curve) both;
+}
+main > section:nth-child(1) > .cad-frame:nth-child(1) { animation-delay:40ms; }
+main > section:nth-child(1) > .cad-frame:nth-child(2) { animation-delay:100ms; }
+main > section:nth-child(1) > .cad-frame:nth-child(3) { animation-delay:160ms; }
+main > section:nth-child(2) > .cad-frame:first-child {
+  animation-delay:80ms;
+  border-color:rgba(196,164,119,.28) !important;
+  box-shadow:0 18px 44px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.035) !important;
+}
+main > section:nth-child(2) > .cad-frame:not(:first-child) { animation-delay:150ms; }
+main > section:nth-child(3) > .cad-frame { animation-delay:130ms; }
+body .cad-frame {
+  transition:border-color var(--jarvis-motion-ui) ease,background-color var(--jarvis-motion-ui) ease,box-shadow var(--jarvis-motion-ui) ease,transform var(--jarvis-motion-ui) var(--jarvis-motion-curve);
+}
+@media (hover:hover) and (pointer:fine) {
+  body .cad-frame:hover {
+    border-color:rgba(196,164,119,.34) !important;
+  }
+  body .stark-launcher:hover {
+    transform:translateX(2px) !important;
+    border-left-color:var(--jarvis-brass) !important;
+    background:linear-gradient(105deg,rgba(196,164,119,.11),rgba(21,30,39,.98)) !important;
+  }
+  body button:not(:disabled):hover {
+    border-color:rgba(196,164,119,.48);
+  }
+}
+body button:not(:disabled) {
+  transition:transform var(--jarvis-motion-fast) var(--jarvis-motion-curve),background-color var(--jarvis-motion-fast) ease,border-color var(--jarvis-motion-fast) ease,color var(--jarvis-motion-fast) ease,filter var(--jarvis-motion-fast) ease !important;
+}
+body button:not(:disabled):active {
+  transform:translateY(1px) scale(.985) !important;
+}
+#coreSceneStage {
+  isolation:isolate;
+  border-color:rgba(196,164,119,.3) !important;
+  box-shadow:0 0 0 1px rgba(255,255,255,.018),0 18px 48px rgba(0,0,0,.34),inset 0 0 55px rgba(196,164,119,.035) !important;
+  transition:border-color 220ms ease,box-shadow 260ms ease;
+}
+#coreSceneStage::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:2;
+  pointer-events:none;
+  opacity:.32;
+  background:
+    linear-gradient(rgba(196,164,119,.055) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(196,164,119,.045) 1px,transparent 1px),
+    radial-gradient(ellipse at 50% 42%,transparent 38%,rgba(0,0,0,.28) 100%);
+  background-size:44px 44px,44px 44px,100% 100%;
+}
+#coreSceneStage::after {
+  content:"";
+  position:absolute;
+  left:4%;
+  right:4%;
+  top:0;
+  height:1px;
+  z-index:3;
+  pointer-events:none;
+  opacity:.75;
+  background:linear-gradient(90deg,transparent,rgba(196,164,119,.8),rgba(230,236,239,.65),transparent);
+  animation:jarvis-core-scan 7.5s ease-in-out infinite;
+}
+#coreCanvas,#coreSceneCanvas {
+  filter:drop-shadow(0 10px 20px rgba(0,0,0,.18));
+}
+#command-form {
+  position:relative;
+  border-color:rgba(196,164,119,.4) !important;
+  box-shadow:0 0 0 1px rgba(196,164,119,.045),0 8px 28px rgba(0,0,0,.22) !important;
+  transition:border-color 180ms ease,box-shadow 220ms ease,background-color 180ms ease;
+}
+#command-form:focus-within {
+  border-color:rgba(220,190,145,.82) !important;
+  box-shadow:0 0 0 3px rgba(196,164,119,.09),0 12px 34px rgba(0,0,0,.3) !important;
+}
+#command-input { font-size:14px !important; }
+#command-form button[type="submit"] {
+  background:linear-gradient(135deg,#d2b58b,#a98a60) !important;
+  color:#111820 !important;
+  border:1px solid rgba(245,222,188,.42) !important;
+  letter-spacing:.08em;
+}
+#command-form button[type="submit"]:hover {
+  filter:brightness(1.08);
+  box-shadow:0 5px 18px rgba(196,164,119,.18);
+}
+#messages-container {
+  scroll-behavior:smooth;
+  scrollbar-gutter:stable;
+}
+#messages-container > div {
+  animation:jarvis-message-in 260ms var(--jarvis-motion-curve) both;
+}
+#messages-container > div > div:last-child {
+  line-height:1.55;
+}
+#primary-dock:not(.hidden) {
+  transform-origin:top center;
+  animation:jarvis-dock-in 220ms var(--jarvis-motion-curve) both;
+}
+#mobile-menu-toggle {
+  border-color:rgba(196,164,119,.36) !important;
+  color:#e7e9e8 !important;
+  background:linear-gradient(105deg,#1a252e,#121b23) !important;
+}
+#app-hub-modal:not(.hidden) {
+  animation:jarvis-modal-backdrop 180ms ease-out both;
+}
+#app-hub-modal:not(.hidden) > .cad-frame {
+  animation:jarvis-modal-in 260ms var(--jarvis-motion-curve) both;
+}
+#toast:not(.hidden) {
+  animation:jarvis-toast-in 220ms var(--jarvis-motion-curve) both;
+}
+#mic-live-dot {
+  transition:background-color 180ms ease,box-shadow 180ms ease;
+}
+#mic-live-dot.bg-rose-500,#mic-live-dot.bg-emerald-400 {
+  box-shadow:0 0 0 4px rgba(196,164,119,.09),0 0 12px rgba(196,164,119,.32);
+}
+@media (max-width:1023px) {
+  main > section:first-child > .cad-frame:nth-child(2) > .grid.grid-cols-12 > div:first-child {
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-content:start;
+    gap:.45rem !important;
+  }
+  main > section:first-child > .cad-frame:nth-child(2) > .grid.grid-cols-12 > div:first-child > div:first-child {
+    grid-column:1 / -1;
+  }
+  main > section:first-child > .cad-frame:nth-child(2) > .grid.grid-cols-12 > div:first-child .stark-launcher {
+    min-width:0;
+    min-height:42px;
+    padding:.55rem .65rem !important;
+  }
+  main > section:first-child > .cad-frame:nth-child(2) > .grid.grid-cols-12 > div:first-child .stark-launcher span {
+    overflow-wrap:anywhere;
+  }
+  #messages-container { max-height:46vh !important; }
+}
+@media (max-width:767px) {
+  body::before { opacity:.25; animation-duration:34s; }
+  #bgMotionCanvas { opacity:.085 !important; }
+  main > section > .cad-frame { animation-duration:380ms; }
+  #coreSceneStage::before { background-size:56px 56px,56px 56px,100% 100%; opacity:.22; }
+  #coreSceneStage::after { animation-duration:10s; }
+  #command-input { min-height:46px !important; font-size:16px !important; }
+  #command-form button { min-height:44px; }
+  #messages-container { max-height:40vh !important; }
+}
+@keyframes jarvis-atmosphere {
+  0% { background-position:0% 0%; transform:translate3d(-1%,0,0) scale(1); }
+  100% { background-position:100% 100%; transform:translate3d(1%,1%,0) scale(1.035); }
+}
+@keyframes jarvis-panel-arrive {
+  from { opacity:0; transform:translate3d(0,12px,0); }
+  to { opacity:1; transform:translate3d(0,0,0); }
+}
+@keyframes jarvis-core-scan {
+  0%,100% { transform:translateY(0); opacity:0; }
+  12% { opacity:.8; }
+  82% { opacity:.55; }
+  94% { transform:translateY(305px); opacity:0; }
+}
+@keyframes jarvis-message-in {
+  from { opacity:0; transform:translate3d(0,7px,0); }
+  to { opacity:1; transform:translate3d(0,0,0); }
+}
+@keyframes jarvis-dock-in {
+  from { opacity:0; transform:translateY(-5px) scale(.99); }
+  to { opacity:1; transform:translateY(0) scale(1); }
+}
+@keyframes jarvis-modal-backdrop { from { opacity:0; } to { opacity:1; } }
+@keyframes jarvis-modal-in {
+  from { opacity:0; transform:translateY(9px) scale(.99); }
+  to { opacity:1; transform:translateY(0) scale(1); }
+}
+@keyframes jarvis-toast-in {
+  from { opacity:0; transform:translateY(7px); }
+  to { opacity:1; transform:translateY(0); }
+}
+@media (prefers-reduced-motion:reduce) {
+  body::before { animation:none !important; }
+  main > section > .cad-frame,
+  #coreSceneStage::after,
+  #messages-container > div,
+  #primary-dock:not(.hidden),
+  #app-hub-modal:not(.hidden),
+  #app-hub-modal:not(.hidden) > .cad-frame,
+  #toast:not(.hidden) { animation:none !important; }
+  body .cad-frame,body button,#command-form,#coreSceneStage { transition:none !important; }
+  #messages-container { scroll-behavior:auto; }
+}
+</style>
+</head>
 <body class="min-h-screen flex flex-col selection:bg-cyan-400 selection:text-black relative">
   <!-- FULL-SCREEN INTERACTIVE HOLOGRAPHIC PARTICLE MATRIX & SHOCKWAVE BACKGROUND CANVAS -->
   <canvas id="bgMotionCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
