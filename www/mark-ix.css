@@ -371,3 +371,35 @@ html:not(.mk9-ready) body>main{visibility:hidden}
 @media(prefers-reduced-motion:reduce){
   #mk9-dashboard-grid>section,#mk9-dashboard-grid>section .cad-frame,#coreSceneStage #coreSceneCanvas,#coreSceneStage #coreCanvas{transition:none!important}
 }
+
+/* Override the legacy .cad-frame theme injected at runtime. */
+body>header.cad-frame{background:rgba(250,253,254,.96)!important;color:var(--m9-ink)!important;border:0!important;border-bottom:1px solid rgba(190,212,222,.9)!important;border-radius:0!important;clip-path:none!important}
+body>header.cad-frame::before,body>header.cad-frame::after{display:none!important}
+body>header.cad-frame button.cad-frame{background:#f7fbfc!important;color:var(--m9-ink-2)!important;border:1px solid var(--m9-line-strong)!important;box-shadow:none!important}
+body>header.cad-frame button.cad-frame:hover{background:#e5f8fb!important;border-color:#80cbd8!important}
+@media(max-width:920px){
+ body>header.cad-frame{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center!important;gap:8px!important;padding:9px 12px!important;min-height:0!important;flex-wrap:initial!important}
+ body>header.cad-frame>div:first-child{grid-column:1/-1;display:grid!important;grid-template-columns:36px minmax(0,1fr) 132px;align-items:center!important;gap:8px!important;width:100%;min-width:0}
+ body>header.cad-frame>div:first-child>a[aria-label="JARVIS home"]{width:36px!important;height:36px!important}
+ body>header.cad-frame>div:first-child>div:nth-child(2){min-width:0;padding-right:6px!important;border-right:1px solid var(--m9-line)!important}
+ body>header.cad-frame>div:first-child>div:nth-child(2)>div:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:3px!important}
+ body>header.cad-frame>div:first-child>div:nth-child(2)>div:first-child>span:first-child{font-size:9px!important;letter-spacing:.04em!important;white-space:nowrap}
+ body>header.cad-frame>div:first-child>div:nth-child(2)>div:first-child>span:nth-child(2){font-size:7px!important}
+ body>header.cad-frame>div:first-child>div:nth-child(2)>div:last-child{display:flex;flex-wrap:wrap!important;gap:3px 7px!important;font-size:7px!important}
+ body>header.cad-frame>div:first-child>div:nth-child(3){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch!important;gap:4px!important;min-width:0}
+ body>header.cad-frame>div:first-child>div:nth-child(3)>button{min-width:0!important;min-height:28px!important;padding:5px 3px!important;font-size:7px!important;line-height:1!important;letter-spacing:0!important;white-space:nowrap!important;text-align:center!important}
+ body>header.cad-frame #mobile-menu-toggle{grid-column:1/-1;display:inline-flex!important;justify-self:start!important;width:auto!important;min-height:30px!important;padding:6px 10px!important;white-space:nowrap!important}
+ body>header.cad-frame #primary-dock{display:none!important}
+ body>header.cad-frame>div:last-child{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px!important;width:100%;min-width:0;margin:0!important}
+ body>header.cad-frame>div:last-child>button{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:32px!important;padding:5px 3px!important;font-size:7px!important;line-height:1.1!important;letter-spacing:0!important;white-space:nowrap!important}
+ body>header.cad-frame>div:last-child>div{display:none!important}
+}
+@media(max-width:420px){
+ body>header.cad-frame{padding:8px!important}
+ body>header.cad-frame>div:first-child{grid-template-columns:32px minmax(0,1fr) 116px;gap:6px!important}
+ body>header.cad-frame>div:first-child>a[aria-label="JARVIS home"]{width:32px!important;height:32px!important}
+ body>header.cad-frame>div:first-child>div:nth-child(2)>div:last-child{font-size:6px!important}
+ body>header.cad-frame>div:first-child>div:nth-child(3)>button{font-size:6.5px!important}
+ body>header.cad-frame>div:last-child>button{font-size:6.5px!important}
+}
+@media(max-width:620px){#mk9-command-content #command-form>span:first-child{display:none!important}}

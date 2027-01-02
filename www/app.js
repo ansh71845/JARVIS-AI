@@ -4546,6 +4546,8 @@
           const wikiUrl = `https://en.m.wikipedia.org/wiki/${encodeURIComponent(optionalQuery.replace(/\s+/g, '_'))}`;
           if (urlInput) urlInput.value = wikiUrl;
           if (iframe) iframe.src = wikiUrl;
+        } else if (iframe && urlInput && iframe.getAttribute('src') === 'about:blank') {
+          iframe.src = urlInput.value.trim();
         }
         showToast('Opened Chrome Embedded Browser inside JARVIS OS');
       } else if (appName === 'spotify') {
@@ -5405,10 +5407,12 @@
         if (subEl) subEl.textContent = 'DIRECT WEB VIEWPORT ACTIVE';
         const urlInp = document.getElementById('chrome-direct-url');
         const iframe = document.getElementById('chrome-direct-iframe');
-        if (payload?.query && urlInp && iframe) {
-          const wiki = `https://en.m.wikipedia.org/wiki/${encodeURIComponent(payload.query.replace(/\s+/g, '_'))}`;
-          urlInp.value = wiki;
-          iframe.src = wiki;
+        if (urlInp && iframe) {
+          if (payload?.query) {
+            const wiki = `https://en.m.wikipedia.org/wiki/${encodeURIComponent(payload.query.replace(/\s+/g, '_'))}`;
+            urlInp.value = wiki;
+          }
+          if (iframe.getAttribute('src') === 'about:blank') iframe.src = urlInp.value.trim();
         }
       }
 
@@ -5645,7 +5649,7 @@
       portfolio: `<!DOCTYPE html>
 <html>
 <head>
-  <script src="https://cdn.tailwindcss.com"><\/script>
+  <link rel="stylesheet" href="./tailwind.generated.css">
 </head>
 <body class="bg-slate-950 text-cyan-100 font-sans p-6">
   <div class="max-w-xl mx-auto border border-cyan-500/40 rounded-xl p-6 bg-slate-900/90 shadow-lg">
@@ -5664,7 +5668,7 @@
       dashboard: `<!DOCTYPE html>
 <html>
 <head>
-  <script src="https://cdn.tailwindcss.com"><\/script>
+  <link rel="stylesheet" href="./tailwind.generated.css">
 </head>
 <body class="bg-[#050811] text-white font-mono p-5">
   <h2 class="text-sm font-bold text-cyan-400 border-b border-cyan-500/30 pb-2"> DASHBOARD PREVIEW</h2>
@@ -5683,7 +5687,7 @@
       calculator: `<!DOCTYPE html>
 <html>
 <head>
-  <script src="https://cdn.tailwindcss.com"><\/script>
+  <link rel="stylesheet" href="./tailwind.generated.css">
 </head>
 <body class="bg-slate-950 text-cyan-200 font-mono p-4 flex justify-center">
   <div class="w-64 p-4 bg-slate-900 border border-cyan-400/50 rounded-xl space-y-2">
@@ -5738,7 +5742,7 @@
       const customHtml = `<!DOCTYPE html>
 <html>
 <head>
-  <script src="https://cdn.tailwindcss.com"><\/script>
+  <link rel="stylesheet" href="./tailwind.generated.css">
 </head>
 <body class="bg-[#04070f] text-cyan-100 font-sans p-6">
   <div class="max-w-xl mx-auto border border-cyan-400/50 rounded-xl p-5 bg-slate-900/90 space-y-3 shadow-xl">
@@ -6505,14 +6509,6 @@
       copyUrlBtn.onclick = (e) => {
         e.stopPropagation();
         realCopyTextToClipboard(lastDispatchedWebUrl, 'EXTERNAL APP URL');
-      };
-    }
-
-    if (copyFullHtmlBtn) {
-      copyFullHtmlBtn.onclick = (e) => {
-        e.stopPropagation();
-        const fullHtml = buildPrivacySafeStandaloneHtml();
-        realCopyTextToClipboard(fullHtml, 'FULL JARVIS HTML SOURCE CODE');
       };
     }
 

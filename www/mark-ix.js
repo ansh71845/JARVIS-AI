@@ -115,7 +115,7 @@
     dashboardLabel.innerHTML = '<strong>LIVE SYSTEM OVERVIEW</strong><span>INTERACTIVE MODULES / LOCAL TELEMETRY</span>';
     const dashboard = document.createElement('div');
     dashboard.id = 'mk9-dashboard-grid';
-    const sections = Array.from(main.children).filter(node => node.tagName === 'SECTION');
+    const sections = Array.from(main.children).filter(node => node.tagName === 'SECTION' && node !== commandStation);
     main.insertBefore(dashboardLabel, sections[0] || null);
     main.appendChild(dashboard);
     sections.forEach(section => dashboard.appendChild(section));
