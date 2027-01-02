@@ -583,10 +583,10 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
 
       <!-- Top-Left Power Strip (Exact Reference Match: SHUTDOWN / RESTART / RESET) -->
       <div class="flex flex-wrap items-center gap-1 font-mono-hud text-[10px]">
-        <button type="button" id="lock-os-btn" class="px-2 py-0.5 bg-cyan-950/90 border border-cyan-400/60 hover:bg-cyan-400 hover:text-black text-cyan-200 transition font-bold" title="Open the visual lock demo"> LOCK</button>
+        <button type="button" id="lock-os-btn" class="px-2 py-0.5 bg-cyan-950/90 border border-cyan-400/60 hover:bg-cyan-400 hover:text-black text-cyan-200 transition font-bold" title="Visual animation only; it does not authenticate identity or lock the workspace"> VISUAL LOCK DEMO</button>
         <button type="button" id="power-off-btn" class="px-2 py-0.5 bg-rose-950/80 border border-rose-500/50 hover:bg-rose-600 text-rose-200 hover:text-white transition font-bold" title="Hide the J.A.R.V.I.S. interface; does not power off the phone"> POWER OFF HUD</button>
-        <button type="button" id="sys-reboot-btn" class="px-2 py-0.5 bg-slate-900/90 border border-cyan-500/30 hover:border-amber-400 text-amber-300 transition font-bold" title="Reboot System">RESTART HUD</button>
-        <button type="button" id="clear-feed-btn" class="px-2 py-0.5 bg-slate-900/90 border border-cyan-500/30 hover:border-rose-500 text-slate-300 hover:text-rose-400 transition">RESET</button>
+        <button type="button" id="sys-reboot-btn" class="px-2 py-0.5 bg-slate-900/90 border border-cyan-500/30 hover:border-amber-400 text-amber-300 transition font-bold" title="Restarts the JARVIS interface only; it does not reboot Android">RESTART HUD</button>
+        <button type="button" id="clear-feed-btn" class="px-2 py-0.5 bg-slate-900/90 border border-cyan-500/30 hover:border-rose-500 text-slate-300 hover:text-rose-400 transition" title="Clears the visible command log only. Saved calendar, tasks and notes remain.">CLEAR FEED</button>
       </div>
     </div>
 
@@ -739,15 +739,15 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
             </button>
             <button data-inapp="whatsapp" class="inapp-quick-launch w-full stark-launcher px-2 py-1 text-left flex items-center justify-between">
               <span class="text-emerald-300 font-bold">▸  WhatsApp OS</span>
-              <span class="text-[9px] text-cyan-300">IN-APP</span>
+              <span class="text-[9px] text-cyan-300">OPEN EXTERNAL</span>
             </button>
             <button data-inapp="youtube" class="inapp-quick-launch w-full stark-launcher px-2 py-1 text-left flex items-center justify-between">
               <span class="text-rose-300 font-bold">▸ ▶ YouTube Deck</span>
-              <span class="text-[9px] text-cyan-300">IN-APP</span>
+              <span class="text-[9px] text-cyan-300">OPEN EXTERNAL</span>
             </button>
             <button data-inapp="chrome" class="inapp-quick-launch w-full stark-launcher px-2 py-1 text-left flex items-center justify-between">
               <span class="text-cyan-300 font-bold">▸  Chrome Browser</span>
-              <span class="text-[9px] text-cyan-300">IN-APP</span>
+              <span class="text-[9px] text-cyan-300">OPEN EXTERNAL</span>
             </button>
             <button id="quick-vision-btn" class="w-full stark-launcher px-2 py-1 text-left flex items-center justify-between">
               <span class="text-rose-300 font-bold">▸  OPTICAL VISION HUD</span>
@@ -1088,8 +1088,8 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
           <button class="preset-btn px-2 py-0.5 bg-cyan-950/60 hover:bg-cyan-900/70 border border-cyan-500/30 text-cyan-200 transition">"Summarize unread emails"</button>
           <button class="preset-btn px-2 py-0.5 bg-cyan-950/60 hover:bg-cyan-900/70 border border-cyan-500/30 text-cyan-200 transition">"Add task: Review AI pipeline"</button>
           <button id="proto-morning-btn" class="px-2 py-0.5 bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-500/40 text-emerald-300 transition"> PROTOCOL: MORNING BRIEF</button>
-          <button id="proto-houseparty-btn" class="px-2 py-0.5 bg-amber-950/60 hover:bg-amber-900/70 border border-amber-500/40 text-amber-300 transition"> PROTOCOL: HOUSE PARTY</button>
-          <button id="proto-lockdown-btn" class="px-2 py-0.5 bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/40 text-rose-300 transition"> PROTOCOL: LOCKDOWN</button>
+          <button id="proto-houseparty-btn" class="px-2 py-0.5 bg-amber-950/60 hover:bg-amber-900/70 border border-amber-500/40 text-amber-300 transition"> VISUAL PARTY DEMO</button>
+          <button id="proto-lockdown-btn" class="px-2 py-0.5 bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/40 text-rose-300 transition"> LOCAL PRIVACY MODE</button>
         </div>
 
 
@@ -1289,12 +1289,12 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
               <div class="text-[10px] text-slate-400">Reads dated local events, open tasks, and weather only when a location is configured. No schedule data is uploaded.</div>
             </button>
             <button id="modal-proto-houseparty" class="p-2.5 bg-slate-950 border border-amber-500/40 hover:border-amber-400 text-left space-y-1 transition">
-              <div class="text-amber-400 font-bold"> HOUSE PARTY PROTOCOL</div>
-              <div class="text-[10px] text-slate-400">Overclocks Turbine &amp; Arc Reactor to 300%, deploys Mark I–VII units, and shifts HUD to Stealth Gold.</div>
+              <div class="text-amber-400 font-bold"> HOUSE PARTY VISUAL DEMO</div>
+              <div class="text-[10px] text-slate-400">Changes the local HUD theme and visual effects only. No hardware, robot, or external system is controlled.</div>
             </button>
             <button id="modal-proto-lockdown" class="p-2.5 bg-slate-950 border border-rose-500/40 hover:border-rose-400 text-left space-y-1 transition">
-              <div class="text-rose-400 font-bold"> S.H.I.E.L.D. LOCKDOWN</div>
-              <div class="text-[10px] text-slate-400">Masks host IP, clears ephemeral AI conversation context, shifts the HUD theme, and seals the vault.</div>
+              <div class="text-rose-400 font-bold"> LOCAL PRIVACY MODE</div>
+              <div class="text-[10px] text-slate-400">Masks the visible conversation and changes the HUD theme. It does not mask your IP, create a firewall, or lock Android.</div>
             </button>
           </div>
         </div>
@@ -1783,7 +1783,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
             </button>
           </div>
 
-          <!-- AI Prompt Generator Bar -->
+          <!-- Local Template Prompt Bar -->
           <form id="ai-webdev-form" class="flex flex-wrap sm:flex-nowrap gap-2">
             <input type="text" id="ai-webdev-prompt" placeholder="Describe a starter site (portfolio, dashboard, calculator...)" class="flex-1 px-3 py-2 bg-slate-950 border border-cyan-500/50 text-cyan-100 text-xs focus:outline-none rounded">
             <button type="submit" class="px-4 py-2 bg-cyan-400 hover:bg-amber-400 text-black font-display-hud font-bold text-xs rounded uppercase shrink-0">
@@ -2032,8 +2032,8 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
         <div class="p-3.5 bg-black/90 border border-emerald-400/50 rounded-lg space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/30 pb-2">
             <div>
-              <div class="font-display-hud text-sm text-emerald-300 font-bold tracking-wider"> OPENCLAW HUD v1.0.3 + ARCHER VOICE OS INTEGRATION</div>
-              <div class="text-[10px] text-slate-400">Integrated directly from <code class="text-cyan-300">jincocodev/openclaw-jarvis-ui</code> &amp; <code class="text-amber-300">abdulbasit-25/Jarvis-using-HTML-CSS-and-JS</code></div>
+              <div class="font-display-hud text-sm text-emerald-300 font-bold tracking-wider"> OPENCLAW-STYLE HUD + ARCHER LOCAL TOOLS</div>
+              <div class="text-[10px] text-slate-400">Local interface inspired by the referenced projects. No live OpenClaw server, remote agent runtime, or background scheduler is connected. Memory is session-only and cron entries require manual runs.</div>
             </div>
             <div class="flex items-center space-x-2">
               <button type="button" id="modal-switch-orb-btn" class="px-2.5 py-1 bg-cyan-400 hover:bg-amber-400 text-black font-display-hud font-bold text-[10px] rounded"> ACTIVATE 3D ORB ON HUD</button>

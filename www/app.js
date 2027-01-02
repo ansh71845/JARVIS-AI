@@ -2685,7 +2685,7 @@
         return;
       }
 
-      // 1A. Autonomous AI Web Development Studio Commands ("build a website...", "create a web app...", "web dev")
+      // 1A. Local Website Template Studio Commands ("build a website...", "create a web app...", "web dev")
       if (lower.includes('build a website') || lower.includes('create a website') || lower.includes('build a web') || lower.includes('web dev') || lower.includes('generate website')) {
         state.isProcessing = false;
         openHubModal('webdev');
@@ -2693,8 +2693,8 @@
         if (typeof createWebsiteTemplatePreview === 'function') {
           createWebsiteTemplatePreview(promptTopic);
         }
-        const reply = `Opening Autonomous AI Web Development Studio and generating a live interactive website for: ${promptTopic}.`;
-        appendMessage('J.A.R.V.I.S.', reply, { source: 'AI WEB DEV STUDIO' });
+        const reply = 'Opening the local website template studio and preparing a starter preview for: ' + promptTopic + '. No AI service was called and nothing was deployed.';
+        appendMessage('J.A.R.V.I.S.', reply, { source: 'LOCAL WEBSITE TEMPLATE STUDIO' });
         speakText(reply);
         return;
       }
