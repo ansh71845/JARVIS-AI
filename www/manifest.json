@@ -13,8 +13,8 @@
     "fullscreen"
   ],
   "orientation": "any",
-  "background_color": "#edf4f7",
-  "theme_color": "#edf4f7",
+  "background_color": "#0a1b29",
+  "theme_color": "#0a1b29",
   "prefer_related_applications": false,
   "categories": [
     "productivity",

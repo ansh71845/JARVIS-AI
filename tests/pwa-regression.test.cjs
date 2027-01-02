@@ -101,7 +101,7 @@ test('service worker is registered and caches every local deferred script', () =
     assert.ok(fs.existsSync(path.join(www, normalized)), 'script must exist: ' + src);
   }
 
-  assert.match(worker, /const CACHE_NAME = 'jarvis-mark9-aurora-v5'/);
+  assert.match(worker, /const CACHE_NAME = 'jarvis-mark9-aurora-v6'/);
   assert.match(worker, /'\.\/mark-ix\.css'/);
   assert.match(worker, /'\.\/mark-ix\.js'/);
   assert.match(worker, /cache\.addAll\(APP_SHELL\)/);
@@ -116,8 +116,8 @@ test('service worker is registered and caches every local deferred script', () =
 test('PWA manifest and Mark IX mobile visual assets are available offline', () => {
   const manifest = JSON.parse(read('www/manifest.json'));
   assert.equal(manifest.screenshots, undefined, 'do not advertise an outdated Mark VIII screenshot');
-  assert.equal(manifest.theme_color, '#edf4f7');
-  assert.equal(manifest.background_color, '#edf4f7');
+  assert.equal(manifest.theme_color, '#0a1b29');
+  assert.equal(manifest.background_color, '#0a1b29');
 
   const html = read('www/index.html');
   const css = read('www/mark-ix.css');
@@ -131,7 +131,7 @@ test('PWA manifest and Mark IX mobile visual assets are available offline', () =
   assert.match(html, /aria-expanded="false"/);
 
   const worker = read('www/sw.js');
-  assert.ok(worker.includes('jarvis-mark9-aurora-v5'));
+  assert.ok(worker.includes('jarvis-mark9-aurora-v6'));
   assert.ok(worker.includes("'./mark-ix.css'"));
   assert.ok(worker.includes("'./mark-ix.js'"));
   assert.ok(worker.includes('./safe-math.js'));

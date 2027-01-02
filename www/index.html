@@ -306,7 +306,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
   </style>
 <!-- OPENCLAW_ARCHER_HEAD_END -->
 <!-- CAPACITOR_PWA_HEAD_START -->
-  <meta name="theme-color" content="#edf4f7">
+  <meta name="theme-color" content="#0a1b29">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -514,7 +514,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
 
       <!-- Animated Retinal / Fingerprint Biometric Scanner Canvas -->
       <div class="flex flex-col items-center">
-        <canvas id="biometricCanvas" width="180" height="180" class="w-40 h-40 cursor-pointer" title="Tap Scanner to Run Biometric Retinal & Voice Verification"></canvas>
+        <canvas id="biometricCanvas" width="180" height="180" class="w-40 h-40 cursor-pointer" title="Visual scan animation only. Does not read biometrics or verify identity."></canvas>
         <div id="bio-scan-readout" class="text-xs text-cyan-300 mt-2">
           Demo only: this visual lock does not verify identity. No PIN or biometric authentication is configured.
         </div>
@@ -611,7 +611,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
       <button data-hub="openclaw" class="open-hub-tab top-dock-tab px-2.5 py-1 text-emerald-300 font-bold border border-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.3)]"> OPENCLAW + ARCHER</button>
       <button id="mic-spectrum-btn" class="top-dock-tab px-2.5 py-1 text-emerald-300 font-semibold" title="Bind Real Microphone Audio FFT Spectrum to HUD"> LIVE MIC FFT</button>
       <button data-hub="mobileapp" class="open-hub-tab top-dock-tab px-2.5 py-1 bg-cyan-500/20 border border-cyan-400 text-cyan-200 font-bold shadow-[0_0_12px_rgba(0,229,255,0.35)]" title="Install as Android App (PWA WebAPK or Capacitor APK)"> INSTALL PHONE APP</button>
-      <button id="download-app-btn" class="top-dock-tab px-2.5 py-1 text-amber-400 font-bold" title="Download Standalone Single-File HTML App">⬇ INSTALL .HTML</button>
+      <button id="download-app-btn" class="top-dock-tab px-2.5 py-1 text-amber-400 font-bold" title="Download Standalone Single-File HTML App">⬇ EXPORT HTML</button>
       <button id="open-vault-btn" class="top-dock-tab px-2.5 py-1 text-amber-300 font-semibold flex items-center space-x-1">
         <span></span>
         <span id="vault-status-label">AI: LOCAL MODE</span>
@@ -703,7 +703,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
             </div>
             <div class="stark-launcher px-2 py-1 flex items-center justify-between">
               <span class="text-cyan-200 font-semibold">Comms Mail</span>
-              <button id="quick-mail-btn" class="text-[9px] text-amber-400 hover:text-cyan-300">Check</button>
+              <button id="quick-mail-btn" class="text-[9px] text-amber-400 hover:text-cyan-300">Drafts</button>
             </div>
             <div class="stark-launcher px-2 py-1 flex items-center justify-between">
               <span class="text-cyan-200 font-semibold">Directives</span>
@@ -715,7 +715,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
             </button>
             <button id="quick-world-btn" class="w-full stark-launcher px-2 py-1 text-left flex items-center justify-between">
               <span class="text-cyan-200 font-semibold">▸ WORLD KNOWLEDGE STREAM</span>
-              <span class="text-[9px] text-emerald-400">LIVE API</span>
+              <span class="text-[9px] text-emerald-400">PUBLIC SEARCH</span>
             </button>
             <button id="quick-weather-btn" class="w-full stark-launcher px-2 py-1 text-left flex items-center justify-between">
               <span class="text-cyan-200 font-semibold">▸ ATMOSPHERIC SENSORS</span>
@@ -1249,6 +1249,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
 
       <!-- TAB 2: LOCAL MESSAGE NOTES WORKSPACE -->
       <div id="hub-panel-mail" class="hub-panel hidden flex-1 overflow-y-auto space-y-3">
+        <p class="text-[10px] text-slate-400">Local draft notes only. Nothing is sent or synced to Gmail. Use OPEN GMAIL COMPOSER in App Bridge for an external handoff.</p>
         <form id="add-mail-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-black/60 p-2.5 border border-amber-500/25 font-mono-hud text-xs">
           <input type="text" id="mail-to-input" placeholder="Recipient (e.g. Pepper Potts)" required class="sm:col-span-4 px-2.5 py-1.5 bg-slate-950 border border-cyan-500/40 text-cyan-200 focus:outline-none">
           <input type="text" id="mail-sub-input" placeholder="Local message note or draft..." required class="sm:col-span-5 px-2.5 py-1.5 bg-slate-950 border border-cyan-500/40 text-cyan-200 focus:outline-none">
@@ -1269,7 +1270,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
       <!-- TAB 4: LAB NOTES SCRATCHPAD -->
       <div id="hub-panel-notes" class="hub-panel hidden flex-1 flex flex-col space-y-2">
         <div class="text-[11px] font-mono-hud text-slate-400 flex justify-between">
-          <span>LOCAL SCRATCHPAD (AUTO-SAVED TO THIS BROWSER; NOT ENCRYPTED)</span>
+          <span>LOCAL SCRATCHPAD (ENCRYPTED & AUTO-SAVED; THIS DEVICE ONLY)</span>
           <span id="notes-save-indicator" class="text-emerald-400">SAVED</span>
         </div>
         <textarea id="lab-notes-area" rows="7" class="w-full flex-1 p-3 bg-black border border-cyan-500/40 text-cyan-200 font-mono-hud text-xs focus:border-amber-400 focus:outline-none" placeholder="Log engineering calculations, armor telemetry notes, or project ideas..."></textarea>
@@ -1479,7 +1480,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
           </div>
           <div class="flex space-x-1.5">
             <input type="text" id="ext-wa-msg" placeholder="Type WhatsApp message right here (or say 'Send WhatsApp Hello team')..." class="flex-1 px-2.5 py-1.5 bg-black border border-emerald-500/50 text-emerald-100 text-xs focus:outline-none">
-            <button type="button" id="send-inapp-wa-btn" class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-display-hud font-bold">SEND IN-APP</button>
+            <button type="button" id="send-inapp-wa-btn" class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-display-hud font-bold">OPEN WHATSAPP DRAFT</button>
             <button type="button" id="launch-wa-btn" class="px-2.5 py-1.5 bg-slate-900 border border-emerald-400 text-emerald-300 font-display-hud font-bold text-[10px]">LAUNCH WHATSAPP ↗</button>
           </div>
         </div>
@@ -1577,10 +1578,11 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
           <!-- Optical Vision Target Reticle Canvas + Optional Live Webcam Feed -->
           <div class="md:col-span-8 bg-black border border-cyan-500/40 p-2.5 flex flex-col items-center relative">
             <div class="w-full flex items-center justify-between text-[11px] mb-1.5">
-              <span class="text-cyan-300 font-display-hud">MARK VII OPTICAL TARGETING &amp; OBJECT LOCK HUD</span>
+              <span class="text-cyan-300 font-display-hud">CAMERA FEED &amp; RETICLE SIMULATION</span>
+              <div class="text-[10px] text-slate-400">Camera preview only. No object recognition, person detection, threat scoring, or range measurement is active.</div>
               <div class="flex space-x-1.5">
                 <button type="button" id="start-cam-btn" class="px-2 py-0.5 bg-cyan-500 hover:bg-amber-400 text-black font-bold text-[10px]"> ENABLE LIVE CAMERA</button>
-                <button type="button" id="lock-target-btn" class="px-2 py-0.5 bg-rose-600 hover:bg-rose-500 text-white font-bold text-[10px]"> ACQUIRE TARGET</button>
+                <button type="button" id="lock-target-btn" class="px-2 py-0.5 bg-rose-600 hover:bg-rose-500 text-white font-bold text-[10px]"> SIMULATE RETICLE</button>
               </div>
             </div>
             <div class="relative w-full max-w-[440px] aspect-video bg-[#02050a] border border-cyan-500/30 overflow-hidden flex items-center justify-center">
@@ -1589,7 +1591,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
             </div>
             <div id="vision-telemetry-caption" class="w-full flex justify-between text-[10px] text-amber-300 mt-1.5">
               <span>OPTICS: SYNTHETIC TACTICAL RADAR (CLICK CANVAS TO LOCK TARGET)</span>
-              <span id="target-coords-readout">LOCK: X:220 Y:124 // DIST: 42.8m</span>
+              <span id="target-coords-readout">SIMULATION IDLE // OBJECT DETECTION OFF</span>
             </div>
           </div>
 
@@ -1632,7 +1634,7 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
           <div class="md:col-span-6 bg-black/80 border border-cyan-500/40 p-3 space-y-2.5 flex flex-col">
             <div class="flex items-center justify-between border-b border-cyan-500/20 pb-1.5">
               <span class="text-cyan-300 font-display-hud"> PERSISTENT NEURAL MEMORY GRAPH</span>
-              <span class="text-[10px] text-emerald-400">AUTO-SYNCED</span>
+              <span class="text-[10px] text-emerald-400">LOCAL AUTO-SAVED</span>
             </div>
             <div class="text-[10px] text-slate-400">
               Teach J.A.R.V.I.S. personal facts or preferences (or say <code class="text-cyan-300">"Remember that my favorite language is Python"</code> in the command bar):
@@ -1929,9 +1931,8 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
                   <div id="mkt-inr-val" class="text-sm font-bold text-emerald-400 mt-0.5">NOT AVAILABLE</div>
                 </div>
               </div>
-              <div id="market-status-line" class="text-[10px] text-slate-400">
-                Tip: Ask <em>"What is the Bitcoin price?"</em> or <em>"Convert 100 USD to INR"</em> in the top search bar!
-              </div>
+              <div id="mkt-status" class="text-[10px] text-slate-400" role="status" aria-live="polite">Waiting for public market and FX sources. Values remain unavailable until a source responds.</div>
+              <div id="market-status-line" class="text-[10px] text-slate-400">Tip: Ask <em>"What is the Bitcoin price?"</em> or <em>"Convert 100 USD to INR"</em> in the top search bar!</div>
             </div>
 
             <!-- 1-Tap Native Phone App / Desktop PWA Unlocker -->
@@ -2121,17 +2122,17 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
                   <span class="px-2 py-0.5 bg-emerald-950 text-emerald-300 text-[9px] rounded">NO PC NEEDED</span>
                 </div>
                 <p class="text-[11px] text-slate-300 leading-relaxed">
-                  Your project now embeds a complete <strong>PWA WebAPK Manifest</strong>, custom <strong>Mark VII Arc Reactor SVG App Icon</strong>, and <strong>Service Worker</strong>.
+                  This project includes a PWA manifest, app icons and a service worker. Installation availability depends on the browser and hosting context.
                 </p>
                 <ol class="list-decimal list-inside text-[11px] text-slate-300 space-y-1 pl-1">
                   <li>Tap <strong>⬇ DOWNLOAD STANDALONE APP (.HTML)</strong> below (or use the native prompt if running in Chrome).</li>
                   <li>Or host/open the file in <strong>Chrome on Android</strong> (e.g. via GitHub Pages / Replit) and tap <strong>⋮ Menu  "Add to Home screen" / "Install app"</strong>.</li>
-                  <li>Android installs <strong>J.A.R.V.I.S.</strong> onto your home screen with its own app icon and launches in <strong>100% fullscreen native standalone mode</strong>!</li>
+                  <li>When Chrome offers installation, it can add J.A.R.V.I.S. to the home screen. A downloaded standalone HTML file is not the same as a native APK or installed PWA.</li>
                 </ol>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                 <button type="button" id="trigger-pwa-install-btn" class="py-2.5 px-3 bg-emerald-500 hover:bg-amber-400 text-black font-display-hud font-bold text-xs rounded transition shadow">
-                   TRIGGER NATIVE INSTALL
+                   INSTALL PWA IF AVAILABLE
                 </button>
                 <button type="button" id="mobile-dl-standalone-btn" class="py-2.5 px-3 bg-cyan-400 hover:bg-amber-400 text-black font-display-hud font-bold text-xs rounded transition shadow">
                   ⬇ DOWNLOAD STANDALONE .HTML

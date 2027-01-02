@@ -49,7 +49,7 @@ test('command routing helper is loaded before the app and included in the PWA ca
   const routerScript = html.indexOf('./command-routing.js');
   const appScript = html.indexOf('./app.js');
   assert.ok(routerScript >= 0 && appScript > routerScript);
-  assert.match(sw, /jarvis-mark9-aurora-v5/);
+  assert.match(sw, /jarvis-mark9-aurora-v6/);
   assert.match(sw, /\.\/command-routing\.js/);
 });
 

@@ -3099,7 +3099,7 @@
         if (vuInterval) { clearInterval(vuInterval); vuInterval = null; }
       } else if (mode === 'blocked') {
         micLiveDot.className = 'w-2 h-2 rounded-full bg-amber-400';
-        micLiveState.textContent = statusText || 'SANDBOX BLOCKED MIC  -  USE  TEST VOICE OR INSTALL .HTML';
+        micLiveState.textContent = statusText || 'SANDBOX BLOCKED MIC - ALLOW MICROPHONE PERMISSION OR USE ANDROID APP';
         micLiveState.className = 'text-amber-400 font-bold';
         micBtn.className = 'px-2.5 py-1.5 bg-cyan-950/70 border border-cyan-500/40 hover:border-amber-400 text-cyan-300 text-xs font-mono-hud';
         if (vuInterval) { clearInterval(vuInterval); vuInterval = null; }
@@ -4415,9 +4415,8 @@
         targetX = ((e.clientX - rect.left) / rect.width) * visionCanvas.width;
         targetY = ((e.clientY - rect.top) / rect.height) * visionCanvas.height;
         playHudSound('confirm');
-        const dist = (18 + Math.random() * 65).toFixed(1);
         const coordsEl = document.getElementById('target-coords-readout');
-        if (coordsEl) coordsEl.textContent = `LOCK: X:${Math.round(targetX)} Y:${Math.round(targetY)} // DIST: ${dist}m`;
+        if (coordsEl) coordsEl.textContent = 'SIMULATED RETICLE: X:' + Math.round(targetX) + ' Y:' + Math.round(targetY) + ' // RANGE DATA NOT AVAILABLE';
       });
     }
 
@@ -4426,8 +4425,8 @@
       targetY = 50 + Math.random() * 148;
       playHudSound('pulse');
       const coordsEl = document.getElementById('target-coords-readout');
-      if (coordsEl) coordsEl.textContent = `LOCK: X:${Math.round(targetX)} Y:${Math.round(targetY)} // THREAT: 0%`;
-      showToast('New Optical Target Vector Locked');
+      if (coordsEl) coordsEl.textContent = 'SIMULATED VECTOR: X:' + Math.round(targetX) + ' Y:' + Math.round(targetY) + ' // OBJECT DETECTION OFF';
+      showToast('Synthetic reticle moved. No object recognition is active.');
     });
 
     document.getElementById('start-cam-btn').addEventListener('click', async () => {
@@ -6097,41 +6096,54 @@
       });
     }
 
-    // --- LIVE CRYPTO & CURRENCY MARKET RADAR (KEYLESS PUBLIC REST API) ---
+    // --- PUBLIC CRYPTO & CURRENCY MARKET RADAR ---
+    let marketRefreshInFlight = false;
+    async function fetchMarketJson(url, timeoutMs = 8000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return await response.json();
+      } finally { clearTimeout(timer); }
+    }
     async function fetchLiveMarketRadar(announceToast = false) {
-      let btcStr = 'NOT AVAILABLE';
-      let ethStr = 'NOT AVAILABLE';
-      let inrStr = 'NOT AVAILABLE';
-      let cryptoUpdated = false;
-      let fxUpdated = false;
-
-      try {
-        const cgRes = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd');
-        if (cgRes.ok) {
-          const cgData = await cgRes.json();
-          if (Number.isFinite(cgData?.bitcoin?.usd)) btcStr = '$' + Number(cgData.bitcoin.usd).toLocaleString();
-          if (Number.isFinite(cgData?.ethereum?.usd)) ethStr = '$' + Number(cgData.ethereum.usd).toLocaleString();
-          cryptoUpdated = btcStr !== 'NOT AVAILABLE' || ethStr !== 'NOT AVAILABLE';
-        }
-      } catch (e) {}
-
-      try {
-        const fxRes = await fetch('https://open.er-api.com/v6/latest/USD');
-        if (fxRes.ok) {
-          const fxData = await fxRes.json();
-          if (Number.isFinite(fxData?.rates?.INR)) { inrStr = '₹' + Number(fxData.rates.INR).toFixed(2); fxUpdated = true; }
-        }
-      } catch (e) {}
-
-      const btcEl = document.getElementById('mkt-btc-val');
-      const ethEl = document.getElementById('mkt-eth-val');
-      const inrEl = document.getElementById('mkt-inr-val');
-      if (btcEl) btcEl.textContent = btcStr;
-      if (ethEl) ethEl.textContent = ethStr;
-      if (inrEl) inrEl.textContent = inrStr;
-
-      if (announceToast) showToast(cryptoUpdated || fxUpdated ? 'Available market rates refreshed. Unavailable fields are marked.' : 'Market data is currently unavailable.', cryptoUpdated || fxUpdated ? 'success' : 'error');
-      return `Live Global Market Radar: Bitcoin is trading at ${btcStr}, Ethereum is at ${ethStr}, and the US Dollar to Indian Rupee exchange rate is ${inrStr}.`;
+      if (marketRefreshInFlight) {
+        if (announceToast) showToast('Market refresh is already running.', 'info');
+        return 'Market refresh is already running.';
+      }
+      marketRefreshInFlight = true;
+      const btcEl=document.getElementById('mkt-btc-val'), ethEl=document.getElementById('mkt-eth-val');
+      const inrEl=document.getElementById('mkt-inr-val'), statusEl=document.getElementById('mkt-status');
+      const button=document.getElementById('refresh-market-btn'), label=button?button.textContent:'';
+      if (button) { button.disabled=true; button.textContent='SYNCING...'; }
+      if (statusEl) statusEl.textContent='Requesting public market and FX sources...';
+      const urls=[
+        'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd',
+        'https://open.er-api.com/v6/latest/USD'
+      ];
+      const results=await Promise.allSettled(urls.map(url=>fetchMarketJson(url)));
+      let btc='NOT AVAILABLE',eth='NOT AVAILABLE',inr='NOT AVAILABLE';
+      let cryptoOk=false,fxOk=false,cryptoError='source unavailable',fxError='source unavailable';
+      if(results[0].status==='fulfilled'){
+        const d=results[0].value;
+        if(Number.isFinite(d?.bitcoin?.usd))btc='$'+Number(d.bitcoin.usd).toLocaleString();
+        if(Number.isFinite(d?.ethereum?.usd))eth='$'+Number(d.ethereum.usd).toLocaleString();
+        cryptoOk=btc!=='NOT AVAILABLE'||eth!=='NOT AVAILABLE';
+        if(!cryptoOk)cryptoError='no usable prices returned';
+      }else cryptoError=results[0].reason?.name==='AbortError'?'request timed out':'request failed';
+      if(results[1].status==='fulfilled'){
+        const rate=results[1].value?.rates?.INR;
+        if(Number.isFinite(rate)){inr='₹'+Number(rate).toFixed(2);fxOk=true;}
+        else fxError='INR rate missing';
+      }else fxError=results[1].reason?.name==='AbortError'?'request timed out':'request failed';
+      if(btcEl)btcEl.textContent=btc;if(ethEl)ethEl.textContent=eth;if(inrEl)inrEl.textContent=inr;
+      const sourceStatus='Crypto '+(cryptoOk?'updated by CoinGecko':cryptoError)+' · USD/INR '+(fxOk?'updated by ExchangeRate-API':fxError);
+      if(statusEl)statusEl.textContent=sourceStatus+((cryptoOk||fxOk)?' · '+new Date().toLocaleTimeString():' · No live values received');
+      if(button){button.disabled=false;button.textContent=label||'SYNC LIVE';}
+      marketRefreshInFlight=false;
+      if(announceToast)showToast((cryptoOk||fxOk)?'Available market values refreshed. Missing sources are marked.':'Market data unavailable. Check your connection and try again.',(cryptoOk||fxOk)?'success':'error');
+      return 'Bitcoin '+btc+'; Ethereum '+eth+'; USD/INR '+inr+'. '+sourceStatus;
     }
     fetchLiveMarketRadar(false);
 
@@ -6154,7 +6166,7 @@
 
 
     // =========================================================================
-    // STEP 18: BIOMETRIC RETINAL LOCK, SMART ENVIRONMENT & FOCUS REACTOR
+    // STEP 18: VISUAL SCAN DEMO, LOCAL SMART-ENVIRONMENT SIMULATOR & FOCUS TIMER
     // =========================================================================
     const bioOverlay = document.getElementById('biometric-lock-overlay');
     const bioCanvas = document.getElementById('biometricCanvas');
