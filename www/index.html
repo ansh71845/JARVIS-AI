@@ -972,6 +972,66 @@ body button:not(:disabled):active {
   #messages-container { scroll-behavior:auto; }
 }
 </style>
+
+<style id="mark-viii-command-deck-fix">
+/* Mark VIII: real hierarchy and working command surface. These rules intentionally supersede legacy conflicting styles. */
+:root{--mk8-bg:#090e13;--mk8-panel:#121a22;--mk8-panel-hi:#19232d;--mk8-brass:#c9a878;--mk8-steel:#9fb2bf;--mk8-cyan:#86d9e5;--mk8-border:rgba(159,178,191,.2)}
+body{background-color:var(--mk8-bg)!important;background-image:radial-gradient(ellipse at 50% 0%,rgba(81,130,150,.19),transparent 43%),radial-gradient(ellipse at 8% 48%,rgba(201,168,120,.07),transparent 30%),linear-gradient(145deg,#080d12,#101821 58%,#090e13)!important;color:#e7edf1}
+body::before{display:block!important;content:"";position:fixed;inset:-12%;z-index:0;pointer-events:none;opacity:.34;background:radial-gradient(ellipse at 22% 30%,rgba(201,168,120,.11),transparent 31%),radial-gradient(ellipse at 80% 62%,rgba(108,166,186,.12),transparent 34%);animation:mk8-atmosphere 18s ease-in-out infinite alternate}
+#bgMotionCanvas{opacity:.12!important;mix-blend-mode:screen;filter:saturate(.45)}
+.jarvis-command-deck{position:relative;isolation:isolate;z-index:20;width:min(100% - 2rem,1600px);margin:1.1rem auto .2rem;padding:clamp(1rem,2vw,1.55rem);overflow:hidden;border:1px solid rgba(201,168,120,.32);border-radius:12px;background:linear-gradient(120deg,rgba(24,35,45,.98),rgba(12,20,28,.98) 60%,rgba(24,29,34,.97));box-shadow:0 22px 58px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.045)}
+.jarvis-command-deck::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(110deg,transparent 0 48%,rgba(201,168,120,.055) 48.1%,transparent 48.4%),radial-gradient(ellipse at 92% 8%,rgba(201,168,120,.13),transparent 34%)}
+.jarvis-command-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem}
+.jarvis-command-brand{display:flex;align-items:center;gap:.9rem;min-width:0}
+.jarvis-command-orb{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border:1px solid rgba(201,168,120,.7);border-radius:50%;box-shadow:inset 0 0 0 5px rgba(201,168,120,.07),0 0 24px rgba(201,168,120,.12)}
+.jarvis-command-orb span{width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2d8,#c9a878 55%,#6c5639);box-shadow:0 0 16px rgba(201,168,120,.65);animation:mk8-core-pulse 3s ease-in-out infinite}
+.jarvis-eyebrow,.jarvis-shortcut-label{font:600 9px/1.4 ui-monospace,monospace;letter-spacing:.2em;color:#c9a878}
+.jarvis-command-brand h1{margin:.12rem 0;font:650 clamp(1.1rem,2.2vw,1.65rem)/1.05 Inter,system-ui,sans-serif;letter-spacing:.035em;color:#f1f2ef}
+.jarvis-command-brand h1 span{color:#c9a878}
+.jarvis-command-brand p{margin:.2rem 0 0;color:#9eabb4;font:400 11px/1.4 Inter,system-ui,sans-serif}
+.jarvis-live-state{display:flex;align-items:center;gap:.55rem;white-space:nowrap;color:#aab7bf;font:500 9px/1.4 ui-monospace,monospace;letter-spacing:.1em}
+.jarvis-live-dot{width:7px;height:7px;border-radius:50%;background:#81c6a6;box-shadow:0 0 0 4px rgba(129,198,166,.1),0 0 12px rgba(129,198,166,.55)}
+.jarvis-live-divider{height:16px;width:1px;background:rgba(159,178,191,.22)}
+.jarvis-command-mount{position:relative;z-index:1;display:grid;gap:.65rem}
+.jarvis-command-mount #command-form{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:.55rem!important;margin:0;padding:.65rem!important;border:1px solid rgba(201,168,120,.48)!important;border-radius:8px!important;background:rgba(5,11,17,.78)!important;box-shadow:0 0 0 1px rgba(201,168,120,.06),0 10px 28px rgba(0,0,0,.22)!important}
+.jarvis-command-mount #command-form #command-input{min-width:0;min-height:48px!important;flex:1 1 auto;font:400 14px/1.4 Inter,system-ui,sans-serif!important;color:#f0f2f1!important;background:#0c151e!important;border:1px solid rgba(159,178,191,.2)!important;border-radius:6px!important}
+.jarvis-command-mount #command-form #command-input::placeholder{color:#778894}
+.jarvis-command-mount #command-form button{min-height:44px;padding:.55rem .9rem!important;border-radius:6px!important}
+.jarvis-command-mount #command-form button[type=submit]{background:linear-gradient(135deg,#d8bd91,#b08e5e)!important;color:#111820!important;font-weight:800!important;letter-spacing:.1em}
+.jarvis-command-mount #voice-telemetry-bar,.jarvis-command-mount #spoken-subtitle-banner{border-radius:7px!important;background:rgba(7,14,21,.78)!important;border-color:rgba(159,178,191,.17)!important}
+.jarvis-command-shortcuts{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;margin-top:.85rem}
+.jarvis-command-shortcuts button{display:flex;align-items:center;gap:.65rem;min-height:31px;padding:.35rem .65rem!important;border:1px solid rgba(159,178,191,.18)!important;border-radius:5px!important;background:rgba(28,39,48,.72)!important;color:#c4cdd2!important;font:600 9px/1.2 ui-monospace,monospace;letter-spacing:.06em}
+.jarvis-command-shortcuts button span{color:#c9a878;font-size:12px}
+.jarvis-command-shortcuts button:hover{border-color:rgba(201,168,120,.6)!important;background:rgba(201,168,120,.1)!important;color:#f2e8d7!important}
+main{position:relative;z-index:10;gap:clamp(.8rem,1.35vw,1.25rem)!important}
+main>section{min-width:0;gap:1rem!important}
+main>section>.cad-frame{border-radius:9px!important;background:linear-gradient(145deg,rgba(23,33,43,.96),rgba(13,21,29,.98))!important;border-color:rgba(159,178,191,.16)!important;box-shadow:0 10px 26px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.025)!important}
+main>section:nth-child(2)>.cad-frame:first-child{min-height:580px;border-color:rgba(201,168,120,.28)!important}
+#coreSceneStage{min-height:clamp(280px,34vw,430px)!important;border-radius:10px!important;background:radial-gradient(ellipse at 50% 44%,rgba(77,127,147,.18),transparent 56%),linear-gradient(145deg,#0a121b,#101b25)!important;border:1px solid rgba(201,168,120,.28)!important;box-shadow:0 0 0 1px rgba(255,255,255,.02),0 18px 48px rgba(0,0,0,.34),inset 0 0 65px rgba(201,168,120,.055)!important}
+#coreSceneStage::before{opacity:.42!important;background-size:42px 42px,42px 42px,100% 100%!important}
+#coreSceneStage::after{display:block!important;animation:mk8-scan 5.2s ease-in-out 1 both!important}
+#coreCanvas,#coreSceneCanvas{filter:drop-shadow(0 12px 22px rgba(100,180,200,.18))!important}
+#turbineCanvas,#jarvisRingCanvas,#radarCanvas,#globeCanvas,#armorBlueprintsCanvas{filter:drop-shadow(0 7px 16px rgba(109,177,194,.14))}
+body .laser-scanner{display:block!important;animation:mk8-scan 5.2s ease-in-out 1 both!important;opacity:.8!important}
+body .font-display-hud{animation:none!important;text-shadow:none!important}
+#primary-dock:not(.hidden){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem!important;max-height:min(48vh,420px);overflow:auto;padding:.65rem!important;border:1px solid var(--mk8-border);border-radius:8px;background:rgba(7,14,21,.97);animation:mk8-menu-in 220ms ease-out both}
+#primary-dock .top-dock-tab{display:flex;align-items:center;justify-content:flex-start;width:100%;min-width:0;min-height:40px;padding:.55rem .65rem!important;border:1px solid rgba(159,178,191,.17)!important;border-top:2px solid rgba(201,168,120,.55)!important;border-radius:5px!important;background:#151f28!important;color:#c9d2d7!important;font:600 10px/1.25 Inter,system-ui,sans-serif!important;white-space:normal;text-align:left;overflow-wrap:anywhere}
+#primary-dock .top-dock-tab:hover,#primary-dock .top-dock-tab.active-tab{border-color:rgba(201,168,120,.58)!important;background:#202b34!important;color:#f2e8d7!important}
+main .stark-launcher{min-height:40px;border-radius:6px!important;background:linear-gradient(110deg,#1b2a34,#121e28)!important;border-color:rgba(159,178,191,.17)!important;border-left:2px solid rgba(201,168,120,.65)!important}
+main .stark-launcher:hover{transform:translateY(-1px)!important;background:#22333e!important;border-color:rgba(201,168,120,.5)!important}
+main>section>.cad-frame{animation:mk8-panel-enter 420ms cubic-bezier(.2,.75,.25,1) both}
+main>section:nth-child(1)>.cad-frame{animation-delay:50ms}main>section:nth-child(2)>.cad-frame{animation-delay:110ms}main>section:nth-child(3)>.cad-frame{animation-delay:170ms}
+body button:not(:disabled){transition:transform 150ms ease,border-color 150ms ease,background-color 150ms ease,filter 150ms ease!important}
+body button:not(:disabled):active{transform:translateY(1px) scale(.98)!important}
+@keyframes mk8-atmosphere{from{transform:translate3d(-.7%,0,0) scale(1)}to{transform:translate3d(.7%,.6%,0) scale(1.035)}}
+@keyframes mk8-core-pulse{0%,100%{transform:scale(.88);opacity:.82}50%{transform:scale(1.12);opacity:1}}
+@keyframes mk8-panel-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes mk8-menu-in{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes mk8-scan{0%{transform:translateY(0);opacity:0}15%{opacity:.8}85%{opacity:.7}100%{transform:translateY(260px);opacity:0}}
+@media(max-width:1279px){#primary-dock:not(.hidden){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:767px){.jarvis-command-deck{width:calc(100% - 1rem);margin:.55rem auto .1rem;padding:.85rem;border-radius:9px}.jarvis-command-heading{align-items:flex-start;flex-direction:column;gap:.65rem}.jarvis-command-orb{width:36px;height:36px;flex-basis:36px}.jarvis-live-state{padding-left:2.7rem}.jarvis-command-mount #command-form{flex-wrap:wrap!important;padding:.5rem!important}.jarvis-command-mount #command-form #command-input{flex-basis:100%;order:-1;min-height:48px!important;font-size:16px!important}.jarvis-command-mount #command-form #chat-attach-btn,.jarvis-command-mount #command-form #mic-btn,.jarvis-command-mount #command-form button[type=submit]{flex:1 1 0;justify-content:center;padding:.55rem .35rem!important}.jarvis-command-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.jarvis-shortcut-label{grid-column:1/-1}#primary-dock:not(.hidden){grid-template-columns:repeat(2,minmax(0,1fr));max-height:42vh}main{padding:.75rem!important;gap:.75rem!important}main>section{gap:.75rem!important}main>section:nth-child(2)>.cad-frame:first-child{min-height:0}#coreSceneStage{min-height:270px!important}#messages-container{max-height:38vh!important}}
+@media(prefers-reduced-motion:reduce){body::before,.jarvis-command-orb span,body .laser-scanner,main>section>.cad-frame,#primary-dock:not(.hidden){animation:none!important;transition:none!important}*{scroll-behavior:auto!important}}
+</style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-cyan-400 selection:text-black relative">
   <!-- FULL-SCREEN INTERACTIVE HOLOGRAPHIC PARTICLE MATRIX & SHOCKWAVE BACKGROUND CANVAS -->
@@ -1297,6 +1357,25 @@ body button:not(:disabled):active {
   </header>
 
   <!-- ===================================================================== -->
+
+  <!-- MARK VIII COMMAND DECK: primary interaction moved out of the crowded telemetry column. -->
+  <section id="jarvis-command-deck" class="jarvis-command-deck" aria-label="JARVIS command centre">
+    <div class="jarvis-command-heading">
+      <div class="jarvis-command-brand">
+        <span class="jarvis-command-orb" aria-hidden="true"><span></span></span>
+        <div><div class="jarvis-eyebrow">STARK INDUSTRIES // INTERFACE</div><h1>J.A.R.V.I.S. <span>COMMAND DECK</span></h1><p>One command surface. Your tools and system modules below.</p></div>
+      </div>
+      <div class="jarvis-live-state"><span class="jarvis-live-dot"></span><span id="jarvis-deck-state">SYSTEM ONLINE</span><span class="jarvis-live-divider"></span><span>LOCAL SESSION</span></div>
+    </div>
+    <div id="jarvis-command-mount" class="jarvis-command-mount" aria-label="Command input and voice controls"></div>
+    <div class="jarvis-command-shortcuts" aria-label="Quick commands">
+      <span class="jarvis-shortcut-label">QUICK LAUNCH</span>
+      <button type="button" data-jarvis-command="Run full system diagnostic">SYSTEM DIAGNOSTICS <span>↗</span></button>
+      <button type="button" data-jarvis-command="Live weather telemetry">WEATHER <span>↗</span></button>
+      <button type="button" data-jarvis-command="Check today's schedule">SCHEDULE <span>↗</span></button>
+      <button type="button" data-jarvis-command="Open notes">LAB NOTES <span>↗</span></button>
+    </div>
+  </section>
   <!-- MAIN 12-COLUMN STARK CAD WORKSPACE                                    -->
   <!-- ===================================================================== -->
   <main class="relative z-10 flex-1 max-w-[1640px] w-full mx-auto px-4 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
@@ -2911,5 +2990,34 @@ body button:not(:disabled):active {
     <script src="./command-routing.js" defer></script>
     <script src="./app.js" defer></script>
     <script src="./pwa-runtime.js" defer></script>
+
+<script id="mark-viii-command-deck-bridge">
+(() => {
+  const mount = document.getElementById('jarvis-command-mount');
+  if (!mount) return;
+  ['command-form','voice-telemetry-bar','spoken-subtitle-banner'].forEach(id => {
+    const node = document.getElementById(id);
+    if (node) mount.appendChild(node);
+  });
+  const input = document.getElementById('command-input');
+  const form = document.getElementById('command-form');
+  document.querySelectorAll('[data-jarvis-command]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (!input || !form) return;
+      input.value = button.getAttribute('data-jarvis-command') || '';
+      input.focus();
+      if (typeof form.requestSubmit === 'function') form.requestSubmit();
+      else form.dispatchEvent(new Event('submit', { bubbles:true, cancelable:true }));
+    });
+  });
+  const state = document.getElementById('jarvis-deck-state');
+  const sys = document.getElementById('sys-status');
+  if (state && sys) {
+    const sync = () => { state.textContent = (sys.textContent || 'ONLINE').trim().toUpperCase(); };
+    sync();
+    new MutationObserver(sync).observe(sys, { childList:true, characterData:true, subtree:true });
+  }
+})();
+</script>
 </body>
 </html>
