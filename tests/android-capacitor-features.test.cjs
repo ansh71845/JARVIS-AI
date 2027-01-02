@@ -182,3 +182,11 @@ test('native camera capture requests runtime permission before opening the live 
   const cameraHandler = app.slice(app.indexOf("document.getElementById('start-cam-btn')"), app.indexOf('let lastVisionFrame'));
   assert.ok(cameraHandler.indexOf('requestCameraPermission') < cameraHandler.indexOf('getUserMedia'));
 });
+
+test('Android secure storage binds ciphertext to its storage key and migrates legacy payloads', () => {
+  const secure = fs.readFileSync(path.join(root, 'android-template/src/main/java/com/stark/jarvis/os/SecureStoragePlugin.java'), 'utf8');
+  assert.match(secure, /cipher\.updateAAD\(key\.getBytes\(StandardCharsets\.UTF_8\)\)/);
+  assert.match(secure, /decryptPayload\(key, packed, true\)/);
+  assert.match(secure, /decryptPayload\(key, packed, false\)/);
+  assert.match(secure, /One-time migration for values encrypted before key-bound AAD was introduced/);
+});
