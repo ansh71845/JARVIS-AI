@@ -1370,10 +1370,10 @@ body button:not(:disabled):active{transform:translateY(1px) scale(.98)!important
     <div id="jarvis-command-mount" class="jarvis-command-mount" aria-label="Command input and voice controls"></div>
     <div class="jarvis-command-shortcuts" aria-label="Quick commands">
       <span class="jarvis-shortcut-label">QUICK LAUNCH</span>
-      <button type="button" data-jarvis-command="Run full system diagnostic">SYSTEM DIAGNOSTICS <span>↗</span></button>
-      <button type="button" data-jarvis-command="Live weather telemetry">WEATHER <span>↗</span></button>
-      <button type="button" data-jarvis-command="Check today's schedule">SCHEDULE <span>↗</span></button>
-      <button type="button" data-jarvis-command="Open notes">LAB NOTES <span>↗</span></button>
+      <button type="button" id="jarvis-quick-diagnostic">SYSTEM DIAGNOSTICS <span>↗</span></button>
+      <button type="button" id="jarvis-quick-weather">WEATHER <span>↗</span></button>
+      <button type="button" id="jarvis-quick-schedule">SCHEDULE <span>↗</span></button>
+      <button type="button" id="jarvis-quick-notes">LAB NOTES <span>↗</span></button>
     </div>
   </section>
   <!-- MAIN 12-COLUMN STARK CAD WORKSPACE                                    -->
@@ -2991,33 +2991,6 @@ body button:not(:disabled):active{transform:translateY(1px) scale(.98)!important
     <script src="./app.js" defer></script>
     <script src="./pwa-runtime.js" defer></script>
 
-<script id="mark-viii-command-deck-bridge">
-(() => {
-  const mount = document.getElementById('jarvis-command-mount');
-  if (!mount) return;
-  ['command-form','voice-telemetry-bar','spoken-subtitle-banner'].forEach(id => {
-    const node = document.getElementById(id);
-    if (node) mount.appendChild(node);
-  });
-  const input = document.getElementById('command-input');
-  const form = document.getElementById('command-form');
-  document.querySelectorAll('[data-jarvis-command]').forEach(button => {
-    button.addEventListener('click', () => {
-      if (!input || !form) return;
-      input.value = button.getAttribute('data-jarvis-command') || '';
-      input.focus();
-      if (typeof form.requestSubmit === 'function') form.requestSubmit();
-      else form.dispatchEvent(new Event('submit', { bubbles:true, cancelable:true }));
-    });
-  });
-  const state = document.getElementById('jarvis-deck-state');
-  const sys = document.getElementById('sys-status');
-  if (state && sys) {
-    const sync = () => { state.textContent = (sys.textContent || 'ONLINE').trim().toUpperCase(); };
-    sync();
-    new MutationObserver(sync).observe(sys, { childList:true, characterData:true, subtree:true });
-  }
-})();
-</script>
+<script src="./mark-viii-command-deck.js" defer></script>
 </body>
 </html>
