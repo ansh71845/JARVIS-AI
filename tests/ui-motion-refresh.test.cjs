@@ -30,6 +30,7 @@ test('Mark IX composes existing command, navigation and dashboard nodes without 
   assert.match(html, /src="\.\/app\.js" defer/);
   assert.match(html, /src="\.\/mark-ix\.js" defer/);
   assert.ok(html.indexOf('./app.js') < html.indexOf('./mark-ix.js'));
+  assert.match(js, /main\.id = 'mk9-workspace'/);
   assert.match(js, /navSlot\.appendChild\(nav\)/);
   assert.match(js, /commandStation\.querySelector\('#mk9-command-content'\)\.appendChild\(commandGroup\)/);
   assert.match(js, /dashboard\.appendChild\(section\)/);
