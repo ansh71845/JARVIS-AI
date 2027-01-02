@@ -16,6 +16,9 @@ test('Mark IX replaces accumulated Mark VIII presentation overrides', () => {
   assert.doesNotMatch(html, /Mark VIII restrained visual system|Workstation finish|Mark VIII Motion System/);
   assert.match(css, /--m9-canvas:#edf4f7/);
   assert.match(css, /--m9-sidebar:#102b3d/);
+  assert.match(css, /--m9-muted:#536b7a/);
+  assert.match(css, /--m9-cyan:#0b7188/);
+  assert.match(css, /--m9-orange:#a84e2d/);
   assert.match(css, /#mk9-app-shell/);
   assert.match(css, /#mk9-dashboard-grid/);
 });
