@@ -4386,6 +4386,15 @@
         return;
       }
       try {
+        if (window.Capacitor?.isNativePlatform?.()) {
+          const nativeAssistant = window.Capacitor?.Plugins?.NativeAssistant;
+          if (!nativeAssistant?.requestCameraPermission) {
+            throw new Error('Native camera permission bridge is unavailable.');
+          }
+          const permission = await nativeAssistant.requestCameraPermission();
+          if (permission?.granted !== true) throw new Error('Camera permission was not granted.');
+        }
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera capture is unavailable in this runtime.');
         camStream = await navigator.mediaDevices.getUserMedia({ video: true });
         opticalVideo.srcObject = camStream;
         opticalVideo.classList.remove('hidden');
@@ -4396,7 +4405,7 @@
         showToast('Live Webcam Optical HUD Active!');
       } catch (err) {
         playHudSound('chirp');
-        showToast('Preview sandbox blocked webcam  -  running Synthetic Tactical Radar Optics!');
+        showToast('Camera unavailable or permission denied. Synthetic radar remains active.');
         if (cap) cap.firstElementChild.textContent = 'OPTICS: ENHANCED SYNTHETIC RADAR (SANDBOX MODE)';
       }
     });
