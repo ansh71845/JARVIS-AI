@@ -112,6 +112,8 @@ test('workstation theme uses graphite and warm neutral accents instead of domina
   assert.match(theme, /#c4a477/);
   assert.match(theme, /font-family: Inter, ui-sans-serif, system-ui/);
   assert.match(theme, /body \[class\*="text-cyan-"\]/);
+  assert.match(theme, /body \[class\*="bg-cyan-300"\]/);
+  assert.doesNotMatch(theme, /body \[class\*="bg-cyan-"\], body \[class\*="bg-blue-"\]/);
   assert.match(theme, /button\.jarvis-click-fx::after \{ display:none !important; \}/);
 });
 
