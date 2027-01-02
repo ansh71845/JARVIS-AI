@@ -110,8 +110,8 @@ test('Mark IX Aurora system replaces the old dark workstation theme', () => {
   assert.ok(html.includes('href="./mark-ix.css"'));
   assert.ok(css.includes('--m9-canvas:#edf4f7'));
   assert.ok(css.includes('--m9-sidebar:#102b3d'));
-  assert.ok(css.includes('--m9-cyan:#08a9c7'));
-  assert.ok(css.includes('--m9-orange:#ef7848'));
+  assert.ok(css.includes('--m9-cyan:#0b7188'));
+  assert.ok(css.includes('--m9-orange:#a84e2d'));
   assert.ok(css.includes('font-family:Inter,ui-sans-serif,system-ui'));
   assert.ok(css.includes('#mk9-dashboard-grid'));
   assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'));
