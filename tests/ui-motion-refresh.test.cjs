@@ -21,11 +21,10 @@ test('Mark VIII command deck promotes the live command and voice controls', () =
   const html = fs.readFileSync(path.join(__dirname, '..', 'www', 'index.html'), 'utf8');
   assert.match(html, /id="jarvis-command-deck"/);
   assert.match(html, /id="jarvis-command-mount"/);
-  const controller = fs.readFileSync(path.join(__dirname, '..', 'www', 'mark-viii-command-deck.js'), 'utf8');
-  assert.match(html, /src="\.\/mark-viii-command-deck\.js" defer/);
-  assert.match(controller, /appendChild\(node\)/);
+  const app = fs.readFileSync(path.join(__dirname, '..', 'www', 'app.js'), 'utf8');
+  assert.match(app, /appendChild\(node\)/);
   assert.match(html, /id="jarvis-quick-diagnostic"/);
-  assert.match(controller, /form\.requestSubmit\(\)/);
+  assert.match(app, /form\.requestSubmit\(\)/);
 });
 
 test('Mark VIII overrides legacy motion suppression while respecting reduced motion', () => {
