@@ -1,5 +1,6 @@
 package com.stark.jarvis.os;
 
+import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.media.AudioAttributes;
@@ -9,16 +10,40 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-@CapacitorPlugin(name = "NativeAssistant")
+@CapacitorPlugin(name = "NativeAssistant", permissions = {
+    @Permission(alias = "camera", strings = { Manifest.permission.CAMERA })
+})
 public class NativeAssistantPlugin extends Plugin {
     private TextToSpeech textToSpeech;
     private boolean ttsReady = false;
     private final List<String> pendingSpeech = new ArrayList<>();
+
+
+    @PluginMethod
+    public void requestCameraPermission(PluginCall call) {
+        if (getPermissionState("camera") == PermissionState.GRANTED) {
+            JSObject result = new JSObject();
+            result.put("granted", true);
+            call.resolve(result);
+            return;
+        }
+        requestPermissionForAlias("camera", call, "cameraPermissionCallback");
+    }
+
+    @PermissionCallback
+    private void cameraPermissionCallback(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("granted", getPermissionState("camera") == PermissionState.GRANTED);
+        call.resolve(result);
+    }
 
     @PluginMethod
     public void openExternalApp(PluginCall call) {
