@@ -114,3 +114,12 @@ test('workstation theme uses graphite and warm neutral accents instead of domina
   assert.match(theme, /body \[class\*="text-cyan-"\]/);
   assert.match(theme, /button\.jarvis-click-fx::after \{ display:none !important; \}/);
 });
+
+test('native text-to-speech validates input, bounds its startup queue and releases resources on destroy', () => {
+  const native = fs.readFileSync(path.join(root, 'android-template/src/main/java/com/stark/jarvis/os/NativeAssistantPlugin.java'), 'utf8');
+  assert.match(native, /text\.length\(\) > 4000/);
+  assert.match(native, /pendingSpeech\.size\(\) >= 8/);
+  assert.match(native, /protected void handleOnDestroy\(\)/);
+  assert.match(native, /textToSpeech\.shutdown\(\)/);
+  assert.match(native, /pendingSpeech\.clear\(\)/);
+});
