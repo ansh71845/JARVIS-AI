@@ -521,7 +521,7 @@
         menuButton.setAttribute('aria-expanded', String(opening));
       });
       primaryNav.addEventListener('click', event => {
-        if (event.target.closest('.open-hub-tab')) {
+        if (event.target.closest('.open-hub-tab') && window.matchMedia('(max-width: 920px)').matches) {
           primaryNav.classList.add('hidden');
           primaryNav.classList.remove('flex');
           menuButton.setAttribute('aria-expanded', 'false');
