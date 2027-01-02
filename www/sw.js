@@ -19,7 +19,6 @@ const APP_SHELL = [
   './manifest.json',
   './favicon.png',
   './icon-512.png',
-  './screenshots/jarvis-home-mobile.webp',
   './privacy.html',
   './terms.html',
   './404.html'
