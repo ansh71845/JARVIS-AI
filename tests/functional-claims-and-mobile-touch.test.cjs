@@ -69,7 +69,7 @@ test('target reticle and privacy modes do not claim unavailable detection or net
 test('market refresh has bounded public requests and reports source failures without stale values',()=>{
  assert.match(h,/id="mkt-status"[^>]*role="status"/);
  assert.match(a,/new AbortController\(\)/);
- assert.match(a,/Promise\.allSettled\(urls\.map\(url\s*=> fetchMarketJson\(url\)\)\)/);
+ assert.match(a,/Promise\.allSettled\(urls\.map\(url\\s*=>\\s*fetchMarketJson\(url\)\)\)/);
  assert.match(a,/request timed out/);
  assert.match(a,/button\.disabled = true/);
  assert.match(a,/button\.disabled = false/);
