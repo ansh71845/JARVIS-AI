@@ -32,7 +32,11 @@ test('Mark IX composes existing command, navigation and dashboard nodes without 
   assert.match(html, /id="messages-container"/);
   assert.match(html, /src="\.\/app\.js" defer/);
   assert.match(html, /src="\.\/mark-ix\.js" defer/);
-  assert.ok(html.indexOf('./app.js') < html.indexOf('./mark-ix.js'));
+  assert.ok(html.indexOf('./mark-ix.js') < html.indexOf('./app.js'));
+  assert.equal((html.match(/src="\.\/mark-ix\.js"/g) || []).length, 1);
+  assert.match(html, /cdn\.tailwindcss\.com\/3\.4\.17" async/);
+  assert.doesNotMatch(html, /cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r128\/three\.min\.js/);
+  assert.match(js, /document\.documentElement\.classList\.add\('mk9-ready'\)/);
   assert.match(js, /main\.id = 'mk9-workspace'/);
   assert.match(js, /navSlot\.appendChild\(nav\)/);
   assert.match(js, /commandStation\.querySelector\('#mk9-command-content'\)\.appendChild\(commandGroup\)/);
@@ -69,4 +73,24 @@ test('Mark IX stylesheet has balanced CSS blocks', () => {
     assert.ok(depth >= 0, 'CSS closing brace must have a matching opening brace');
   }
   assert.equal(depth, 0, 'All CSS blocks must close');
+});
+
+
+test('3D exosuit library loads near its stage and pauses offscreen rendering', () => {
+  const html = read('index.html');
+  const exosuit = read('exosuit-3d.js');
+  assert.doesNotMatch(html, /three\.js\/r128\/three\.min\.js/);
+  assert.match(exosuit, /rootMargin: '260px 0px'/);
+  assert.match(exosuit, /script\.async = true/);
+  assert.match(exosuit, /visibilityObserver/);
+  assert.match(exosuit, /!stageVisible/);
+  assert.match(exosuit, /visibilityObserver\.disconnect\(\)/);
+});
+
+test('Mark IX first paint guard and dimensional interactions respect reduced motion', () => {
+  const css = read('mark-ix.css');
+  assert.match(css, /html:not\(\.mk9-ready\) body>main\{visibility:hidden\}/);
+  assert.match(css, /perspective:1400px/);
+  assert.match(css, /translateZ\(18px\)/);
+  assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
 });

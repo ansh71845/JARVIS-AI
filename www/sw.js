@@ -1,6 +1,6 @@
 // J.A.R.V.I.S. Mark IX PWA service worker
 // Network-first navigation; same-origin app-shell fallback; private, one-time share handoff.
-const CACHE_NAME = 'jarvis-mark9-aurora-v2';
+const CACHE_NAME = 'jarvis-mark9-aurora-v3';
 const SHARE_CACHE_NAME = 'jarvis-mark7-share-inbox-v1';
 const APP_SHELL = [
   './',
@@ -40,7 +40,7 @@ self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys
-      .filter(key => (key.startsWith('jarvis-mark7-os-') || key.startsWith('jarvis-mark8-os-')) && key !== CACHE_NAME)
+      .filter(key => key.startsWith('jarvis-mark') && key !== CACHE_NAME && key !== SHARE_CACHE_NAME)
       .map(key => caches.delete(key)));
     await self.clients.claim();
   })());
@@ -111,8 +111,9 @@ self.addEventListener('fetch', event => {
         }
         return response;
       } catch {
-        return (await caches.match(request)) ||
-          (await caches.match('./index.html')) ||
+        const cache = await caches.open(CACHE_NAME);
+        return (await cache.match(request)) ||
+          (await cache.match('./index.html')) ||
           new Response('J.A.R.V.I.S. is offline. This page is not available in the offline cache.', {
             status: 503,
             statusText: 'Service Unavailable',
@@ -124,7 +125,8 @@ self.addEventListener('fetch', event => {
   }
 
   event.respondWith((async () => {
-    const cached = await caches.match(request);
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
     if (cached) return cached;
 
     try {

@@ -8,7 +8,7 @@
   'use strict';
 
   if (!root || !root.document) return;
-  var THREE = root.THREE;
+  var THREE = null;
   var api = {
     ready: false,
     pulse: function () {},
@@ -18,6 +18,7 @@
   root.JarvisExosuit3D = api;
 
   function init() {
+    THREE = root.THREE;
     var stage = document.getElementById('coreSceneStage');
     var canvas = document.getElementById('coreSceneCanvas');
     if (!stage || !canvas || !THREE || !THREE.WebGLRenderer) return;
@@ -33,6 +34,8 @@
     var coreRings = [];
     var animationId = 0;
     var lastFrame = 0;
+    var stageVisible = true;
+    var visibilityObserver = null;
     var elapsed = 0;
     var targetYaw = -0.085;
     var targetPitch = 0.015;
@@ -538,7 +541,7 @@
     }
 
     function render(now) {
-      if (disposed || document.hidden) {
+      if (disposed || document.hidden || !stageVisible) {
         animationId = 0;
         return;
       }
@@ -572,12 +575,25 @@
       } else {
         root.addEventListener('resize', resize, { passive: true });
       }
+      if (root.IntersectionObserver) {
+        visibilityObserver = new root.IntersectionObserver(function (entries) {
+          stageVisible = entries.some(function (entry) { return entry.isIntersecting; });
+          if (stageVisible && !document.hidden && !animationId) {
+            animationId = root.requestAnimationFrame(render);
+          } else if (!stageVisible && animationId) {
+            root.cancelAnimationFrame(animationId);
+            animationId = 0;
+            lastFrame = 0;
+          }
+        }, { rootMargin: '80px 0px' });
+        visibilityObserver.observe(stage);
+      }
       document.addEventListener('visibilitychange', function () {
         if (document.hidden) {
           if (animationId) root.cancelAnimationFrame(animationId);
           animationId = 0;
           lastFrame = 0;
-        } else if (!disposed && !animationId) {
+        } else if (!disposed && stageVisible && !animationId) {
           animationId = root.requestAnimationFrame(render);
         }
       });
@@ -605,9 +621,10 @@
         disposed = true;
         if (animationId) root.cancelAnimationFrame(animationId);
         if (resizeObserver) resizeObserver.disconnect();
+        if (visibilityObserver) visibilityObserver.disconnect();
         if (renderer) renderer.dispose();
       };
-      if (!document.hidden) animationId = root.requestAnimationFrame(render);
+      if (!document.hidden && stageVisible) animationId = root.requestAnimationFrame(render);
     } catch (error) {
       stage.classList.remove('jarvis-3d-ready');
       api.ready = false;
@@ -615,9 +632,41 @@
     }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init, { once: true });
-  } else {
-    init();
+  function loadThreeAndInit(stage) {
+    if (root.THREE && root.THREE.WebGLRenderer) {
+      THREE = root.THREE;
+      init();
+      return;
+    }
+    var script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+    script.async = true;
+    script.dataset.jarvisThree = 'true';
+    script.onload = function () { THREE = root.THREE; init(); };
+    script.onerror = function () { stage.dataset.exosuitStatus = '2d-fallback'; };
+    document.head.appendChild(script);
   }
+
+  function boot() {
+    var stage = document.getElementById('coreSceneStage');
+    if (!stage) return;
+    var started = false;
+    function start() {
+      if (started) return;
+      started = true;
+      loadThreeAndInit(stage);
+    }
+    if (root.IntersectionObserver) {
+      var loaderObserver = new root.IntersectionObserver(function (entries) {
+        if (entries.some(function (entry) { return entry.isIntersecting; })) {
+          loaderObserver.disconnect();
+          start();
+        }
+      }, { rootMargin: '260px 0px' });
+      loaderObserver.observe(stage);
+    } else start();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
 })(typeof window !== 'undefined' ? window : null);

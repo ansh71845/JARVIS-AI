@@ -9,7 +9,14 @@
     const main = body.querySelector(':scope > main');
     const nav = document.getElementById('primary-dock');
     const menuButton = document.getElementById('mobile-menu-toggle');
-    if (!header || !main || !nav || document.getElementById('mk9-app-shell')) return;
+    if (!header || !main || !nav) {
+      document.documentElement.classList.add('mk9-ready');
+      return;
+    }
+    if (document.getElementById('mk9-app-shell')) {
+      document.documentElement.classList.add('mk9-ready');
+      return;
+    }
 
     // Remove the failed interim command-deck markup if a stale copy is present.
     document.getElementById('jarvis-command-deck')?.remove();
@@ -126,6 +133,8 @@
       new MutationObserver(syncState).observe(systemState, { childList:true, characterData:true, subtree:true });
     }
 
+    // Reveal the composed interface only after the original nodes have moved.
+    document.documentElement.classList.add('mk9-ready');
     // Trigger existing canvas resize handlers after the DOM has been recomposed.
     requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
   };
