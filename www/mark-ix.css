@@ -403,3 +403,145 @@ body>header.cad-frame button.cad-frame:hover{background:#e5f8fb!important;border
  body>header.cad-frame>div:last-child>button{font-size:6.5px!important}
 }
 @media(max-width:620px){#mk9-command-content #command-form>span:first-child{display:none!important}}
+
+
+/* MARK IX SIMPLE CONTRAST PASS — solid surfaces, legible navigation, no glass blur. */
+:root{
+  --m9-canvas:#dce7ed;
+  --m9-paper:#edf3f6;
+  --m9-paper-2:#e5edf1;
+  --m9-ink:#102b3d;
+  --m9-ink-2:#24475a;
+  --m9-muted:#405f70;
+  --m9-faint:#526f7e;
+  --m9-line:#bdcfd8;
+  --m9-line-strong:#9fb8c5;
+  --m9-cyan:#087e99;
+}
+html,body{background:#dce7ed!important}
+body{background:linear-gradient(145deg,#e1eaf0 0%,#d8e4eb 100%)!important}
+body::before{opacity:.12!important}
+#bgMotionCanvas{opacity:.07!important}
+
+/* A solid dark instrument header replaces the washed-out translucent bar. */
+body>header.cad-frame{
+  background:#102b3d!important;color:#eef8fb!important;
+  border:0!important;border-bottom:2px solid #168aa5!important;
+  box-shadow:0 5px 16px rgba(5,25,38,.2)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+body>header.cad-frame .font-display-hud{color:#72d8e8!important}
+body>header.cad-frame .font-mono-hud,
+body>header.cad-frame [class*="text-slate-"],
+body>header.cad-frame [class*="text-cyan-"]{color:#c2d6df!important}
+body>header.cad-frame #sys-status{color:#6ee0b3!important}
+body>header.cad-frame #ram-top-metric{color:#e2f0f4!important}
+body>header.cad-frame #core-freq{color:#ffb18d!important}
+body>header.cad-frame button.cad-frame{
+  background:#1c4054!important;color:#f2fbfd!important;
+  border:1px solid #42677a!important;box-shadow:none!important;
+}
+body>header.cad-frame button.cad-frame:hover,
+body>header.cad-frame button.cad-frame:focus-visible{
+  background:#24566d!important;border-color:#61c9dc!important;
+}
+body>header.cad-frame #mobile-menu-toggle{
+  background:#087e99!important;color:#fff!important;
+  border:1px solid #54c3d5!important;font-weight:800!important;
+}
+
+/* Keep navigation crisp: no translucent layers or backdrop filters. */
+#mk9-sidebar{
+  background:#102b3d!important;
+  border:1px solid #315367!important;
+  box-shadow:0 12px 30px rgba(5,25,38,.22)!important;
+}
+#mk9-sidebar .mk9-sidebar-brand{background:#16394e!important}
+#mk9-sidebar .mk9-nav-caption{color:#9bc4d0!important}
+#primary-dock{background:#102b3d!important}
+#primary-dock .top-dock-tab{
+  min-height:44px!important;
+  background:#18394d!important;color:#e0edf2!important;
+  border:1px solid #294d61!important;
+  font-size:11px!important;font-weight:700!important;
+}
+#primary-dock .top-dock-tab::before{
+  background:#214b60!important;color:#8ce7f2!important;
+  border-color:#477487!important;
+}
+#primary-dock .top-dock-tab:hover{background:#24556b!important;color:#fff!important}
+#primary-dock .top-dock-tab.active{
+  background:#075f78!important;color:#fff!important;
+  border-color:#45c4d8!important;
+}
+#primary-dock .top-dock-tab.active::before{background:#66d8e7!important;color:#082c3d!important}
+.mk9-sidebar-footer{background:#0b2231!important;border-color:#34586a!important}
+.mk9-sidebar-footer strong{color:#e8f7fa!important}
+.mk9-sidebar-footer span{color:#b1cbd4!important}
+
+/* Less white in the workspace while retaining readable text and clear grouping. */
+#mk9-command-station{
+  background:linear-gradient(125deg,#d9e8ef 0%,#e4eef3 100%)!important;
+  border:1px solid #a9c2ce!important;
+  box-shadow:0 9px 22px rgba(19,55,74,.12)!important;
+}
+#mk9-command-station::before{opacity:.35!important}
+#mk9-command-title,.mk9-command-title{color:#102f43!important}
+.mk9-command-subtitle{color:#3d5c6d!important}
+.mk9-eyebrow{color:#075f78!important}
+.mk9-live-pill{background:#d8eee8!important;border-color:#a3d5c5!important;color:#145c47!important}
+#mk9-command-content #command-form{
+  background:#f0f5f7!important;border-color:#9dbbc7!important;
+  box-shadow:0 4px 12px rgba(15,57,76,.08)!important;
+}
+#mk9-dashboard-grid .cad-frame{
+  background:#e8f0f4!important;
+  border:1px solid #b5c9d3!important;
+  color:#102b3d!important;
+  box-shadow:0 5px 14px rgba(16,51,70,.09)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+#mk9-dashboard-grid .cad-frame>.border-b{border-color:#c2d2da!important}
+#mk9-dashboard-label strong,#mk9-dashboard-label span{color:#294b5e!important}
+#mk9-dashboard-grid [class*="text-slate-400"],
+#mk9-dashboard-grid [class*="text-slate-500"]{color:#405f70!important}
+#mk9-dashboard-grid #messages-container{background:#dce8ed!important;border-color:#b6cbd5!important}
+#mk9-dashboard-grid #coreSceneStage{
+  background:linear-gradient(145deg,#c9e1e9,#b9d5df 55%,#d8e9ef)!important;
+  border-color:#8eb6c4!important;
+}
+
+/* Remove blur from page overlays; use a clear dim layer instead. */
+#app-hub-modal,#biometric-lock-overlay,#vault-modal,#external-launch-banner,
+#power-screen-overlay{
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+#app-hub-modal,#biometric-lock-overlay,#vault-modal{background:rgba(7,25,38,.78)!important}
+body.mk9-nav-open::after{background:rgba(5,20,31,.62)!important;backdrop-filter:none!important}
+
+/* Mobile menu: visible label, comfortable targets, and no compressed tiny controls. */
+@media(max-width:920px){
+  body>header.cad-frame{
+    background:#102b3d!important;
+    padding:10px 12px!important;
+    min-height:60px!important;
+  }
+  body>header.cad-frame #mobile-menu-toggle{
+    display:inline-flex!important;align-items:center!important;justify-content:center!important;
+    min-height:40px!important;padding:9px 14px!important;
+    font-size:11px!important;letter-spacing:.08em!important;
+    border-radius:8px!important;
+  }
+  #mk9-sidebar{
+    top:68px!important;bottom:10px!important;left:10px!important;
+    width:min(300px,calc(100vw - 20px))!important;
+    background:#102b3d!important;
+    border:1px solid #416579!important;
+    box-shadow:0 18px 48px rgba(0,0,0,.38)!important;
+  }
+  #primary-dock{padding:8px 10px 18px!important;gap:7px!important}
+  #primary-dock .top-dock-tab{min-height:46px!important;font-size:12px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #primary-dock .top-dock-tab,body>header.cad-frame button{transition:none!important}
+}
