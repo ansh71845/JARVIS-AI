@@ -10,6 +10,7 @@ const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 test('Mark IX replaces accumulated Mark VIII presentation overrides', () => {
   const html = read('index.html');
   const css = read('mark-ix.css');
+  const js = read('mark-ix.js');
   assert.ok(html.includes('href="./tailwind.generated.css"'));
   assert.ok(!html.includes('cdn.tailwindcss.com'));
   assert.doesNotMatch(html, /cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r128\/three\.min\.js/);
