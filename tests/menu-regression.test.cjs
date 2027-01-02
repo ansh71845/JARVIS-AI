@@ -105,16 +105,17 @@ test('hub panel IDs are unique', () => {
   assert.deepEqual(duplicates, []);
 });
 
-test('workstation theme uses graphite and warm neutral accents instead of dominant cyan HUD styling', () => {
-  assert.match(html, /id="mark-viii-neutral-workspace"/);
-  const theme = html.slice(html.indexOf('id="mark-viii-neutral-workspace"'));
-  assert.match(theme, /background: #0b1015/);
-  assert.match(theme, /#c4a477/);
-  assert.match(theme, /font-family: Inter, ui-sans-serif, system-ui/);
-  assert.match(theme, /body \[class\*="text-cyan-"\]/);
-  assert.match(theme, /body \[class\*="bg-cyan-300"\]/);
-  assert.doesNotMatch(theme, /body \[class\*="bg-cyan-"\], body \[class\*="bg-blue-"\]/);
-  assert.match(theme, /button\.jarvis-click-fx::after \{ display:none !important; \}/);
+test('Mark IX Aurora system replaces the old dark workstation theme', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'www', 'mark-ix.css'), 'utf8');
+  assert.match(html, /href="\\.\\/mark-ix\\.css"/);
+  assert.match(css, /--m9-canvas:#edf4f7/);
+  assert.match(css, /--m9-sidebar:#102b3d/);
+  assert.match(css, /--m9-cyan:#08a9c7/);
+  assert.match(css, /--m9-orange:#ef7848/);
+  assert.match(css, /font-family:Inter,ui-sans-serif,system-ui/);
+  assert.match(css, /#mk9-dashboard-grid/);
+  assert.match(css, /@media\\(prefers-reduced-motion:reduce\\)/);
+  assert.doesNotMatch(html, /mark-viii-neutral-workspace|mark-viii-style/);
 });
 
 test('native text-to-speech validates input, bounds its startup queue and releases resources on destroy', () => {
