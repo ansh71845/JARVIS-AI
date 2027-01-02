@@ -101,6 +101,7 @@ test('service worker is registered and caches every local deferred script', () =
     assert.ok(fs.existsSync(path.join(www, normalized)), 'script must exist: ' + src);
   }
 
+  assert.match(worker, /const CACHE_NAME = 'jarvis-mark8-os-v21'/);
   assert.match(worker, /cache\.addAll\(APP_SHELL\)/);
   assert.match(worker, /request\.mode === 'navigate'/);
   assert.match(worker, /caches\.match\(request\)/);
