@@ -175,7 +175,7 @@ body>header #mobile-menu-toggle{display:none!important}
 #mk9-dashboard-grid .font-mono-hud{font-family:"SFMono-Regular",Consolas,monospace!important}
 #mk9-dashboard-grid [class*="text-cyan-"]{color:#0b7188!important}
 #mk9-dashboard-grid [class*="text-slate-100"],#mk9-dashboard-grid [class*="text-slate-200"],#mk9-dashboard-grid [class*="text-slate-300"]{color:#365466!important}
-#mk9-dashboard-grid [class*="text-slate-400"],#mk9-dashboard-grid [class*="text-slate-500"]{color:#78909e!important}
+#mk9-dashboard-grid [class*="text-slate-400"],#mk9-dashboard-grid [class*="text-slate-500"]{color:#536b7a!important}
 #mk9-dashboard-grid [class*="text-amber-"]{color:#a84e2d!important}
 #mk9-dashboard-grid [class*="border-cyan-"],#mk9-dashboard-grid [class*="border-slate-700"]{border-color:#d4e5ea!important}
 #mk9-dashboard-grid [class*="bg-black"],#mk9-dashboard-grid [class*="bg-[#"],#mk9-dashboard-grid [class*="bg-slate-950"],#mk9-dashboard-grid [class*="bg-slate-900"]{background:#f3f8fa!important}
@@ -222,13 +222,13 @@ body>header #mobile-menu-toggle{display:none!important}
 #app-hub-modal{background:rgba(10,35,49,.56)!important;backdrop-filter:blur(8px)!important}
 #app-hub-modal>.cad-frame,.cad-frame[role="dialog"]{border:1px solid #c5dce4!important;border-radius:20px!important;background:#f9fcfd!important;color:#18364a!important;box-shadow:0 24px 70px rgba(7,37,53,.28)!important}
 #app-hub-modal [class*="bg-black"],#app-hub-modal [class*="bg-[#"],#app-hub-modal [class*="bg-slate-950"]{background:#eff6f8!important}
-#app-hub-modal [class*="text-cyan-"]{color:#168da7!important}
+#app-hub-modal [class*="text-cyan-"]{color:#0b7188!important}
 #app-hub-modal [class*="text-slate-"]{color:#486678!important}
 #app-hub-modal input,#app-hub-modal textarea,#app-hub-modal select{border:1px solid #cbdfe6!important;border-radius:9px!important;background:#fff!important;color:#17374a!important}
 #toast{border:1px solid #bfe0e7!important;border-radius:13px!important;background:#fff!important;color:#1b6478!important;box-shadow:0 14px 35px rgba(15,70,90,.16)!important}
 #external-launch-banner{border:1px solid #bddde5!important;border-radius:17px!important;background:#f8fcfd!important;color:#18384c!important;box-shadow:0 20px 55px rgba(15,57,76,.2)!important}
 #external-launch-banner [class*="bg-black"],#external-launch-banner [class*="bg-slate-950"]{background:#edf6f8!important}
-#external-launch-banner [class*="text-cyan-"]{color:#168da7!important}
+#external-launch-banner [class*="text-cyan-"]{color:#0b7188!important}
 #external-launch-banner [class*="text-slate-"]{color:#486678!important}
 
 /* Distinct, but quiet interaction states. */
@@ -320,9 +320,9 @@ body>header #mobile-menu-toggle{display:none!important}
 }
 #biometric-lock-overlay .border-b,#vault-modal .border-b{border-color:#dce9ed!important}
 #biometric-lock-overlay [class*="bg-black"],#vault-modal [class*="bg-black"],#vault-modal [class*="bg-slate-950"]{background:#f1f7f9!important}
-#biometric-lock-overlay [class*="text-cyan-"],#vault-modal [class*="text-cyan-"]{color:#168da7!important}
+#biometric-lock-overlay [class*="text-cyan-"],#vault-modal [class*="text-cyan-"]{color:#0b7188!important}
 #biometric-lock-overlay [class*="text-slate-"],#vault-modal [class*="text-slate-"]{color:#587282!important}
-#biometric-lock-overlay [class*="text-amber-"],#vault-modal [class*="text-amber-"]{color:#b96b45!important}
+#biometric-lock-overlay [class*="text-amber-"],#vault-modal [class*="text-amber-"]{color:#a84e2d!important}
 #vault-modal section{border-color:#d3e6eb!important;border-radius:13px!important}
 #vault-modal input,#vault-modal textarea,#vault-modal select{background:#fff!important;color:#17374a!important;border:1px solid #c7dfe6!important;border-radius:9px!important}
 #vault-modal button{border-radius:9px!important;box-shadow:none!important}
