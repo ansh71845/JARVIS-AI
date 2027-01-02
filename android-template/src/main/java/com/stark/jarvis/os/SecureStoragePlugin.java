@@ -31,14 +31,9 @@ public class SecureStoragePlugin extends Plugin {
         String value = call.getString("value");
         if (!validKey(key) || value == null) { call.reject("A valid storage key and value are required."); return; }
         try {
-            Cipher cipher = Cipher.getInstance(TRANSFORMATION);
-            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey());
-            byte[] iv = cipher.getIV();
-            byte[] encrypted = cipher.doFinal(value.getBytes(StandardCharsets.UTF_8));
-            ByteBuffer packed = ByteBuffer.allocate(iv.length + encrypted.length);
-            packed.put(iv); packed.put(encrypted);
+            byte[] packed = encryptPayload(key, value);
             boolean saved = getContext().getSharedPreferences(PREFS, 0).edit()
-                .putString(key, Base64.encodeToString(packed.array(), Base64.NO_WRAP)).commit();
+                .putString(key, Base64.encodeToString(packed, Base64.NO_WRAP)).commit();
             if (!saved) { call.reject("Secure storage could not commit the encrypted value."); return; }
             JSObject result = new JSObject(); result.put("stored", true); call.resolve(result);
         } catch (Exception error) { call.reject("Secure storage encryption failed.", error); }
@@ -53,17 +48,47 @@ public class SecureStoragePlugin extends Plugin {
         if (encoded == null) { result.put("value", (String) null); call.resolve(result); return; }
         try {
             byte[] packed = Base64.decode(encoded, Base64.NO_WRAP);
-            if (packed.length <= IV_LENGTH) throw new IllegalArgumentException("Invalid encrypted payload.");
-            ByteBuffer buffer = ByteBuffer.wrap(packed);
-            byte[] iv = new byte[IV_LENGTH]; buffer.get(iv);
-            byte[] encrypted = new byte[buffer.remaining()]; buffer.get(encrypted);
-            Cipher cipher = Cipher.getInstance(TRANSFORMATION);
-            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), new GCMParameterSpec(TAG_LENGTH_BITS, iv));
-            result.put("value", new String(cipher.doFinal(encrypted), StandardCharsets.UTF_8));
+            String value;
+            try {
+                value = decryptPayload(key, packed, true);
+            } catch (Exception currentFormatError) {
+                // One-time migration for values encrypted before key-bound AAD was introduced.
+                value = decryptPayload(key, packed, false);
+                byte[] migrated = encryptPayload(key, value);
+                boolean saved = getContext().getSharedPreferences(PREFS, 0).edit()
+                    .putString(key, Base64.encodeToString(migrated, Base64.NO_WRAP)).commit();
+                if (!saved) { call.reject("Secure storage could not migrate the encrypted value."); return; }
+            }
+            result.put("value", value);
             call.resolve(result);
         } catch (Exception error) {
             call.reject("Secure storage could not decrypt this value. Sign in again if device security state changed.", error);
         }
+    }
+
+    private byte[] encryptPayload(String key, String value) throws Exception {
+        Cipher cipher = Cipher.getInstance(TRANSFORMATION);
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey());
+        cipher.updateAAD(key.getBytes(StandardCharsets.UTF_8));
+        byte[] iv = cipher.getIV();
+        byte[] encrypted = cipher.doFinal(value.getBytes(StandardCharsets.UTF_8));
+        ByteBuffer packed = ByteBuffer.allocate(iv.length + encrypted.length);
+        packed.put(iv);
+        packed.put(encrypted);
+        return packed.array();
+    }
+
+    private String decryptPayload(String key, byte[] packed, boolean bindKeyAsAad) throws Exception {
+        if (packed.length <= IV_LENGTH) throw new IllegalArgumentException("Invalid encrypted payload.");
+        ByteBuffer buffer = ByteBuffer.wrap(packed);
+        byte[] iv = new byte[IV_LENGTH];
+        buffer.get(iv);
+        byte[] encrypted = new byte[buffer.remaining()];
+        buffer.get(encrypted);
+        Cipher cipher = Cipher.getInstance(TRANSFORMATION);
+        cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), new GCMParameterSpec(TAG_LENGTH_BITS, iv));
+        if (bindKeyAsAad) cipher.updateAAD(key.getBytes(StandardCharsets.UTF_8));
+        return new String(cipher.doFinal(encrypted), StandardCharsets.UTF_8);
     }
 
     @PluginMethod
