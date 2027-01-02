@@ -170,6 +170,6 @@ test('generative AI endpoints are disabled in the current source build', () => {
 
 test('Android manifest declares camera permission for the live camera feature without requiring camera hardware', () => {
   assert.match(manifest, /android\.permission\.CAMERA/);
-  assert.match(manifest, /android\\.hardware\\.camera\" android:required=\"false\"/);
+  assert.ok(manifest.includes('android.hardware.camera" android:required="false"'));
   assert.match(app, /getUserMedia\(\{ video: true \}\)/);
 });
