@@ -15,3 +15,22 @@ test('JARVIS visual refresh keeps motion purposeful and responsive', () => {
   assert.match(html, /animation:jarvis-atmosphere 14s ease-in-out 1 both/);
   assert.match(html, /animation:jarvis-core-scan 3\.8s ease-in-out 1 both/);
 });
+
+
+test('Mark VIII command deck promotes the live command and voice controls', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'www', 'index.html'), 'utf8');
+  assert.match(html, /id="jarvis-command-deck"/);
+  assert.match(html, /id="jarvis-command-mount"/);
+  assert.match(html, /appendChild\(node\)/);
+  assert.match(html, /data-jarvis-command/);
+  assert.match(html, /form\.requestSubmit\(\)/);
+});
+
+test('Mark VIII overrides legacy motion suppression while respecting reduced motion', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'www', 'index.html'), 'utf8');
+  const finalStyle = html.slice(html.lastIndexOf('id="mark-viii-command-deck-fix"'));
+  assert.match(finalStyle, /body::before\{display:block!important/);
+  assert.match(finalStyle, /body \.laser-scanner\{display:block!important/);
+  assert.match(finalStyle, /#primary-dock:not\(\.hidden\)\{display:grid!important/);
+  assert.match(finalStyle, /@media\(prefers-reduced-motion:reduce\)/);
+});
