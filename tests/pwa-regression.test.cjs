@@ -121,7 +121,7 @@ test('PWA manifest and Mark IX mobile visual assets are available offline', () =
   const css = read('www/mark-ix.css');
   assert.match(html, /id="mobile-menu-toggle"/);
   assert.ok(html.includes('href="./mark-ix.css"'));
-  assert.match(html, /src="\\.\\/mark-ix\\.js" defer/);
+  assert.ok(html.includes('src="./mark-ix.js" defer'));
   assert.ok(css.includes('@media(max-width:620px)'));
   assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'));
   assert.ok(css.includes('#mk9-sidebar'));
