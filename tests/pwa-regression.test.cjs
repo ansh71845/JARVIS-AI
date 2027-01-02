@@ -113,21 +113,17 @@ test('service worker is registered and caches every local deferred script', () =
 
 test('PWA manifest and Mark IX mobile visual assets are available offline', () => {
   const manifest = JSON.parse(read('www/manifest.json'));
-  assert.ok(Array.isArray(manifest.screenshots) && manifest.screenshots.length > 0);
-  const mobile = manifest.screenshots.find(item => item.form_factor === 'narrow');
-  assert.ok(mobile, 'a narrow mobile screenshot is required');
-  assert.equal(mobile.src, './screenshots/jarvis-home-mobile.webp');
-  assert.equal(mobile.sizes, '320x635');
-  assert.equal(mobile.type, 'image/webp');
-  assert.ok(fs.existsSync(path.join(www, mobile.src.replace(/^\\.\\//, ''))), 'manifest screenshot must be fetchable');
+  assert.equal(manifest.screenshots, undefined, 'do not advertise an outdated Mark VIII screenshot');
+  assert.equal(manifest.theme_color, '#edf4f7');
+  assert.equal(manifest.background_color, '#edf4f7');
 
   const html = read('www/index.html');
   const css = read('www/mark-ix.css');
   assert.match(html, /id="mobile-menu-toggle"/);
-  assert.match(html, /href="\\.\\/mark-ix\\.css"/);
+  assert.ok(html.includes('href="./mark-ix.css"'));
   assert.match(html, /src="\\.\\/mark-ix\\.js" defer/);
-  assert.match(css, /@media\\(max-width:620px\\)/);
-  assert.match(css, /@media\\(prefers-reduced-motion:reduce\\)/);
+  assert.ok(css.includes('@media(max-width:620px)'));
+  assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'));
   assert.ok(css.includes('#mk9-sidebar'));
   assert.match(html, /id="io-drawer-data-link" aria-disabled="true" tabindex="-1"/);
   assert.match(html, /aria-expanded="false"/);
@@ -136,13 +132,13 @@ test('PWA manifest and Mark IX mobile visual assets are available offline', () =
   assert.ok(worker.includes('jarvis-mark9-aurora-v1'));
   assert.match(worker, /'\\.\\/mark-ix\\.css'/);
   assert.match(worker, /'\\.\\/mark-ix\\.js'/);
-  assert.match(worker, /\\.\\/safe-math\\.js/);
-  assert.match(worker, /\\.\\/exosuit-3d\\.js/);
-  assert.match(worker, /\\.\\/screenshots\\/jarvis-home-mobile\\.webp/);
+  assert.ok(worker.includes('./safe-math.js'));
+  assert.ok(worker.includes('./exosuit-3d.js'));
+
 });
 
 test('PWA JavaScript assets parse without syntax errors', () => {
-  for (const relative of ['www/sw.js', 'www/pwa-runtime.js', 'www/exosuit-3d.js']) {
+  for (const relative of ['www/sw.js', 'www/pwa-runtime.js', 'www/exosuit-3d.js', 'www/mark-ix.js']) {
     assert.doesNotThrow(() => new vm.Script(read(relative), { filename: relative }), relative);
   }
 });
