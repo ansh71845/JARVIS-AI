@@ -38,6 +38,6 @@ test('app startup has no dangling copy control and cache v4 includes local CSS',
   const app = read('app.js');
   const sw = read('sw.js');
   assert.doesNotMatch(app, /copyFullHtmlBtn/);
-  assert.match(sw, /jarvis-mark9-aurora-v4/);
+  assert.match(sw, /jarvis-mark9-aurora-v5/);
   assert.match(sw, /tailwind\.generated\.css/);
 });

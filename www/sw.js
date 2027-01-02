@@ -1,6 +1,6 @@
 // J.A.R.V.I.S. Mark IX PWA service worker
 // Network-first navigation; same-origin app-shell fallback; private, one-time share handoff.
-const CACHE_NAME = 'jarvis-mark9-aurora-v4';
+const CACHE_NAME = 'jarvis-mark9-aurora-v5';
 const SHARE_CACHE_NAME = 'jarvis-mark7-share-inbox-v1';
 const APP_SHELL = [
   './',

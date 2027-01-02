@@ -462,21 +462,53 @@
         [0.10, -0.43, -0.53]], 0.024, edgeMetal, 18);
     }
 
+    function buildLowerBody() {
+      // Pelvis and hip bearings connect the upper frame to articulated legs.
+      sphere(rig, 0, -1.23, -0.02, 0.60, 0.40, 0.36, graphite, 36);
+      plate(rig, [[-0.57,-1.04],[-0.48,-1.25],[-0.30,-1.45],[0,-1.50],[0.30,-1.45],[0.48,-1.25],[0.57,-1.04],[0.32,-1.17],[0,-1.27],[-0.32,-1.17]], 0.14, 0.39, titanium, 0.035);
+      plate(rig, [[-0.21,-1.12],[-0.15,-1.34],[0,-1.40],[0.15,-1.34],[0.21,-1.12]], 0.05, 0.56, graphite, 0.015);
+      [-1,1].forEach(function(side) {
+        var hip=side*0.43, knee=side*0.48, ankle=side*0.50;
+        sphere(rig,hip,-1.47,0.02,0.27,0.28,0.27,graphite,24);
+        disc(rig,hip,-1.47,0.29,0.18,0.06,edgeMetal);
+        disc(rig,hip,-1.47,0.33,0.11,0.035,titaniumLight);
+        between(rig,[hip,-1.52,0],[knee,-2.32,0],0.22,0.16,graphite,28);
+        between(rig,[side*0.44,-1.58,0.18],[knee,-2.23,0.18],0.13,0.10,edgeMetal,24);
+        plate(rig,[[side*.20,-1.48],[side*.40,-1.39],[side*.68,-1.48],[side*.77,-1.78],[side*.68,-2.15],[side*.51,-2.28],[side*.29,-2.16],[side*.19,-1.83]],0.12,0.31,titaniumLight,0.03);
+        plate(rig,[[side*.34,-1.60],[side*.49,-1.52],[side*.62,-1.65],[side*.59,-2.05],[side*.49,-2.15],[side*.37,-2.05]],0.04,0.45,gunmetal,0.014);
+        tube(rig,[[side*.27,-1.70,.47],[side*.31,-1.92,.48],[side*.36,-2.12,.46]],0.011,edgeMetal,14);
+        sphere(rig,knee,-2.34,0.02,0.25,0.24,0.24,graphite,24);
+        disc(rig,knee,-2.34,0.27,0.19,0.065,edgeMetal);
+        disc(rig,knee,-2.34,0.32,0.13,0.04,titaniumLight);
+        between(rig,[knee,-2.43,0],[ankle,-3.29,0],0.17,0.12,graphite,24);
+        between(rig,[side*.50,-2.50,.14],[ankle,-3.23,.14],0.11,0.085,edgeMetal,20);
+        plate(rig,[[side*.27,-2.48],[side*.48,-2.52],[side*.69,-2.60],[side*.66,-3.18],[side*.52,-3.33],[side*.31,-3.22],[side*.23,-2.85]],0.12,0.29,titanium,0.03);
+        plate(rig,[[side*.40,-2.67],[side*.54,-2.61],[side*.61,-2.80],[side*.57,-3.13],[side*.48,-3.22],[side*.38,-3.11]],0.04,0.44,titaniumLight,0.016);
+        tube(rig,[[side*.33,-2.73,.48],[side*.36,-2.96,.49],[side*.40,-3.16,.47]],0.01,edgeMetal,12);
+        sphere(rig,ankle,-3.30,0.02,0.17,0.17,0.18,graphite,20);
+        torus(rig,ankle,-3.30,.12,.13,.016,titaniumLight,0);
+        sphere(rig,ankle,-3.50,.18,.33,.19,.48,graphite,24);
+        addMesh(rig,new THREE.BoxGeometry(.54,.15,.60),graphite,ankle,-3.55,.30);
+        plate(rig,[[side*.20,-3.39],[side*.42,-3.35],[side*.73,-3.43],[side*.81,-3.55],[side*.70,-3.65],[side*.30,-3.64],[side*.18,-3.54]],.08,.57,titaniumLight,.02);
+        bolt(rig,side*.72,-3.54,.66,.014,amber);
+      });
+    }
+
     function buildDisplayRig() {
       // Barely visible presentation ring gives the sculpture a studio footing.
-      torus(scene, 0, -1.74, 0, 0.98, 0.012, cyanDim, Math.PI / 2);
+      torus(scene, 0, -3.70, 0, 0.98, 0.012, cyanDim, Math.PI / 2);
       var pad = addMesh(scene, new THREE.CylinderGeometry(0.82, 0.94, 0.055, 64),
-        graphite, 0, -1.77, 0);
+        graphite, 0, -3.72, 0);
       pad.receiveShadow = true;
-      torus(scene, 0, -1.735, 0, 0.85, 0.018, amber, Math.PI / 2);
+      torus(scene, 0, -3.705, 0, 0.85, 0.018, amber, Math.PI / 2);
     }
 
     function build() {
       scene = new THREE.Scene();
       scene.background = null;
-      camera = new THREE.PerspectiveCamera(32, 440 / 310, 0.1, 40);
-      camera.position.set(0, 0.18, 8.4);
-      camera.lookAt(0, 0.18, 0);
+      camera = new THREE.PerspectiveCamera(36, 440 / 540, 0.1, 40);
+      camera.position.set(0, -0.66, 10.7);
+      camera.lookAt(0, -0.66, 0);
 
       scene.add(new THREE.HemisphereLight(0xc5e5ee, 0x111923, 1.28));
       var key = new THREE.DirectionalLight(0xe4f0f3, 2.0);
@@ -496,6 +528,7 @@
       scene.add(rig);
       buildBackpack();
       buildTorso();
+      buildLowerBody();
       buildNeck();
       buildHelmet();
       buildShoulderAndArm(-1);

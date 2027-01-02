@@ -904,6 +904,51 @@
       coreCtx.beginPath(); coreCtx.arc(rcx, rcy, 5.2 * Math.min(reactorSurge, 1.5), 0, Math.PI * 2); coreCtx.fill();
       coreCtx.shadowBlur = 0;
 
+      // Full-length fallback: waist, articulated thighs, knee joints, greaves and boots.
+      coreCtx.fillStyle = metal;
+      coreCtx.strokeStyle = 'rgba(148,197,208,.72)';
+      coreCtx.lineWidth = 1.1;
+      coreCtx.beginPath();
+      coreCtx.moveTo(cx - 48, 270); coreCtx.lineTo(cx - 68, 292);
+      coreCtx.lineTo(cx - 42, 324); coreCtx.lineTo(cx + 42, 324);
+      coreCtx.lineTo(cx + 68, 292); coreCtx.lineTo(cx + 48, 270);
+      coreCtx.closePath(); coreCtx.fill(); coreCtx.stroke();
+      coreCtx.fillStyle = '#162833';
+      coreCtx.beginPath(); coreCtx.arc(cx, 298, 12, 0, Math.PI * 2); coreCtx.fill();
+      for (const dir of [-1, 1]) {
+        const thigh = [[18,305],[34,315],[78,312],[91,338],[80,386],[59,404],[25,393],[18,348]];
+        coreCtx.beginPath();
+        thigh.forEach(([x,y],i)=>{const px=cx+x*dir;if(i===0)coreCtx.moveTo(px,y);else coreCtx.lineTo(px,y)});
+        coreCtx.closePath();coreCtx.fillStyle=metal;coreCtx.fill();coreCtx.strokeStyle='rgba(165,204,213,.82)';coreCtx.stroke();
+        coreCtx.beginPath();coreCtx.moveTo(cx+dir*35,326);coreCtx.lineTo(cx+dir*64,326);
+        coreCtx.lineTo(cx+dir*70,372);coreCtx.lineTo(cx+dir*53,390);
+        coreCtx.lineTo(cx+dir*35,378);coreCtx.closePath();
+        coreCtx.fillStyle='#203541';coreCtx.fill();coreCtx.stroke();
+        coreCtx.beginPath();coreCtx.arc(cx+dir*51,399,20,0,Math.PI*2);
+        coreCtx.fillStyle='#1a2c37';coreCtx.fill();coreCtx.strokeStyle='rgba(140,232,245,.75)';coreCtx.stroke();
+        coreCtx.beginPath();coreCtx.arc(cx+dir*51,399,10,0,Math.PI*2);coreCtx.stroke();
+        coreCtx.beginPath();coreCtx.moveTo(cx+dir*28,414);coreCtx.lineTo(cx+dir*49,414);
+        coreCtx.lineTo(cx+dir*75,430);coreCtx.lineTo(cx+dir*70,494);
+        coreCtx.lineTo(cx+dir*53,512);coreCtx.lineTo(cx+dir*30,500);
+        coreCtx.lineTo(cx+dir*24,448);coreCtx.closePath();
+        coreCtx.fillStyle=metal;coreCtx.fill();coreCtx.strokeStyle='rgba(165,204,213,.82)';coreCtx.stroke();
+        coreCtx.beginPath();coreCtx.moveTo(cx+dir*42,432);coreCtx.lineTo(cx+dir*59,438);
+        coreCtx.lineTo(cx+dir*57,487);coreCtx.lineTo(cx+dir*43,496);coreCtx.closePath();
+        coreCtx.fillStyle='#243b48';coreCtx.fill();coreCtx.stroke();
+        coreCtx.strokeStyle='rgba(234,183,107,.78)';coreCtx.lineWidth=2;
+        coreCtx.beginPath();coreCtx.moveTo(cx+dir*62,453);coreCtx.lineTo(cx+dir*67,468);coreCtx.stroke();
+        coreCtx.fillStyle='#0a141d';coreCtx.strokeStyle='rgba(165,204,213,.85)';
+        coreCtx.beginPath();coreCtx.moveTo(cx+dir*27,506);coreCtx.lineTo(cx+dir*72,506);
+        coreCtx.lineTo(cx+dir*91,525);coreCtx.lineTo(cx+dir*84,536);
+        coreCtx.lineTo(cx+dir*25,536);coreCtx.lineTo(cx+dir*17,522);
+        coreCtx.closePath();coreCtx.fill();coreCtx.stroke();
+        coreCtx.strokeStyle='rgba(140,232,245,.55)';coreCtx.lineWidth=1;
+        coreCtx.beginPath();coreCtx.moveTo(cx+dir*36,516);coreCtx.lineTo(cx+dir*76,516);coreCtx.stroke();
+      }
+      coreCtx.strokeStyle='rgba(140,232,245,.25)';coreCtx.lineWidth=.8;
+      coreCtx.beginPath();coreCtx.moveTo(cx-12,326);coreCtx.lineTo(cx-8,350);
+      coreCtx.moveTo(cx+12,326);coreCtx.lineTo(cx+8,350);coreCtx.stroke();
+
       // Restrained instrumentation and edge highlights.
       coreCtx.fillStyle = 'rgba(185,211,218,.72)';
       coreCtx.font = '8px monospace';
@@ -913,9 +958,7 @@
       coreCtx.textAlign = 'right';
       coreCtx.fillText('POWER MODULE', w - 12, 18);
       coreCtx.fillText(state.isProcessing ? 'PROCESSING' : (state.isSpeaking ? 'VOICE ACTIVE' : 'STANDBY'), w - 12, 30);
-      coreCtx.textAlign = 'center';
-      coreCtx.fillStyle = 'rgba(234,183,107,.86)';
-      coreCtx.fillText('J.A.R.V.I.S. // AUTONOMOUS EXOSUIT', cx, h - 5);
+      // No footer caption: the full-body fallback uses the full canvas height.
       coreCtx.restore();
     }
     function renderMechanicalTurbine() {
@@ -1853,6 +1896,7 @@
     }
 
     function updateJarvisAccountState(signedIn, message) {
+      if (vaultModal) vaultModal.dataset.authState = signedIn ? 'signed-in' : 'signed-out';
       if (accountState) accountState.textContent = signedIn ? 'SIGNED IN' : 'NOT SIGNED IN';
       if (signOutButton) signOutButton.disabled = !signedIn;
       if (deleteAccountButton) deleteAccountButton.disabled = !signedIn;
@@ -2043,6 +2087,10 @@
       updateJarvisAccountState(false, 'Restoring your saved sign-in...');
       try {
         const restored = await refreshJarvisSession(true);
+        if (restored && workspaceReady) {
+          closeAccessDesk();
+          return;
+        }
         if (!restored && supabaseRefreshToken) {
           await openGuestWorkspace();
           updateJarvisAccountState(false, 'Account session could not be verified. Guest workspace is separate; account data remains locked.');
@@ -2087,6 +2135,7 @@
           updateJarvisAccountState(true, workspaceReady
             ? 'Signed in. Your private account workspace is open on this device.'
             : 'Signed in, but the private workspace could not be opened. Your data remains locked; check secure storage and retry.');
+          if (workspaceReady) closeAccessDesk();
         } else if (createAccount) {
           updateJarvisAccountState(false, 'Account created. Check your email to confirm the address, then sign in.');
         } else {
@@ -2105,6 +2154,13 @@
     });
 
     document.getElementById('jarvis-signin-btn')?.addEventListener('click', () => signInToJarvis(false));
+    document.getElementById('jarvis-auth-form')?.addEventListener('submit', event => {
+      event.preventDefault();
+      signInToJarvis(false);
+    });
+    [authEmail, authPassword].forEach(field => field?.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); signInToJarvis(false); }
+    }));
     document.getElementById('jarvis-signup-btn')?.addEventListener('click', () => signInToJarvis(true));
     signOutButton?.addEventListener('click', async () => {
       const token = supabaseAccessToken;

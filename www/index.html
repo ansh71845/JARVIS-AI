@@ -933,9 +933,9 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
             </div>
 
             <!-- 1. Original High-Density Mark VII Armor Bust + Arc Reactor Canvas -->
-            <div id="coreSceneStage" role="button" tabindex="0" aria-label="Interactive J.A.R.V.I.S. 3D exosuit sculpture. Press Enter or tap to pulse the power core." class="w-full max-w-[440px] relative overflow-hidden" style="aspect-ratio:440 / 310;background:radial-gradient(ellipse at 50% 38%,rgba(42,93,111,.18),rgba(6,12,18,.12) 54%,rgba(3,8,13,.4));border:1px solid rgba(122,190,211,.16);border-radius:8px;">
-              <canvas id="coreCanvas" width="440" height="310" class="w-full h-full block" aria-hidden="true" tabindex="-1"></canvas>
-              <canvas id="coreSceneCanvas" width="440" height="310" class="absolute inset-0 w-full h-full block opacity-0 pointer-events-none" aria-hidden="true" tabindex="-1" title="Three-dimensional original J.A.R.V.I.S. exosuit sculpture"></canvas>
+            <div id="coreSceneStage" role="button" tabindex="0" aria-label="Full-body interactive J.A.R.V.I.S. 3D exosuit with helmet, chest reactor, arms, articulated legs and boots. Press Enter or tap to pulse the power core." class="w-full max-w-[440px] relative overflow-hidden" style="aspect-ratio:440 / 540;background:#102b3d;border:1px solid rgba(122,190,211,.28);border-radius:12px;">
+              <canvas id="coreCanvas" width="440" height="540" class="w-full h-full block" aria-hidden="true" tabindex="-1"></canvas>
+              <canvas id="coreSceneCanvas" width="440" height="540" class="absolute inset-0 w-full h-full block opacity-0 pointer-events-none" aria-hidden="true" tabindex="-1" title="Three-dimensional original J.A.R.V.I.S. exosuit sculpture"></canvas>
             </div>
             <div class="w-full max-w-[440px] flex flex-wrap items-center justify-between gap-2 px-1">
               <span class="font-mono-hud text-[9px] text-cyan-200/75">AUTONOMOUS EXOSUIT // LIVE CORE RESPONSE</span>
@@ -2217,39 +2217,27 @@ img,canvas,iframe,video,svg{max-width:100%}input,select,textarea,button{max-widt
 <p>© <span id="copyright-year">2026</span> J.A.R.V.I.S. Personal Assistant</p>
 <nav aria-label="Legal" class="flex flex-wrap gap-4"><a class="underline underline-offset-4 hover:text-cyan-200" href="./privacy.html">Privacy Policy</a><a class="underline underline-offset-4 hover:text-cyan-200" href="./terms.html">Terms and Conditions</a></nav>
 </div></footer>
-  <!-- STARTUP ACCESS DESK: account authentication and local workspace entry -->
-  <div id="vault-modal" class="fixed inset-0 z-50 bg-black/85 hidden items-center justify-center p-3 sm:p-5">
-    <div class="cad-frame w-full max-w-xl max-h-[94vh] overflow-y-auto p-4 sm:p-5 space-y-4 border border-cyan-400/40">
-      <div class="flex items-start justify-between gap-3 border-b border-cyan-500/25 pb-3">
-        <div><p class="font-mono-hud text-[9px] tracking-[.2em] text-amber-300">SECURE ACCESS // PERSONAL WORKSPACE</p>
-          <h3 class="font-display-hud text-lg sm:text-xl tracking-wider text-cyan-100">J.A.R.V.I.S. ACCESS DESK</h3>
-          <p class="font-mono-hud text-[9px] text-slate-400">ACCOUNT IDENTITY · ENCRYPTED WORKSPACE · LOCAL MODE</p></div>
-        <button id="close-vault-btn" type="button" class="px-2.5 py-1 border border-slate-600 text-slate-300 font-mono-hud text-xs" aria-label="Close access desk">CLOSE</button>
+  <!-- FIRST-RUN ACCESS SCREEN -->
+  <div id="vault-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="startup-title">
+    <div class="startup-access-card w-full max-w-md">
+      <div class="startup-brand">
+        <div class="startup-brand-mark" aria-hidden="true">J</div>
+        <div><div class="startup-eyebrow">PERSONAL SYSTEM / MARK IX</div><div class="startup-brand-name">J.A.R.V.I.S.</div></div>
+        <span id="jarvis-account-state" class="startup-session-state">CHECKING SESSION</span>
       </div>
-      <section class="space-y-2.5 border border-cyan-500/25 bg-black/35 p-3 sm:p-4" aria-labelledby="jarvis-account-heading">
-        <div class="flex items-center justify-between gap-2"><h4 id="jarvis-account-heading" class="font-display-hud text-sm text-amber-300">01 // ACCOUNT AUTHENTICATION</h4><span id="jarvis-account-state" class="font-mono-hud text-[9px] text-slate-400">CHECKING SESSION</span></div>
-        <p class="text-[11px] leading-relaxed text-slate-400">Sign in to open your separate encrypted workspace. Your J.A.R.V.I.S. account authenticates you; local guest data is kept separate and is never silently merged into an account.</p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <label class="block text-[10px] text-slate-300">Email<input id="jarvis-auth-email" type="email" autocomplete="email" maxlength="254" class="mt-1 w-full bg-slate-950 border border-cyan-500/35 px-2.5 py-2 text-xs text-white" placeholder="you@example.com"></label>
-          <label class="block text-[10px] text-slate-300">Password<input id="jarvis-auth-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" class="mt-1 w-full bg-slate-950 border border-cyan-500/35 px-2.5 py-2 text-xs text-white" placeholder="8–128 characters"></label>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" id="jarvis-signin-btn" class="px-3 py-2 bg-cyan-500 text-slate-950 font-display-hud text-[10px] font-bold">SIGN IN</button>
-          <button type="button" id="jarvis-signup-btn" class="px-3 py-2 bg-slate-900 border border-cyan-500/50 text-cyan-100 font-display-hud text-[10px]">CREATE ACCOUNT</button>
-          <button type="button" id="jarvis-signout-btn" class="px-3 py-2 bg-slate-900 border border-rose-500/40 text-rose-200 font-display-hud text-[10px]" disabled>SIGN OUT</button>
-          <button type="button" id="jarvis-delete-account-btn" class="px-3 py-2 bg-rose-950 border border-rose-500/60 text-rose-100 font-display-hud text-[10px]" disabled>DELETE ACCOUNT</button>
-        </div>
-        <p id="jarvis-auth-message" class="text-[10px] text-slate-400" role="status" aria-live="polite">Restoring or checking your account session…</p>
+      <div class="startup-intro"><h1 id="startup-title">Welcome back.</h1><p>Sign in to open your private workspace, or continue in a separate guest workspace.</p></div>
+      <section class="startup-auth-panel" aria-labelledby="jarvis-account-heading">
+        <div class="startup-section-heading"><h2 id="jarvis-account-heading">ACCOUNT SIGN-IN</h2><span>ENCRYPTED WORKSPACE</span></div>
+        <form id="jarvis-auth-form" class="startup-auth-form">
+          <label class="startup-field">Email<input id="jarvis-auth-email" type="email" autocomplete="username" inputmode="email" maxlength="254" required placeholder="you@example.com"></label>
+          <label class="startup-field">Password<input id="jarvis-auth-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="Your account password"></label>
+          <div class="startup-auth-actions"><button type="button" id="jarvis-signin-btn">SIGN IN</button><button type="button" id="jarvis-signup-btn">CREATE ACCOUNT</button></div>
+        </form>
+        <div class="startup-account-management"><button type="button" id="jarvis-signout-btn" disabled>SIGN OUT</button><button type="button" id="jarvis-delete-account-btn" disabled>DELETE ACCOUNT</button></div>
+        <p id="jarvis-auth-message" class="startup-auth-message" role="status" aria-live="polite">Checking your saved sign-in…</p>
       </section>
-      <section class="space-y-2.5 border border-amber-500/25 bg-black/35 p-3 sm:p-4" aria-labelledby="provider-status-heading">
-        <div class="flex items-center justify-between gap-2"><h4 id="provider-status-heading" class="font-display-hud text-sm text-amber-200">02 // AI PROVIDER STATUS</h4><span class="font-mono-hud text-[9px] text-amber-200">LOCAL MODE</span></div>
-        <div id="ai-provider-status" class="p-2.5 bg-slate-950 border border-slate-700 text-cyan-200 text-[10px]" role="status" aria-live="polite">External generative AI services and provider key entry are disabled in this build. No provider API keys are collected or sent. Local workspace tools, entertainment, and user-initiated non-AI search remain available.</div>
-        <p class="text-[9px] leading-relaxed text-slate-500">Your J.A.R.V.I.S. sign-in is used only for account identity and encrypted workspace separation. It is not an external AI provider key.</p>
-      </section>
-      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-cyan-500/20 pt-3">
-        <a class="text-[10px] text-slate-400 underline underline-offset-4 hover:text-cyan-200" href="./privacy.html">Privacy + data handling</a>
-        <button type="button" id="continue-as-guest-btn" class="px-4 py-2 bg-cyan-500 text-slate-950 font-display-hud text-[11px] font-bold">CONTINUE AS GUEST</button>
-      </div>
+      <div class="startup-provider-note"><span class="startup-provider-dot" aria-hidden="true"></span><div><strong>LOCAL MODE</strong><p id="ai-provider-status" role="status" aria-live="polite">External generative AI services are disabled in this build. No third-party API keys are collected. J.A.R.V.I.S. account sign-in is separate from AI provider access.</p></div></div>
+      <div class="startup-footer"><a href="./privacy.html">Privacy and data handling</a><button type="button" id="continue-as-guest-btn">CONTINUE AS GUEST</button></div>
     </div>
   </div>
 
