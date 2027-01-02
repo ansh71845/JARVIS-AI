@@ -299,3 +299,45 @@ body>header #mobile-menu-toggle{display:none!important}
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   #mk9-sidebar{transition:none!important}
 }
+
+/* Secondary overlays: the redesign is complete through drawers, authentication and system states. */
+#real-io-drawer{
+  border:1px solid #b9dfe5!important;border-radius:18px!important;background:#fbfdfe!important;
+  color:#18394c!important;box-shadow:0 20px 55px rgba(12,54,73,.2)!important;
+}
+#real-io-drawer .border-b{border-color:#d9e9ed!important}
+#real-io-drawer #io-drawer-title{color:#168da7!important}
+#real-io-drawer #io-drawer-status{color:#4f7081!important}
+#real-io-drawer textarea{background:#f1f8fa!important;color:#20596b!important;border:1px solid #c7e2e8!important;border-radius:10px!important}
+#real-io-drawer button,#real-io-drawer a{border-radius:9px!important;box-shadow:none!important}
+#real-io-drawer #io-drawer-copy-btn{background:#dff5ee!important;color:#176c54!important;border:1px solid #b9e5d6!important}
+#real-io-drawer #io-drawer-share-btn{background:#dff5fa!important;color:#146e83!important;border:1px solid #b7e1e9!important}
+#real-io-drawer #io-drawer-data-link{background:#fff0e8!important;color:#a95636!important;border:1px solid #f1c9b7!important}
+#biometric-lock-overlay,#vault-modal{background:rgba(10,35,49,.58)!important;backdrop-filter:blur(10px)!important}
+#biometric-lock-overlay>.cad-frame,#vault-modal>.cad-frame{
+  border:1px solid #c2dce4!important;border-radius:20px!important;background:#fbfdfe!important;
+  color:#19394d!important;box-shadow:0 24px 75px rgba(7,37,53,.28)!important;
+}
+#biometric-lock-overlay .border-b,#vault-modal .border-b{border-color:#dce9ed!important}
+#biometric-lock-overlay [class*="bg-black"],#vault-modal [class*="bg-black"],#vault-modal [class*="bg-slate-950"]{background:#f1f7f9!important}
+#biometric-lock-overlay [class*="text-cyan-"],#vault-modal [class*="text-cyan-"]{color:#168da7!important}
+#biometric-lock-overlay [class*="text-slate-"],#vault-modal [class*="text-slate-"]{color:#587282!important}
+#biometric-lock-overlay [class*="text-amber-"],#vault-modal [class*="text-amber-"]{color:#b96b45!important}
+#vault-modal section{border-color:#d3e6eb!important;border-radius:13px!important}
+#vault-modal input,#vault-modal textarea,#vault-modal select{background:#fff!important;color:#17374a!important;border:1px solid #c7dfe6!important;border-radius:9px!important}
+#vault-modal button{border-radius:9px!important;box-shadow:none!important}
+#vault-modal #jarvis-signin-btn{background:#11a9c3!important;color:#fff!important}
+#vault-modal #jarvis-signup-btn{background:#e5f5f8!important;color:#176d83!important;border:1px solid #c6e2e8!important}
+#vault-modal #jarvis-signout-btn{background:#fff1eb!important;color:#a85135!important;border:1px solid #f1c9b9!important}
+#vault-modal #jarvis-delete-account-btn{background:#fff0ef!important;color:#b34443!important;border:1px solid #efc3c2!important}
+#power-screen-overlay{
+  background:radial-gradient(ellipse at 50% 20%,#fff 0%,#e9f7fa 52%,#d9edf2 100%)!important;
+  color:#17384b!important;backdrop-filter:blur(12px)!important;
+}
+#power-screen-overlay svg circle:first-child{fill:#e9f7fa!important;stroke:#ef7848!important}
+#power-screen-overlay svg circle:nth-child(2){stroke:#08a9c7!important}
+#power-screen-overlay #power-screen-title{color:#174b60!important;text-shadow:none!important}
+#power-screen-overlay #power-screen-sub{color:#607d8d!important}
+#power-screen-overlay #boot-progress-wrap{background:#e0edf1!important;border-color:#b9dce4!important}
+#power-screen-overlay #boot-progress-bar{background:#08a9c7!important}
+#power-screen-overlay #power-on-btn{background:#10abc5!important;color:#fff!important;border-radius:11px!important;box-shadow:0 9px 20px rgba(8,169,199,.2)!important}
