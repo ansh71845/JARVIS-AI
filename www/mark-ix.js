@@ -16,6 +16,7 @@
 
     const shell = document.createElement('div');
     shell.id = 'mk9-app-shell';
+    main.id = 'mk9-workspace';
 
     const sidebar = document.createElement('aside');
     sidebar.id = 'mk9-sidebar';
