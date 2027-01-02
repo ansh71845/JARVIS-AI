@@ -13,8 +13,8 @@
     "fullscreen"
   ],
   "orientation": "any",
-  "background_color": "#030710",
-  "theme_color": "#00e5ff",
+  "background_color": "#edf4f7",
+  "theme_color": "#edf4f7",
   "prefer_related_applications": false,
   "categories": [
     "productivity",
@@ -78,15 +78,6 @@
       "url": "url"
     }
   },
-  "screenshots": [
-    {
-      "src": "./screenshots/jarvis-home-mobile.webp",
-      "sizes": "320x635",
-      "type": "image/webp",
-      "form_factor": "narrow",
-      "label": "J.A.R.V.I.S. mobile command centre"
-    }
-  ],
   "launch_handler": {
     "client_mode": "navigate-existing"
   }
