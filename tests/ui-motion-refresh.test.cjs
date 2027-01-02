@@ -22,8 +22,8 @@ test('Mark VIII command deck promotes the live command and voice controls', () =
   assert.match(html, /id="jarvis-command-deck"/);
   assert.match(html, /id="jarvis-command-mount"/);
   const controller = fs.readFileSync(path.join(__dirname, '..', 'www', 'mark-viii-command-deck.js'), 'utf8');
-  assert.match(html, /src="\\.\\/mark-viii-command-deck\\.js" defer/);
-  assert.match(controller, /appendChild\\(node\\)/);
+  assert.match(html, /src="\.\/mark-viii-command-deck\.js" defer/);
+  assert.match(controller, /appendChild\(node\)/);
   assert.match(html, /id="jarvis-quick-diagnostic"/);
   assert.match(controller, /form\.requestSubmit\(\)/);
 });
