@@ -125,3 +125,17 @@ test('native text-to-speech validates input, bounds its startup queue and releas
   assert.match(native, /textToSpeech\.shutdown\(\)/);
   assert.match(native, /pendingSpeech\.clear\(\)/);
 });
+
+test('Android camera manifest permission is declared as optional hardware', () => {
+  const manifest = fs.readFileSync(path.join(root, 'android-template/AndroidManifest.xml'), 'utf8');
+  assert.match(manifest, /android\.permission\.CAMERA/);
+  assert.match(manifest, /android\.hardware\.camera" android:required="false"/);
+});
+
+test('Capacitor native shell colors match the neutral graphite workspace', () => {
+  const config = JSON.parse(fs.readFileSync(path.join(root, 'capacitor.config.json'), 'utf8'));
+  assert.equal(config.backgroundColor, '#111820');
+  assert.equal(config.plugins.StatusBar.backgroundColor, '#111820');
+  assert.equal(config.plugins.SplashScreen.backgroundColor, '#111820');
+  assert.equal(config.plugins.SplashScreen.spinnerColor, '#c4a477');
+});
