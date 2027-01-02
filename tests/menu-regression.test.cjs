@@ -104,3 +104,13 @@ test('hub panel IDs are unique', () => {
   const duplicates = unique(ids.filter((id, index) => ids.indexOf(id) !== index));
   assert.deepEqual(duplicates, []);
 });
+
+test('workstation theme uses graphite and warm neutral accents instead of dominant cyan HUD styling', () => {
+  assert.match(html, /id="mark-viii-neutral-workspace"/);
+  const theme = html.slice(html.indexOf('id="mark-viii-neutral-workspace"'));
+  assert.match(theme, /background: #0b1015/);
+  assert.match(theme, /#c4a477/);
+  assert.match(theme, /font-family: Inter, ui-sans-serif, system-ui/);
+  assert.match(theme, /body \[class\*="text-cyan-"\]/);
+  assert.match(theme, /button\.jarvis-click-fx::after \{ display:none !important; \}/);
+});
