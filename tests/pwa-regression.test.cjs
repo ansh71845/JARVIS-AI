@@ -111,7 +111,7 @@ test('service worker is registered and caches every local deferred script', () =
 });
 
 
-test('PWA manifest includes a real mobile screenshot and Mark VIII mobile visual layer', () => {
+test('PWA manifest and Mark IX mobile visual assets are available offline', () => {
   const manifest = JSON.parse(read('www/manifest.json'));
   assert.ok(Array.isArray(manifest.screenshots) && manifest.screenshots.length > 0);
   const mobile = manifest.screenshots.find(item => item.form_factor === 'narrow');
@@ -119,27 +119,26 @@ test('PWA manifest includes a real mobile screenshot and Mark VIII mobile visual
   assert.equal(mobile.src, './screenshots/jarvis-home-mobile.webp');
   assert.equal(mobile.sizes, '320x635');
   assert.equal(mobile.type, 'image/webp');
-  assert.ok(fs.existsSync(path.join(www, mobile.src.replace(/^\.\//, ''))), 'manifest screenshot must be fetchable');
+  assert.ok(fs.existsSync(path.join(www, mobile.src.replace(/^\\.\\//, ''))), 'manifest screenshot must be fetchable');
 
   const html = read('www/index.html');
-  assert.match(html, /id="mark-viii-style"/);
-  assert.match(html, /radial-gradient/);
-  assert.match(html, /@media \(max-width:1023px\)/);
-  assert.doesNotMatch(html.slice(html.indexOf('<style id="mark-viii-style">'), html.indexOf('</style>', html.indexOf('<style id="mark-viii-style">'))), /purple|violet|#a99af7|rgba\(102,82,170/i, 'Mark VIII styling must not use purple gradients');
+  const css = read('www/mark-ix.css');
   assert.match(html, /id="mobile-menu-toggle"/);
+  assert.match(html, /href="\\.\\/mark-ix\\.css"/);
+  assert.match(html, /src="\\.\\/mark-ix\\.js" defer/);
+  assert.match(css, /@media\\(max-width:620px\\)/);
+  assert.match(css, /@media\\(prefers-reduced-motion:reduce\\)/);
+  assert.match(css, /#mk9-sidebar/);
   assert.match(html, /id="io-drawer-data-link" aria-disabled="true" tabindex="-1"/);
   assert.match(html, /aria-expanded="false"/);
-  assert.match(html, /family=Saira\+Condensed/);
-  assert.match(html, /family=Teko/);
-  assert.match(html, /font-family:'Saira Condensed'/);
-  assert.match(html, /font-family:'Teko'/);
-  assert.match(html, /justify-content:flex-start !important/);
-  assert.match(html, /main \.stark-launcher > span:first-child/);
+
   const worker = read('www/sw.js');
-  assert.match(worker, /jarvis-mark8-os-v[0-9]+/);
-  assert.match(worker, /\.\/safe-math\.js/);
-  assert.match(worker, /\.\/exosuit-3d\.js/);
-  assert.match(worker, /\.\/screenshots\/jarvis-home-mobile\.webp/);
+  assert.match(worker, /jarvis-mark9-aurora-v1/);
+  assert.match(worker, /'\\.\\/mark-ix\\.css'/);
+  assert.match(worker, /'\\.\\/mark-ix\\.js'/);
+  assert.match(worker, /\\.\\/safe-math\\.js/);
+  assert.match(worker, /\\.\\/exosuit-3d\\.js/);
+  assert.match(worker, /\\.\\/screenshots\\/jarvis-home-mobile\\.webp/);
 });
 
 test('PWA JavaScript assets parse without syntax errors', () => {
