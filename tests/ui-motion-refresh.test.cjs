@@ -48,6 +48,15 @@ test('Mark IX responsive layouts cover desktop, tablet, mobile and reduced motio
   assert.match(css, /min-height:43px/);
 });
 
+test('Mark IX restyles file drawers, account access and system overlays', () => {
+  const css = read('mark-ix.css');
+  assert.match(css, /#real-io-drawer/);
+  assert.match(css, /#biometric-lock-overlay/);
+  assert.match(css, /#power-screen-overlay/);
+  assert.match(css, /#vault-modal/);
+  assert.match(css, /#app-hub-modal/);
+});
+
 test('Mark IX stylesheet has balanced CSS blocks', () => {
   const css = read('mark-ix.css').replace(/\/\*[\s\S]*?\*\//g, '');
   let depth = 0;
