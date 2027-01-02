@@ -173,3 +173,12 @@ test('Android manifest declares camera permission for the live camera feature wi
   assert.ok(manifest.includes('android.hardware.camera" android:required="false"'));
   assert.match(app, /getUserMedia\(\{ video: true \}\)/);
 });
+
+test('native camera capture requests runtime permission before opening the live stream', () => {
+  const native = fs.readFileSync(path.join(root, 'android-template/src/main/java/com/stark/jarvis/os/NativeAssistantPlugin.java'), 'utf8');
+  assert.match(native, /@Permission\(alias = "camera"/);
+  assert.match(native, /requestPermissionForAlias\("camera", call, "cameraPermissionCallback"\)/);
+  assert.match(native, /getPermissionState\("camera"\) == PermissionState\.GRANTED/);
+  const cameraHandler = app.slice(app.indexOf("document.getElementById('start-cam-btn')"), app.indexOf('let lastVisionFrame'));
+  assert.ok(cameraHandler.indexOf('requestCameraPermission') < cameraHandler.indexOf('getUserMedia'));
+});
