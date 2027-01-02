@@ -728,7 +728,7 @@ body::before {
     radial-gradient(ellipse at 78% 62%,rgba(126,157,174,.085),transparent 36%),
     radial-gradient(ellipse at 52% 100%,rgba(196,164,119,.045),transparent 34%);
   background-size:140% 140%;
-  animation:jarvis-atmosphere 26s ease-in-out infinite alternate;
+  animation:jarvis-atmosphere 14s ease-in-out 1 both;
   transform:translateZ(0);
 }
 #bgMotionCanvas {
@@ -801,7 +801,7 @@ body button:not(:disabled):active {
   pointer-events:none;
   opacity:.75;
   background:linear-gradient(90deg,transparent,rgba(196,164,119,.8),rgba(230,236,239,.65),transparent);
-  animation:jarvis-core-scan 7.5s ease-in-out infinite;
+  animation:jarvis-core-scan 3.8s ease-in-out 1 both;
 }
 #coreCanvas,#coreSceneCanvas {
   filter:drop-shadow(0 10px 20px rgba(0,0,0,.18));
@@ -882,11 +882,11 @@ body button:not(:disabled):active {
   #messages-container { max-height:46vh !important; }
 }
 @media (max-width:767px) {
-  body::before { opacity:.25; animation-duration:34s; }
+  body::before { opacity:.25; animation-duration:14s; }
   #bgMotionCanvas { opacity:.085 !important; }
   main > section > .cad-frame { animation-duration:380ms; }
   #coreSceneStage::before { background-size:56px 56px,56px 56px,100% 100%; opacity:.22; }
-  #coreSceneStage::after { animation-duration:10s; }
+  #coreSceneStage::after { animation-duration:3.8s; }
   #command-input { min-height:46px !important; font-size:16px !important; }
   #command-form button { min-height:44px; }
   #messages-container { max-height:40vh !important; }
