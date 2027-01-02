@@ -128,12 +128,12 @@ test('PWA manifest and Mark IX mobile visual assets are available offline', () =
   assert.match(html, /src="\\.\\/mark-ix\\.js" defer/);
   assert.match(css, /@media\\(max-width:620px\\)/);
   assert.match(css, /@media\\(prefers-reduced-motion:reduce\\)/);
-  assert.match(css, /#mk9-sidebar/);
+  assert.ok(css.includes('#mk9-sidebar'));
   assert.match(html, /id="io-drawer-data-link" aria-disabled="true" tabindex="-1"/);
   assert.match(html, /aria-expanded="false"/);
 
   const worker = read('www/sw.js');
-  assert.match(worker, /jarvis-mark9-aurora-v1/);
+  assert.ok(worker.includes('jarvis-mark9-aurora-v1'));
   assert.match(worker, /'\\.\\/mark-ix\\.css'/);
   assert.match(worker, /'\\.\\/mark-ix\\.js'/);
   assert.match(worker, /\\.\\/safe-math\\.js/);
