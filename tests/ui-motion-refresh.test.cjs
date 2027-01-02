@@ -22,7 +22,7 @@ test('Mark VIII command deck promotes the live command and voice controls', () =
   assert.match(html, /id="jarvis-command-deck"/);
   assert.match(html, /id="jarvis-command-mount"/);
   assert.match(html, /appendChild\(node\)/);
-  assert.match(html, /data-jarvis-command/);
+  assert.match(html, /id="jarvis-quick-diagnostic"/);
   assert.match(html, /form\.requestSubmit\(\)/);
 });
 
