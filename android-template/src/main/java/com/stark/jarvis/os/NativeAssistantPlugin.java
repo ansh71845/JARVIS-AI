@@ -142,6 +142,7 @@ public class NativeAssistantPlugin extends Plugin {
             return;
         }
         if (textToSpeech == null) {
+            if (pendingSpeech.size() >= 8) pendingSpeech.remove(0);
             pendingSpeech.add(text);
             textToSpeech = new TextToSpeech(getContext(), status -> {
                 if (status == TextToSpeech.SUCCESS) {
