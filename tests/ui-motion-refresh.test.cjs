@@ -34,7 +34,7 @@ test('Mark IX composes existing command, navigation and dashboard nodes without 
   assert.match(html, /src="\.\/mark-ix\.js" defer/);
   assert.ok(html.indexOf('./mark-ix.js') < html.indexOf('./app.js'));
   assert.equal((html.match(/src="\.\/mark-ix\.js"/g) || []).length, 1);
-  assert.match(html, /cdn\.tailwindcss\.com\/3\.4\.17" async/);
+  assert.match(html, /href="\\.\\/tailwind\\.generated\\.css"/);\n  assert.doesNotMatch(html, /cdn\\.tailwindcss\\.com/);
   assert.doesNotMatch(html, /cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r128\/three\.min\.js/);
   assert.match(js, /document\.documentElement\.classList\.add\('mk9-ready'\)/);
   assert.match(js, /main\.id = 'mk9-workspace'/);
