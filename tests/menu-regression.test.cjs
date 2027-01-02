@@ -140,3 +140,8 @@ test('Capacitor native shell colors match the neutral graphite workspace', () =>
   assert.equal(config.plugins.SplashScreen.backgroundColor, '#111820');
   assert.equal(config.plugins.SplashScreen.spinnerColor, '#c4a477');
 });
+
+
+test('desktop module selection keeps the Mark IX sidebar visible', () => {
+  assert.match(app, /event\.target\.closest\('\.open-hub-tab'\) && window\.matchMedia\('\(max-width: 920px\)'\)\.matches/);
+});
