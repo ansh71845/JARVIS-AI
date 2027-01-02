@@ -3,23 +3,23 @@
   "appName": "J.A.R.V.I.S.",
   "webDir": "www",
   "bundledWebRuntime": false,
-  "backgroundColor": "#030710",
+  "backgroundColor": "#111820",
   "android": {
-    "allowMixedContent": true,
+    "allowMixedContent": false,
     "captureInput": true,
-    "webContentsDebuggingEnabled": true
+    "webContentsDebuggingEnabled": false
   },
   "plugins": {
     "StatusBar": {
       "style": "DARK",
-      "backgroundColor": "#030710",
+      "backgroundColor": "#111820",
       "overlaysWebView": false
     },
     "SplashScreen": {
       "launchShowDuration": 1200,
-      "backgroundColor": "#030710",
+      "backgroundColor": "#111820",
       "showSpinner": true,
-      "spinnerColor": "#00e5ff"
+      "spinnerColor": "#c4a477"
     }
   }
 }
