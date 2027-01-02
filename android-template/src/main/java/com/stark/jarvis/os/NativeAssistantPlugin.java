@@ -137,6 +137,10 @@ public class NativeAssistantPlugin extends Plugin {
             call.reject("Speech text is empty.");
             return;
         }
+        if (text.length() > 4000) {
+            call.reject("Speech text exceeds the 4,000 character limit.");
+            return;
+        }
         if (textToSpeech == null) {
             pendingSpeech.add(text);
             textToSpeech = new TextToSpeech(getContext(), status -> {
@@ -172,11 +176,24 @@ public class NativeAssistantPlugin extends Plugin {
             textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, null,
                 "jarvis-" + System.currentTimeMillis());
         } else {
+            if (pendingSpeech.size() >= 8) pendingSpeech.remove(0);
             pendingSpeech.add(text);
         }
         JSObject result = new JSObject();
         result.put("queued", true);
         call.resolve(result);
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        pendingSpeech.clear();
+        if (textToSpeech != null) {
+            textToSpeech.stop();
+            textToSpeech.shutdown();
+            textToSpeech = null;
+        }
+        ttsReady = false;
+        super.handleOnDestroy();
     }
 
     @PluginMethod
